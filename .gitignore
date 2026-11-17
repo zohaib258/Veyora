@@ -13,6 +13,9 @@ build/
 out/
 *.tsbuildinfo
 
+# Generated Prisma Client (Prisma 7 outputs source into src/generated)
+packages/database/src/generated/
+
 # Test Coverage
 coverage/
 .nyc_output/

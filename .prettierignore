@@ -8,3 +8,4 @@ pnpm-lock.yaml
 *.docx
 .turbo
 *.tsbuildinfo
+packages/database/src/generated

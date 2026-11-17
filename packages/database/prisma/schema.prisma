@@ -1,14 +1,16 @@
 // Veyora Database Schema - Phase 1 Foundation
 // Datasource and Generator Definitions
+// Prisma ORM 7: connection strings are configured in prisma.config.ts (CLI)
+// and via the @prisma/adapter-pg driver adapter (client runtime).
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  runtime  = "nodejs"
 }
 
 // Baseline System Entity to validate Prisma CLI, connection poolers, and migrations

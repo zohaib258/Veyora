@@ -6,17 +6,20 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "prisma generate && tsc",
+    "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0"
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "dotenv": "^18.0.10"
   },
   "devDependencies": {
-    "@types/node": "^20.17.19",
-    "prisma": "^5.22.0",
+    "@types/node": "^24.19.2",
+    "prisma": "^7.10.1",
     "typescript": "^5.7.3"
   }
 }

@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/build/**',
       '**/.next/**',
       '**/coverage/**',
+      'packages/database/src/generated/**',
       'docs/**',
       '*.config.mjs',
       '*.config.ts',
