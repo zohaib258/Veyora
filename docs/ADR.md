@@ -1,0 +1,230 @@
+# Veyora Architecture Decision Records (ADRs)
+
+**Document Version:** 1.2 (Consolidated Decisions)  
+**Status:** Approved by Owner / Phase 0 Baseline  
+**Date:** November 2026  
+
+---
+
+## Index of Architecture Decision Records
+
+| ADR ID | Decision Title | Status | Date | Approver |
+| :--- | :--- | :--- | :--- | :--- |
+| **ADR-001** | Modular Monolith Architecture Pattern | **Approved** | 2026-11-05 | Owner & Principal Architect |
+| **ADR-002** | TypeScript Monorepo Architecture | **Approved** | 2026-11-05 | Principal Architect |
+| **ADR-003** | Precision Money Handling & Market Price Lists | **Approved** | 2026-11-05 | Finance & Architecture |
+| **ADR-004** | Variant-Level Inventory & Unique SKU Identity | **Approved** | 2026-11-05 | Catalog Operations |
+| **ADR-005** | Provider-Neutral Payment Adapter Engine | **Approved** | 2026-11-05 | Architecture Team |
+| **ADR-006** | Hybrid Logistics: Own Fleet & Courier Adapters | **Approved** | 2026-11-05 | Logistics Operations |
+| **ADR-007** | Tri-Lingual Localization & Bidirectional RTL Support | **Approved** | 2026-11-05 | Product & Design |
+| **ADR-008** | Transactional Outbox Pattern with BullMQ | **Approved** | 2026-11-05 | Principal Architect |
+| **ADR-009** | PostgreSQL Native Full-Text Search Baseline | **Approved** | 2026-11-05 | Architecture Team |
+| **ADR-010** | Web Tier Hosting on Vercel | **Approved** | 2026-11-17 | Owner Confirmed |
+| **ADR-011** | Staged Market Rollout Strategy (Pakistan First) | **Approved** | 2026-11-05 | Executive Leadership |
+| **ADR-012** | Single-Vendor Operating Model (No Marketplace) | **Approved** | 2026-11-05 | Executive Leadership |
+| **ADR-013** | Brand Name "Veyora" & Unhardcoded Configurations | **Approved** | 2026-11-05 | Brand & Legal Team |
+| **ADR-014** | Mandatory Inclusion of Six Pakistani Phase 1 Payment Rails | **Approved** | 2026-11-17 | Owner Confirmed |
+| **ADR-015** | Central Warehouse in Lahore (`LHR-WH-01`) | **Approved** | 2026-11-17 | Owner Confirmed |
+| **ADR-016** | Post-Phase 1 International Customs via DAP Incoterms | **Approved** | 2026-11-17 | Owner Confirmed |
+
+---
+
+## Detailed Records
+
+### ADR-001: Modular Monolith Architecture Pattern
+* **Status:** Approved
+* **Context:** E-commerce startups frequently fall into the trap of adopting microservices prematurely. This introduces network serialization costs, distributed transaction failures (Sagas/2PC), complex deployment orchestration (Kubernetes), and poor developer velocity. Conversely, an unstructured monolith results in an unmaintainable "big ball of mud".
+* **Decision:** Build Veyora as a strictly modular monolith using NestJS. Domain boundaries (`iam`, `catalog`, `pricing`, `inventory`, `orders`, `payments`, `shipping`) are enforced via NestJS modules and isolated repositories. Cross-module queries are executed via domain services, not direct foreign database table joins.
+* **Alternatives Considered:**
+  1. *Microservices:* Rejected due to operational complexity and unnecessary distributed transaction latency.
+  2. *Unstructured MVC Monolith:* Rejected due to high risk of code tangling and lack of domain isolation.
+* **Consequences:**
+  * *Positive:* Simplified debugging, single deployment pipeline, zero network latency between domain modules, ACID database transactions across domains when required.
+  * *Negative:* If module boundaries are not strictly respected in code reviews, tight coupling could occur.
+
+---
+
+### ADR-002: TypeScript Monorepo Architecture
+* **Status:** Approved
+* **Context:** The system requires tight alignment between the Next.js storefront (`apps/web`), the NestJS REST API (`apps/api`), and shared data models.
+* **Decision:** Implement a pnpm workspace monorepo consisting of `apps/web`, `apps/api`, `packages/contracts` (DTOs and Zod validation schemas), `packages/types` (domain enums and models), and `packages/database` (Prisma schema and migrations).
+* **Alternatives Considered:**
+  1. *Polyrepo (Separate Git repositories):* Rejected due to duplicated type definitions, schema drift between frontend and backend, and coordinating multi-repo versioning.
+* **Consequences:**
+  * *Positive:* Instant end-to-end type safety, atomic refactoring across frontend and backend, unified linting and CI pipelines.
+  * *Negative:* Slightly larger initial repository clone size; requires disciplined monorepo CI caching.
+
+---
+
+### ADR-003: Precision Money Handling & Market Price Lists
+* **Status:** Approved
+* **Context:** Fashion e-commerce across multiple international currencies (PKR, GBP, USD, AED, SAR, EUR) requires strict monetary accuracy. Binary floating-point arithmetic (e.g. `0.1 + 0.2 = 0.30000000000000004`) causes rounding errors and financial reconciliation discrepancies. Live dynamic currency conversion also causes price volatility that confuses customers.
+* **Decision:**
+  1. All monetary values are represented as signed 64-bit integers (`BIGINT`) representing minor currency units (e.g. Paisas, Cents, Pence, Halalas).
+  2. Market prices are driven by static merchant-approved **Market Price Lists**, rather than dynamic real-time FX conversions.
+  3. Every confirmed order permanently snapshots exact line item amounts, applied discounts, and taxes.
+* **Alternatives Considered:**
+  1. *IEEE-754 Floating Point (`FLOAT` / `DOUBLE`):* Strictly forbidden.
+  2. *Live Foreign Exchange (FX) Conversion:* Rejected for customer prices due to volatile cart values and currency risk.
+* **Consequences:**
+  * *Positive:* 100% financial calculation accuracy; exact mathematical reconciliation with payment gateway statements.
+  * *Negative:* Frontend must format minor units to human-readable strings based on currency exponent rules.
+
+---
+
+### ADR-004: Variant-Level Inventory & Unique SKU Identity
+* **Status:** Approved
+* **Context:** In fashion retail, customers do not purchase a generic "Polo Shirt"; they purchase a specific "Polo Shirt — Navy Blue — Medium — Slim Fit". Tracking stock at the base product level results in overselling specific sizes.
+* **Decision:** Base `Product` entities act solely as marketing and display containers. All physical inventory, barcodes, and unique SKUs belong exclusively to `ProductVariant` entities. Stock is recorded per variant per warehouse.
+* **Alternatives Considered:**
+  1. *Product-Level Stock:* Rejected as incompatible with apparel retail.
+* **Consequences:**
+  * *Positive:* Precise inventory tracking, zero size overselling, accurate size availability filtering.
+  * *Negative:* Increased number of database rows; requires automated SKU generation routines.
+
+---
+
+### ADR-005: Provider-Neutral Payment Adapter Engine
+* **Status:** Approved
+* **Context:** Veyora must support multiple payment gateways in Pakistan (Safepay, JazzCash, Easypaisa, NayaPay) and international providers post-Phase 1. Hardcoding vendor-specific APIs into checkout logic leads to brittle code.
+* **Decision:** Implement a provider-neutral `IPaymentProvider` interface. All gateways implement standard methods: `initializePayment()`, `verifyPayment()`, `verifyWebhook()`, and `processRefund()`. Payment state transitions are managed centrally by the core `PaymentService`.
+* **Alternatives Considered:**
+  1. *Direct Gateway Calls inside Checkout Controller:* Rejected due to vendor lock-in and high maintenance cost.
+* **Consequences:**
+  * *Positive:* New payment gateways can be introduced without touching checkout or order fulfillment code.
+  * *Negative:* Custom gateway features must be mapped into normalized abstraction payloads.
+
+---
+
+### ADR-006: Hybrid Logistics: Own Fleet & Courier Adapters
+* **Status:** Approved
+* **Context:** In Pakistan, urban deliveries in major hubs (Lahore) can achieve higher customer satisfaction and lower delivery costs with an in-house fleet, whereas nationwide delivery requires commercial couriers.
+* **Decision:** Implement a hybrid fulfillment model. In Lahore, orders in active delivery zones route to Veyora's own delivery fleet. All other domestic orders route to commercial courier adapters (`TCS`, `Leopards`, `Trax`) implementing a unified `ICourierProvider` contract.
+* **Alternatives Considered:**
+  1. *100% Third-Party Couriers:* Rejected due to higher COD handling fees and slower urban SLAs in the primary market.
+  2. *100% Own Fleet:* Rejected as financially unfeasible for nationwide coverage.
+* **Consequences:**
+  * *Positive:* Optimized urban delivery speed in Lahore, combined with nationwide reach via established courier partners.
+  * *Negative:* Requires maintaining both internal rider dispatch workflows and external courier API integrations.
+
+---
+
+### ADR-007: Tri-Lingual Localization & Bidirectional RTL Support
+* **Status:** Approved
+* **Context:** Veyora targets Pakistan (Urdu), UK/US (English), and Saudi Arabia/UAE (Arabic). Urdu and Arabic are written Right-to-Left (RTL).
+* **Decision:** Architect the storefront and database for tri-lingual support from Day 1. The Next.js frontend utilizes Tailwind CSS RTL plugins and dynamic `dir="rtl"` attributes. Database entities store localized copy (titles, descriptions) in JSONB structures (`{ "en": "...", "ur": "...", "ar": "..." }`).
+* **Alternatives Considered:**
+  1. *English-Only Initial MVP:* Rejected because Urdu and Arabic readiness is a confirmed core business requirement.
+* **Consequences:**
+  * *Positive:* Seamless expansion into Gulf and Urdu-speaking domestic demographics without frontend refactoring.
+  * *Negative:* Catalog management requires translating product descriptions into multiple languages.
+
+---
+
+### ADR-008: Transactional Outbox Pattern with BullMQ
+* **Status:** Approved
+* **Context:** Creating an order requires dispatching asynchronous side effects (sending confirmation emails, SMS OTPs, notifying courier APIs). Triggering these side effects directly inside the HTTP request can result in lost events if the process crashes before execution.
+* **Decision:** Implement the **Transactional Outbox Pattern**. Business state changes and outbox event records are saved within the same atomic database transaction. An outbox poller forwards pending events to BullMQ (backed by Redis), which handles retries and Dead-Letter Queues.
+* **Alternatives Considered:**
+  1. *Synchronous In-Process Execution:* Rejected because slow external API calls degrade checkout response times.
+  2. *Direct Dual Writes to Redis during Checkout:* Rejected due to risk of split-brain state if the Redis write fails after SQL commit.
+* **Consequences:**
+  * *Positive:* Guaranteed at-least-once message delivery; decoupled background processing.
+  * *Negative:* Requires an outbox poller background task and worker process.
+
+---
+
+### ADR-009: PostgreSQL Native Full-Text Search Baseline
+* **Status:** Approved
+* **Context:** Product discovery requires search across titles, descriptions, categories, and tags. Setting up external search engines (Elasticsearch, Meilisearch) adds operational overhead during initial rollout.
+* **Decision:** Utilize PostgreSQL's built-in `tsvector` and trigram (`pg_trgm`) indexing for initial product discovery. Introduce dedicated external search clusters only after catalog size and query traffic justify the operational complexity.
+* **Alternatives Considered:**
+  1. *Elasticsearch / OpenSearch:* Rejected for Phase 1 due to high memory footprint and infrastructure management overhead.
+  2. *Meilisearch:* Rejected to keep data persistence consolidated inside PostgreSQL for Phase 1.
+* **Consequences:**
+  * *Positive:* Zero additional infrastructure to maintain; immediate transactional consistency between catalog updates and search indexes.
+  * *Negative:* Advanced typo-tolerance and complex vector search capabilities are more limited than dedicated search engines.
+
+---
+
+### ADR-010: Web Tier Hosting on Vercel
+* **Status:** Approved
+* **Context:** The hosting strategy was previously ambiguous. The owner has explicitly confirmed Vercel as the deployment platform for the web tier.
+* **Decision:** Host the Next.js storefront and administrative portal (`apps/web`) on **Vercel**, leveraging its global Edge CDN, image optimization, and serverless compute. Pair Vercel with managed PostgreSQL (e.g. Neon, Supabase, or AWS RDS) and managed Redis (Upstash) with dedicated worker execution for BullMQ queues.
+* **Alternatives Considered:**
+  1. *Self-Managed VPS / Bare Metal:* Rejected due to high maintenance overhead and lack of managed CDN.
+  2. *AWS ECS / Fargate Container Cluster:* Deferred; may be evaluated if background worker volume requires persistent non-serverless nodes.
+* **Consequences:**
+  * *Positive:* World-class Next.js integration, zero server maintenance, automated CI/CD preview deployments, global CDN edge caching.
+  * *Negative:* Long-running BullMQ workers require either a companion lightweight container service or serverless-compatible queue consumers.
+
+---
+
+### ADR-011: Staged Market Rollout Strategy (Pakistan First)
+* **Status:** Approved
+* **Context:** Simultaneous multi-country launch across 6 jurisdictions with distinct legal, tax, currency, and fulfillment requirements poses severe execution risks.
+* **Decision:** Adopt a phased rollout:
+  * **Stage 1:** Pakistan domestic launch (PKR, domestic payment rails, Lahore warehouse, local courier coverage).
+  * **Stage 2:** UK and/or UAE pilot launch.
+  * **Stage 3:** US and Germany expansion.
+  * **Stage 4:** Saudi Arabia expansion with Arabic RTL.
+  * **Stage 5:** Full multi-market optimization.
+* **Consequences:**
+  * *Positive:* Allows perfecting inventory, payment reconciliation, and customer support operations in the domestic market before committing international capital.
+  * *Negative:* International revenue realization is sequenced after domestic operational maturity.
+
+---
+
+### ADR-012: Single-Vendor Operating Model (No Marketplace)
+* **Status:** Approved
+* **Context:** Clarifying business boundaries prevents architectural bloat.
+* **Decision:** Veyora is strictly a single-vendor retail platform. No marketplace capabilities (seller onboarding, merchant split-payments, vendor commission accounting) will be architected or implemented.
+* **Consequences:**
+  * *Positive:* Radically simplifies order routing, inventory ownership, tax liability, and payment settlement flows.
+  * *Negative:* Platform cannot scale catalog variety via third-party seller listings.
+
+---
+
+### ADR-013: Brand Name "Veyora" & Unhardcoded Configurations
+* **Status:** Approved
+* **Context:** Brand text, logos, customer service contact details, and market configurations must not be hardcoded in application logic.
+* **Decision:** Store all brand metadata, contact info, and legal policies in dynamic database configuration tables and localized content bundles.
+* **Consequences:**
+  * *Positive:* Any future brand adjustments or regional policy revisions take effect without code redeployments.
+  * *Negative:* Requires an administrative configuration management module and caching layer.
+
+---
+
+### ADR-014: Mandatory Inclusion of Six Pakistani Phase 1 Payment Rails
+* **Status:** Approved
+* **Context:** The owner has mandated that all six primary Pakistani payment methods are non-negotiable Phase 1 requirements.
+* **Decision:** Implement dedicated adapters for:
+  1. **Safepay:** Credit/debit card acquiring and tokenization.
+  2. **JazzCash:** MWallet, direct debit, and OTC vouchers.
+  3. **Easypaisa:** Mobile Account direct debit, OTC tokenization, and cards.
+  4. **NayaPay:** NayaPay Arc merchant gateway and Raast payments.
+  5. **Bank Transfer:** Manual IBFT slip upload and administrative verification.
+  6. **Cash on Delivery (COD):** Integrated with mandatory SMS OTP verification.
+* **Consequences:**
+  * *Positive:* Maximum payment accessibility for Pakistani shoppers across all demographic segments.
+  * *Negative:* Increased testing and reconciliation surface area across 6 independent payment workflows.
+
+---
+
+### ADR-015: Central Warehouse in Lahore (`LHR-WH-01`)
+* **Status:** Approved
+* **Context:** Phase 1 requires a concrete fulfillment base in Pakistan.
+* **Decision:** Establish the primary fulfillment center in **Lahore, Pakistan** with code `LHR-WH-01`. Maintain multi-warehouse schema readiness in all inventory tables to support future fulfillment centers in Karachi or Islamabad.
+* **Consequences:**
+  * *Positive:* Consolidated stock management, simplified wave picking, centralized returns inspection.
+  * *Negative:* Deliveries to Karachi/Sindh depend entirely on commercial courier transit times (2-3 business days).
+
+---
+
+### ADR-016: Post-Phase 1 International Customs via DAP Incoterms
+* **Status:** Approved
+* **Context:** International cross-border fashion shipments require clear assignment of customs and tax liabilities. Veyora does not yet have overseas legal entities.
+* **Decision:** International shipments will initially be dispatched under **DAP (Delivered at Place)** incoterms. Customers are the importer of record and are responsible for destination customs duties and import taxes. The checkout experience will explicitly display this policy. The system will maintain architectural readiness for future **DDP (Delivered Duty Paid)** automation.
+* **Consequences:**
+  * *Positive:* Eliminates the requirement to register for foreign VAT/GST schemes before validating international demand.
+  * *Negative:* Customers in destination markets may face carrier customs handling fees upon parcel arrival.
