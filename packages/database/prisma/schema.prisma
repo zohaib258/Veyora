@@ -1,0 +1,23 @@
+// Veyora Database Schema - Phase 1 Foundation
+// Datasource and Generator Definitions
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Baseline System Entity to validate Prisma CLI, connection poolers, and migrations
+// Detailed business entities (Users, Products, Orders, Payments) are sequenced in Phase 2
+model SystemHealthCheck {
+  id        String   @id @default(uuid())
+  status    String   @default("HEALTHY")
+  metadata  String?
+  checkedAt DateTime @default(now())
+
+  @@map("system_health_checks")
+}
