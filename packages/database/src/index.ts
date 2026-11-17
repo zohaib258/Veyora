@@ -11,6 +11,17 @@ import { PrismaClient } from './generated/prisma/client';
 
 export * from './generated/prisma/client';
 
+/**
+ * Creates the PostgreSQL driver adapter for Prisma 7 (ADR-017). Kept here so
+ * application packages never depend on the adapter implementation directly.
+ */
+export function createPgAdapter(connectionString: string): PrismaPg {
+  if (!connectionString) {
+    throw new Error('createPgAdapter requires a non-empty connection string.');
+  }
+  return new PrismaPg({ connectionString });
+}
+
 let prismaInstance: PrismaClient | undefined;
 
 export function getPrismaClient(): PrismaClient {
