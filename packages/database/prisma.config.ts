@@ -10,10 +10,6 @@ import { config as loadEnv } from 'dotenv';
 import { resolve } from 'node:path';
 import { defineConfig } from 'prisma/config';
 
-// Load environment variables for the Prisma CLI.
-// 1. A package-local `.env` (packages/database/.env) takes precedence.
-// 2. The monorepo root `.env` supplies shared defaults (Postgres, Redis, ports).
-// `override` stays false so already-set shell variables always win.
 loadEnv({ path: resolve(process.cwd(), '.env') });
 loadEnv({ path: resolve(process.cwd(), '../../.env') });
 
@@ -21,6 +17,8 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
+    // `prisma db seed` (Prisma 7 no longer auto-seeds after migrate dev)
+    seed: 'tsx prisma/seed.ts',
   },
   datasource: {
     // CLI operations (migrate dev/deploy, db push) require a direct connection.

@@ -337,3 +337,167 @@ erDiagram
   - `ORDERS` to `ORDER_ITEMS`: **1 to Many** (An order has one or more line items).
   - `ORDERS` to `PAYMENT_ATTEMPTS`: **1 to Many** (Supports payment retries or multi-step authorizations).
   - `ORDERS` to `SHIPMENTS`: **1 to Many** (Supports split shipments when items originate from different locations or times).
+
+---
+
+## 3. Phase 2 Implemented Subgraph (November 2026)
+
+The full §2 diagram describes the target end-state (Phases 2–9). Phase 2 physically implements the
+following foundation subgraph (see `docs/DATABASE.md` §4 and ADR-017/018/019/020/021/022).
+Clusters for orders, payments, logistics, RMA, promotions, price lists and the outbox remain
+**deferred** to their respective phases.
+
+```mermaid
+erDiagram
+    %% 1. IDENTITY & RBAC
+    USERS ||--o{ USER_ROLES : "assigned"
+    ROLES ||--o{ USER_ROLES : "categorizes"
+    USERS ||--o{ CUSTOMER_ADDRESSES : "maintains"
+    USERS ||--o{ STOCK_MOVEMENTS : "performs"
+    USERS ||--o{ AUDIT_EVENTS : "acts"
+
+    %% 2. MARKETS & LOCALIZATION (REFERENCE DATA)
+    COUNTRIES ||--o{ CUSTOMER_ADDRESSES : "locates"
+    COUNTRIES ||--o{ WAREHOUSES : "hosts"
+    CURRENCIES ||--o{ MARKETS : "default_currency"
+
+    %% 3. CATALOG
+    CATEGORIES ||--o{ CATEGORIES : "parent_of"
+    CATEGORIES ||--o{ PRODUCTS : "contains"
+    BRANDS ||--o{ PRODUCTS : "published_by"
+    SIZE_CHARTS ||--o{ PRODUCTS : "guides"
+    PRODUCTS ||--o{ PRODUCT_VARIANTS : "owns"
+    PRODUCTS ||--o{ PRODUCT_IMAGES : "showcases"
+    PRODUCTS ||--o{ PRODUCT_ATTRIBUTES : "describes"
+    PRODUCT_VARIANTS }o--|| PRODUCT_IMAGES : "color_shots"
+
+    %% 4. WAREHOUSING & INVENTORY
+    WAREHOUSES ||--o{ INVENTORY_BALANCES : "stores"
+    PRODUCT_VARIANTS ||--o{ INVENTORY_BALANCES : "held_at"
+    WAREHOUSES ||--o{ STOCK_MOVEMENTS : "journalizes"
+    PRODUCT_VARIANTS ||--o{ STOCK_MOVEMENTS : "moves"
+    WAREHOUSES ||--o{ STOCK_RESERVATIONS : "reserves_from"
+    PRODUCT_VARIANTS ||--o{ STOCK_RESERVATIONS : "reserved_as"
+
+    USERS {
+        uuid id PK
+        varchar email UK
+        varchar phone_number
+        varchar password_hash
+        boolean is_active
+        boolean mfa_enabled
+        timestamptz deleted_at "soft delete"
+    }
+    ROLES {
+        varchar id PK "SUPER_ADMIN, CUSTOMER, ..."
+    }
+    USER_ROLES {
+        uuid user_id PK
+        varchar role_id PK
+    }
+    CUSTOMER_ADDRESSES {
+        uuid id PK
+        uuid user_id FK
+        varchar address_type "SHIPPING, BILLING"
+        varchar country_code FK
+        boolean is_default
+    }
+    COUNTRIES {
+        varchar code PK "ISO 3166-1 alpha-2"
+    }
+    CURRENCIES {
+        varchar code PK "PKR, USD, ..."
+        int minor_unit_factor "100 paisa/cents per unit"
+    }
+    MARKETS {
+        varchar code PK "ISO country code"
+        varchar default_currency_code FK
+        varchar customs_terms "DAP, DDP"
+        boolean is_active "PK active only (ADR-011)"
+    }
+    BRANDS {
+        uuid id PK
+        varchar slug UK
+        boolean is_active
+    }
+    CATEGORIES {
+        uuid id PK
+        uuid parent_id FK "self-referential tree"
+        varchar slug UK
+        jsonb name_translations "en + ur (ADR-007)"
+        varchar audience "MEN, WOMEN, KIDS, UNISEX"
+    }
+    PRODUCTS {
+        uuid id PK
+        uuid category_id FK
+        uuid brand_id FK
+        uuid size_chart_id FK "nullable"
+        varchar slug UK
+        jsonb title_translations
+        varchar status "DRAFT, ACTIVE, ARCHIVED"
+        timestamptz archived_at "soft delete"
+    }
+    PRODUCT_VARIANTS {
+        uuid id PK
+        uuid product_id FK "CASCADE"
+        varchar sku UK
+        varchar size_label
+        varchar color_name
+    }
+    PRODUCT_IMAGES {
+        uuid id PK
+        uuid product_id FK "CASCADE"
+        uuid variant_id FK "nullable"
+        boolean is_primary
+    }
+    PRODUCT_ATTRIBUTES {
+        uuid id PK
+        uuid product_id FK "CASCADE"
+        varchar name "UNIQUE with product_id"
+        varchar value
+    }
+    WAREHOUSES {
+        uuid id PK
+        varchar code UK "LHR-WH-01 (ADR-015)"
+        varchar country_code FK
+    }
+    INVENTORY_BALANCES {
+        uuid id PK
+        uuid warehouse_id FK
+        uuid variant_id FK
+        int on_hand_quantity "CHECK >= 0"
+        int reserved_quantity "CHECK <= on_hand"
+    }
+    STOCK_RESERVATIONS {
+        uuid id PK
+        uuid variant_id FK
+        uuid warehouse_id FK
+        int quantity "CHECK > 0"
+        varchar status "PENDING, COMMITTED, RELEASED, EXPIRED"
+        timestamptz expires_at
+    }
+    STOCK_MOVEMENTS {
+        uuid id PK
+        uuid warehouse_id FK
+        uuid variant_id FK
+        varchar movement_type "PURCHASE_RECEIPT, ORDER_ALLOCATION, ..."
+        int quantity_delta
+        int balance_after "ledger running balance"
+    }
+    AUDIT_EVENTS {
+        uuid id PK
+        uuid actor_id FK "nullable"
+        varchar action
+        varchar resource_type
+        varchar resource_id
+        varchar correlation_id
+    }
+```
+
+- **Deletion rules (Phase 2):** `CASCADE` only for owned children (addresses, user roles, variants,
+  images, attributes); `RESTRICT` for ledgers and stock references (inventory, movements,
+  reservations, category/brand/warehouse links); `SET NULL` for optional actors (`performed_by_user_id`,
+  `actor_id`) so audit history survives user deletion.
+- **Ledger integrity:** `stock_movements` is append-only with a running `balance_after` per movement;
+  `inventory_balances` enforces `reserved_quantity <= on_hand_quantity` and non-negativity via
+  database `CHECK` constraints.

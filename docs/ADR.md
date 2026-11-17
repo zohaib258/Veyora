@@ -26,6 +26,12 @@
 | **ADR-014** | Mandatory Inclusion of Six Pakistani Phase 1 Payment Rails | **Approved** | 2026-11-17 | Owner Confirmed             |
 | **ADR-015** | Central Warehouse in Lahore (`LHR-WH-01`)                  | **Approved** | 2026-11-17 | Owner Confirmed             |
 | **ADR-016** | Post-Phase 1 International Customs via DAP Incoterms       | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-017** | Prisma ORM 7 with Rust-Free Client & Driver Adapters       | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-018** | Brands as a First-Class Catalog Entity                     | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-019** | Product Media & Flexible Product Attributes                | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-020** | RBAC Role Keys in Phase 2, Permission Matrix in Phase 3    | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-021** | Money Storage Reaffirmed: BIGINT Minor-Unit Integers       | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-022** | Status Columns as VARCHAR with Application-Level Enums     | **Approved** | 2026-11-17 | Owner Confirmed             |
 
 ---
 
@@ -244,3 +250,69 @@
 - **Consequences:**
   - _Positive:_ Eliminates the requirement to register for foreign VAT/GST schemes before validating international demand.
   - _Negative:_ Customers in destination markets may face carrier customs handling fees upon parcel arrival.
+
+---
+
+### ADR-017: Prisma ORM 7 with Rust-Free Client & Driver Adapters
+
+- **Status:** Approved
+- **Context:** Phase 1 corrections evaluated the ORM version against the November 2026 release landscape. Prisma 7 (`7.10.1`) is the current stable line; Prisma 8 exists only as a release candidate (`8.0.0-rc.*`) and was explicitly excluded by the owner. Prisma 7 introduces the Rust-free client, mandatory driver adapters, the required generator `output` path, and `prisma.config.ts` as the CLI configuration surface.
+- **Decision:** Standardize on **Prisma ORM 7.10.x**. Use the new `prisma-client` generator with output at `packages/database/src/generated/prisma` (gitignored, regenerated via `postinstall`). PostgreSQL connectivity uses the `@prisma/adapter-pg` driver adapter. CLI connection strings (including the direct, non-pooler URL for migrations) live in `packages/database/prisma.config.ts` and are loaded from the monorepo root `.env` via `dotenv`. Migrations are version-controlled under `packages/database/prisma/migrations` and are the **only** production migration path (`migrate deploy`); `db push` is prohibited outside throwaway experiments. Prisma 8 RCs are not adopted until they reach stable.
+- **Consequences:**
+  - _Positive:_ Rust-free client reduces deployment footprint; driver adapters align with Node.js connection pooling; version-controlled migrations give an auditable, repeatable schema history.
+  - _Negative:_ `migrate dev` no longer auto-runs client generation or seeding; environment loading for the CLI must be explicit in `prisma.config.ts`.
+
+---
+
+### ADR-018: Brands as a First-Class Catalog Entity
+
+- **Status:** Approved
+- **Context:** The Phase 0 DDL modeled `brand` as a free-text `VARCHAR` column on `products`. The Phase 2 scope explicitly lists **Brands** as a core entity, and Veyora's roadmap includes multi-brand merchandising and brand-aware filtering on the storefront.
+- **Decision:** Introduce a `brands` table (`id`, `name`, unique `slug`, `logo_url`, `is_active`) and link `products.brand_id` with `ON DELETE RESTRICT`. A default `Veyora` brand is seeded so existing single-vendor operations (ADR-012) are unaffected. The free-text `products.brand` column is replaced by the foreign key.
+- **Consequences:**
+  - _Positive:_ Brand CRUD, slug-based storefront routes (`/brand/[slug]`), and future multi-brand filtering require no schema migration.
+  - _Negative:_ Product creation requires a brand reference; migration discipline needed when moving legacy free-text brand values.
+
+---
+
+### ADR-019: Product Media & Flexible Product Attributes
+
+- **Status:** Approved
+- **Context:** Fashion catalogs require product photography (Cloudflare R2 / S3-compatible storage per the SRS) and flexible, fashion-specific attributes (material, weave, stretch, care icons) that do not fit fixed columns.
+- **Decision:** Add `product_images` (URL to object storage, `variant_id` optional for color-accurate shots, `sort_order`, `is_primary`) and `product_attributes` (key-value pairs with `UNIQUE (product_id, name)` for idempotent upserts). Both cascade on product deletion. Structured, query-critical properties (size label, color, weight) remain typed columns on `product_variants` per Phase 0.
+- **Consequences:**
+  - _Positive:_ New attributes or media variants require no DDL; media stays decoupled from database storage.
+  - _Negative:_ Attribute key governance is an application concern; no referential constraint on URL validity.
+
+---
+
+### ADR-020: RBAC Role Keys in Phase 2, Permission Matrix in Phase 3
+
+- **Status:** Approved
+- **Context:** Phase 2 builds the persistence foundation; the full IAM module (guards, Argon2id, MFA) lands in Phase 3. The Phase 0 DDL defines roles as stable string keys (`SUPER_ADMIN`, `CUSTOMER`, ...).
+- **Decision:** Implement `roles` (string primary key) and `user_roles` (composite key, cascade delete) now, seeded with every role defined in `@veyora/types`. A granular `permissions`/`role_permissions` matrix is deferred to Phase 3, where guards consume it. Application code authorizes against role keys until then.
+- **Consequences:**
+  - _Positive:_ No rework of user-role joins when the permission matrix arrives; seed data stable from day one.
+  - _Negative:_ Coarse-grained authorization until Phase 3; staff roles must be assigned carefully.
+
+---
+
+### ADR-021: Money Storage Reaffirmed as BIGINT Minor-Unit Integers
+
+- **Status:** Approved (supersedes any alternative reading of the Phase 2 instruction "Decimal types for money")
+- **Context:** Phase 0 (`DATABASE.md` §1.2) mandates 64-bit minor-unit integers (paisa/cents). The Phase 2 authorization mentioned "Decimal types for money", creating ambiguity. Owner decision confirmed 2026-11-17: keep minor-unit integers.
+- **Decision:** All monetary amounts remain `BIGINT` minor-unit integers (`*_minor_units` columns). **Floating-point types are prohibited for money.** Conversion to major-unit display values happens exclusively at the presentation/contract layer using each currency's `minor_unit_factor` from the seeded `currencies` table.
+- **Consequences:**
+  - _Positive:_ Exact arithmetic for totals, refunds, and reconciliations across all supported currencies; no rounding drift.
+  - _Negative:_ Every API consumer must convert minor units for display; minor-unit discipline is enforced by code review and contract schemas.
+
+---
+
+### ADR-022: Status Columns as VARCHAR with Application-Level Enums
+
+- **Status:** Approved
+- **Context:** The Phase 0 DDL models lifecycle states (`status`, `payment_status`, `movement_type`, ...) as `VARCHAR` with documented value sets rather than PostgreSQL native `ENUM` types.
+- **Decision:** Preserve `VARCHAR` status columns; the canonical value sets live as TypeScript enums in `@veyora/types` and are validated at the application boundary (Zod contracts). `CHECK` constraints are added at the database level only where financial/stock invariants demand them (non-negative balances, reserved ≤ on-hand).
+- **Consequences:**
+  - _Positive:_ Adding a status value requires no DDL migration (important for evolving Pakistani payment rails); consistent with the approved Phase 0 DDL.
+  - _Negative:_ Invalid values are blocked by application validation, not by the database, except for the enforced invariants.

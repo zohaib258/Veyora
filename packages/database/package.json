@@ -9,17 +9,20 @@
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "prisma db seed",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist *.tsbuildinfo"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@veyora/types": "workspace:*",
     "dotenv": "^18.0.10"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
     "prisma": "^7.10.1",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.3"
   }
 }

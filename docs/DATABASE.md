@@ -1,8 +1,8 @@
 # Veyora Database Architecture & Specification
 
-**Document Version:** 1.2 (Database Baseline)  
+**Document Version:** 1.3 (Phase 2 Foundation Amendment)  
 **Database Engine:** PostgreSQL 16+  
-**ORM & Migrations:** Prisma ORM 5.14+  
+**ORM & Migrations:** Prisma ORM 7.x — Rust-free client, driver adapters, `prisma.config.ts` (see ADR-017)  
 **Character Set:** UTF-8 (`en_US.UTF-8` / `C.UTF-8`) with Full Unicode & RTL Support  
 **Primary Key Convention:** UUID v4 / ULID (Time-sortable UUID)
 
@@ -571,3 +571,36 @@ CREATE INDEX idx_audit_actor ON audit_events(actor_id);
 2. **Data Retention & Partitioning Roadmap:**
    - **`audit_events` & `outbox_events`:** Scheduled for PostgreSQL range partitioning by month (`created_at`) when the table exceeds 10 million rows.
    - **`payment_events`:** Retained for a minimum of 7 years in cold storage for statutory financial auditing; purged from operational database after 18 months via scheduled archiving cron.
+
+---
+
+## 4. Phase 2 Implementation Status (November 2026)
+
+The canonical DDL in §2 remains the source of truth for the full platform. Phase 2 implements the
+**foundation subgraph** in Prisma (ADR-017 conventions) as migration
+`20261117151500_phase2_domain_foundation`:
+
+| Cluster                                          | Tables implemented in Phase 2                                                                                                     | Deferred to                                                        |
+| :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
+| IAM                                              | `users`, `roles`, `user_roles`, `customer_addresses`                                                                              | `permissions` matrix → Phase 3 (ADR-020)                           |
+| Markets & Localization                           | `countries`, `currencies`, `markets`                                                                                              | `price_lists`, `price_list_items` → Phase 4 (needs pricing engine) |
+| Catalog                                          | `brands` (ADR-018), `categories`, `size_charts`, `products`, `product_variants`, `product_images`, `product_attributes` (ADR-019) | —                                                                  |
+| Warehousing                                      | `warehouses`, `inventory_balances`, `stock_reservations`, `stock_movements`                                                       | Atomic reservation engine logic → Phase 7                          |
+| System Operations                                | `audit_events`                                                                                                                    | `outbox_events` → Phase 7/8 (BullMQ, ADR-008)                      |
+| Orders / Payments / Logistics / RMA / Promotions | —                                                                                                                                 | §2.5–2.8 & promotion clusters → Phases 5–9                         |
+
+### 4.1 Phase 2 decisions applied on top of §2 DDL
+
+1. **`brands` table added** replacing the free-text `products.brand` column (ADR-018).
+2. **`countries` table added** as ISO 3166-1 alpha-2 reference data; `customer_addresses.country_code`
+   and `warehouses.country_code` now carry foreign keys to it. `markets.code` **is** the country code
+   (1:1) and intentionally has no separate FK.
+3. **`product_images` / `product_attributes` added** per ADR-019.
+4. **Status/enum columns remain `VARCHAR`** with canonical value sets in `@veyora/types` (ADR-022).
+5. **Monetary columns remain BIGINT minor-unit integers** (ADR-021); they appear in later-phase
+   tables (`price_list_items`, `orders`, ...).
+6. **Database-level `CHECK` invariants** added via the migration's hand-tuned SQL section:
+   non-negative stock, `reserved_quantity <= on_hand_quantity`, positive reservation quantities, and
+   the bilingual GIN full-text index on `products`.
+7. **`updatedAt` maintenance** is performed by Prisma Client (`@updatedAt`); no database triggers in
+   Phase 2 (raw-SQL updates in later phases must set it explicitly or use Prisma).
