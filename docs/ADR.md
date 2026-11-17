@@ -32,6 +32,13 @@
 | **ADR-020** | RBAC Role Keys in Phase 2, Permission Matrix in Phase 3    | **Approved** | 2026-11-17 | Owner Confirmed             |
 | **ADR-021** | Money Storage Reaffirmed: BIGINT Minor-Unit Integers       | **Approved** | 2026-11-17 | Owner Confirmed             |
 | **ADR-022** | Status Columns as VARCHAR with Application-Level Enums     | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-023** | RBAC Permission Matrix Resolution (ADR-020)                | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-024** | Session Model: Rotating Refresh Tokens & Reuse Detection   | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-025** | MFA Secrets Encrypted at Rest (AES-256-GCM)                | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-026** | Provider-Independent Email Delivery with Dev Sink Guard    | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-027** | Append-Only Ledger Enforcement via Database Triggers       | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-028** | Degraded Readiness Uses the Standard Error Envelope        | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-029** | No Seeded Bootstrap Admin; Staff Provisioning in Phase 4   | **Approved** | 2026-11-17 | Owner Confirmed             |
 
 ---
 
@@ -316,3 +323,78 @@
 - **Consequences:**
   - _Positive:_ Adding a status value requires no DDL migration (important for evolving Pakistani payment rails); consistent with the approved Phase 0 DDL.
   - _Negative:_ Invalid values are blocked by application validation, not by the database, except for the enforced invariants.
+
+---
+
+### ADR-023: RBAC Permission Matrix Resolution (resolves ADR-020)
+
+- **Status:** Approved
+- **Context:** ADR-020 deferred the granular permission matrix to Phase 3, where guards consume it. SECURITY.md §3 defines granular staff access rules (e.g. Finance Manager has zero catalog access; Support Agent cannot issue refunds).
+- **Decision:** Implement `permissions` (stable string keys, `resource:action` format, e.g. `catalog:write`, `orders:read-own`) and `role_permissions` (composite key) tables. Permission catalogs and the nine-role assignment matrix are seeded idempotently; the nine seeded roles are preserved unchanged. Authorization checks three orthogonal layers, kept strictly separated: **authentication** (valid JWT), **role membership** (`@RequireRoles`), **permissions** (`@RequirePermissions` evaluated against the DB). Customers hold only self-scoped permissions (`*:read-own`, `*:manage-own`); a valid login never grants administrative access. Staff users without MFA enabled are additionally blocked from staff endpoints (403, per NFR-SEC-04).
+- **Consequences:**
+  - _Positive:_ Least-privilege enforcement is data-driven; adding staff roles later requires only seed data changes.
+  - _Negative:_ Permission checks require a DB lookup per guarded request (indexed join); mitigated later with caching.
+
+---
+
+### ADR-024: Session Model — Rotating Refresh Tokens & Reuse Detection
+
+- **Status:** Approved
+- **Context:** SECURITY.md §4 mandates a 256-bit opaque refresh token stored hashed, delivered as an `HttpOnly`, `Secure`, `SameSite=Strict` cookie with a 7-day TTL, rotated on every usage.
+- **Decision:** Introduce `user_sessions` as the single source for devices, sessions, and refresh tokens: one row per issued refresh token, storing **only the SHA-256 hash** of the token. Rotation chains share a `family_id` (the id of the family root). Rotation runs inside a single database transaction: the presented token is validated, the old row is revoked (`revoked_at`, reason `ROTATED`, `replaced_by_id` → successor) and a new row is inserted. **Reuse detection:** presenting a token whose row is already revoked marks the entire family revoked (reason `REUSE_DETECTED`), raises an audit event, and forces re-authentication. Refresh is single-use and safe under concurrency: the consume step is a conditional update (`WHERE revoked_at IS NULL`); a losing concurrent request treats the token as used and the family is rotated through the winner's chain.
+- **Consequences:**
+  - _Positive:_ Stolen-token replay is detected and containable per device family; logout-all, per-device revocation, and password-change revocation are natural.
+  - _Negative:_ Legitimate concurrent refresh from two tabs invalidates one chain (resolved by re-login); tokens must never be logged.
+
+---
+
+### ADR-025: MFA Secrets Encrypted at Rest (AES-256-GCM)
+
+- **Status:** Approved
+- **Context:** Phase 0 retained `users.mfa_secret` as `VARCHAR(255)`; the Phase 2 review flagged plaintext storage. The Phase 3 authorization requires documented application-level encryption and key management.
+- **Decision:** TOTP secrets (otplib) are encrypted at rest with **AES-256-GCM** using a 256-bit key supplied via `MFA_ENCRYPTION_KEY` (base64, 32 bytes) from the environment; never committed. Ciphertext layout: `v1:<iv-b64>:<authTag-b64>:<ciphertext-b64>`. The `users.mfa_secret` column therefore never contains a plaintext secret, and `mfa_enabled` distinguishes pending enrollment (`secret` set, flag false) from active MFA. Key management: rotate by re-encrypting on read (dual-key support `MFA_ENCRYPTION_KEY` / `MFA_ENCRYPTION_KEY_PREVIOUS`); secrets never logged. API.md-specified endpoints `/auth/mfa/setup` and `/auth/mfa/verify` activate MFA; login issues a short-lived MFA challenge token when `mfa_enabled`.
+- **Consequences:**
+  - _Positive:_ Database dump exposure does not expose TOTP seeds; enrollment state machine is explicit.
+  - _Negative:_ Key loss disables MFA for affected users (documented break-glass: revoke secrets and force re-enrollment).
+
+---
+
+### ADR-026: Provider-Independent Email Delivery with Dev Sink Guard
+
+- **Status:** Approved
+- **Context:** Phase 3 must send verification and password-reset emails; no real provider credentials exist in this environment, and fake delivery must never silently become production behavior.
+- **Decision:** A `MailerService` depends on a narrow `EmailPort` interface (`sendVerificationEmail`, `sendPasswordResetEmail`). Adapters: **dev-sink** (default; renders the email as structured JSON to the log stream with an explicit `DEV SINK` marker and writes the message to a local file — tokens are visible in local dev only) and **SMTP** (nodemailer, selected by `EMAIL_PROVIDER=smtp` + `SMTP_*` env). Guard: **production boot fails if `EMAIL_PROVIDER=dev-sink`**. Outbox-based delivery (FR-018) replaces direct sends in Phase 7+.
+- **Consequences:**
+  - _Positive:_ Clear, auditable dev behavior; provider integration is a configuration change, not a code change.
+  - _Negative:_ SMTP deliverability/reputation remains an operational concern for later phases.
+
+---
+
+### ADR-027: Append-Only Ledger Enforcement via Database Triggers (FR-021)
+
+- **Status:** Approved
+- **Context:** Phase 0 §1.4 requires immutable `audit_events` and `stock_movements`; TRACEABILITY FR-021 (Phase 3) requires verification that "the DB user cannot update/delete" audit rows. Phase 2 review classified missing DB-level protection as High.
+- **Decision:** Database `BEFORE UPDATE OR DELETE` triggers on `audit_events` and `stock_movements` raise an exception, making the ledgers append-only for **every** database role, independent of grants. Least-privilege role separation (dedicated runtime DB user without DELETE privileges) remains a deployment hardening item for Phase 10.
+- **Consequences:**
+  - _Positive:_ Tamper-evidence is testable in integration tests and holds even under superuser application connections.
+  - _Negative:_ Legitimate administrative corrections require a documented exception path (future archiving job runs under an explicit `session_replication_role` guard in Phase 10).
+
+---
+
+### ADR-028: Degraded Readiness Uses the Standard Error Envelope
+
+- **Status:** Approved (resolves Phase 2 review finding)
+- **Context:** `/api/v1/health/ready` returned HTTP 503 with a `success: true` envelope — inconsistent with the `ApiErrorResponse` convention.
+- **Decision:** Degraded readiness returns the standard error envelope (`success: false`, `error: "Service Unavailable"`, component statuses in the message, correlation id preserved). A regression test locks this behavior.
+- **Consequences:** Probe semantics unchanged for orchestrators (HTTP status drives routing); clients get one consistent error shape.
+
+---
+
+### ADR-029: No Seeded Bootstrap Admin; Staff Provisioning in Phase 4
+
+- **Status:** Approved
+- **Context:** Phase 3 registration creates CUSTOMER accounts only. The approved Phase 2 seed is intentionally user-less, and staff provisioning (FR-019) spans Phases 3–9 with no defined flow yet. Phase 3 tests require staff accounts.
+- **Decision:** The seed remains user-less. Staff accounts for development and testing are created programmatically (tests / local SQL by developers). A production-grade staff provisioning and invitation flow is a Phase 4 deliverable. No bootstrap-admin-from-env shortcut is added in Phase 3 to avoid introducing unreviewed credential paths.
+- **Consequences:**
+  - _Positive:_ No hidden credential path in the seed; Phase 2 approved behavior preserved.
+  - _Negative:_ Until Phase 4, staff accounts cannot be created through the API; local development of admin UIs requires manual SQL.

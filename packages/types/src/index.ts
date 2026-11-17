@@ -118,3 +118,57 @@ export enum InspectionResult {
   DAMAGED_SCRAP = 'DAMAGED_SCRAP',
   WRONG_ITEM = 'WRONG_ITEM',
 }
+
+// =============================================================================
+// IAM Permission Catalog (ADR-023)
+// Stable `resource:action` keys; self-scoped actions carry the `-own` suffix.
+// The role -> permission assignment matrix is seeded in @veyora/database.
+// =============================================================================
+
+export enum Permission {
+  // Customer self-service
+  PROFILE_READ_OWN = 'profile:read-own',
+  PROFILE_UPDATE_OWN = 'profile:update-own',
+  ADDRESS_MANAGE_OWN = 'address:manage-own',
+  SESSION_MANAGE_OWN = 'session:manage-own',
+  ORDERS_READ_OWN = 'orders:read-own',
+
+  // Catalog
+  CATALOG_READ = 'catalog:read',
+  CATALOG_WRITE = 'catalog:write',
+  CATALOG_DELETE = 'catalog:delete',
+
+  // Inventory
+  INVENTORY_READ = 'inventory:read',
+  INVENTORY_WRITE = 'inventory:write',
+  INVENTORY_ADJUST = 'inventory:adjust',
+
+  // Orders
+  ORDERS_READ = 'orders:read',
+  ORDERS_WRITE = 'orders:write',
+
+  // Payments & finance
+  PAYMENTS_READ = 'payments:read',
+  PAYMENTS_VERIFY = 'payments:verify',
+  REFUNDS_APPROVE = 'refunds:approve',
+
+  // Returns
+  RETURNS_READ = 'returns:read',
+  RETURNS_WRITE = 'returns:write',
+
+  // Logistics
+  SHIPPING_MANAGE = 'shipping:manage',
+
+  // Customers (staff-facing)
+  CUSTOMERS_READ = 'customers:read',
+  CUSTOMERS_WRITE = 'customers:write',
+
+  // Platform administration
+  USERS_MANAGE = 'users:manage',
+  MARKETS_MANAGE = 'markets:manage',
+  REPORTS_READ = 'reports:read',
+  AUDIT_READ = 'audit:read',
+
+  // MFA self-management (staff roles)
+  MFA_MANAGE = 'mfa:manage',
+}

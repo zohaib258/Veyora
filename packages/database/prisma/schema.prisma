@@ -49,6 +49,8 @@ model User {
   addresses      CustomerAddress[]
   stockMovements StockMovement[]   @relation("StockMovementPerformer")
   auditEvents    AuditEvent[]
+  sessions       UserSession[]
+  tokens         UserToken[]
 
   @@index([phoneNumber], map: "idx_users_phone")
   @@map("users")
@@ -61,7 +63,8 @@ model Role {
   description String?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  users UserRole[]
+  users       UserRole[]
+  permissions RolePermission[]
 
   @@map("roles")
 }
@@ -423,4 +426,78 @@ model AuditEvent {
   @@index([correlationId], map: "idx_audit_correlation")
   @@index([actorId], map: "idx_audit_actor")
   @@map("audit_events")
+}
+
+// =============================================================================
+// 2.10 PHASE 3 IAM: RBAC PERMISSIONS, SESSIONS & ONE-TIME TOKENS
+// =============================================================================
+
+/// Stable permission keys (`resource:action`, ADR-023). Assigned to roles via
+/// role_permissions; evaluated by the permissions guard on every request.
+model Permission {
+  id          String   @id @db.VarChar(100)
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+/// Role -> permission assignments (ADR-023). Cascade on both sides so role or
+/// permission removal cannot leave dangling grants.
+model RolePermission {
+  roleId       String @map("role_id") @db.VarChar(50)
+  permissionId String @map("permission_id") @db.VarChar(100)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+/// One row per issued refresh token; doubles as the device/session record
+/// (ADR-024). Only the SHA-256 hash of the token is stored — never the raw
+/// token. Rotation chains share `family_id` (the family root's id) so that
+/// reuse of any rotated token revokes the whole family.
+model UserSession {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  familyId      String    @map("family_id") @db.Uuid
+  tokenHash     String    @unique(map: "uq_sessions_token_hash") @map("token_hash") @db.VarChar(64)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt     DateTime? @map("revoked_at") @db.Timestamptz(6)
+  revokedReason String?   @map("revoked_reason") @db.VarChar(50)
+  replacedById  String?   @map("replaced_by_id") @db.Uuid
+  lastUsedAt    DateTime? @map("last_used_at") @db.Timestamptz(6)
+  ipAddress     String?   @map("ip_address") @db.VarChar(45)
+  userAgent     String?   @map("user_agent")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt], map: "idx_sessions_user_created")
+  @@index([familyId], map: "idx_sessions_family")
+  @@map("user_sessions")
+}
+
+/// One-time, hashed, expiring tokens for email verification and password
+/// reset (ADR-024 lifecycle rules). Raw tokens are never stored.
+model UserToken {
+  id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  type          String    @db.VarChar(30)
+  tokenHash     String    @unique(map: "uq_user_tokens_token_hash") @map("token_hash") @db.VarChar(64)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(6)
+  consumedAt    DateTime? @map("consumed_at") @db.Timestamptz(6)
+  invalidatedAt DateTime? @map("invalidated_at") @db.Timestamptz(6)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type], map: "idx_user_tokens_user_type")
+  @@index([type, expiresAt], map: "idx_user_tokens_type_expiry")
+  @@map("user_tokens")
 }

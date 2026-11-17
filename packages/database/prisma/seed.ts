@@ -14,6 +14,7 @@
 import { config as loadEnv } from 'dotenv';
 import { resolve } from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { Permission } from '@veyora/types';
 import { PrismaClient } from '../src/generated/prisma/client';
 
 // Load the package-local `.env`, then the monorepo root `.env` (no override).
@@ -143,6 +144,123 @@ const ROLES = [
   { id: 'CUSTOMER', name: 'Customer', description: 'Shopper account for the Veyora storefront.' },
 ] as const;
 
+/// Permission catalog descriptions (ADR-023). Keys mirror @veyora/types Permission.
+const PERMISSIONS: Record<string, string> = {
+  [Permission.PROFILE_READ_OWN]: 'Read own account profile.',
+  [Permission.PROFILE_UPDATE_OWN]: 'Update own account profile.',
+  [Permission.ADDRESS_MANAGE_OWN]: 'Manage own shipping/billing addresses.',
+  [Permission.SESSION_MANAGE_OWN]: 'List and revoke own sessions/devices.',
+  [Permission.ORDERS_READ_OWN]: 'Read own order history.',
+  [Permission.CATALOG_READ]: 'Read the fashion catalog (products, variants, media).',
+  [Permission.CATALOG_WRITE]: 'Create and update products, variants, size charts and media.',
+  [Permission.CATALOG_DELETE]: 'Archive/delete catalog entities.',
+  [Permission.INVENTORY_READ]: 'Read inventory balances and stock movements.',
+  [Permission.INVENTORY_WRITE]: 'Record stock receipts, transfers and scrap.',
+  [Permission.INVENTORY_ADJUST]: 'Perform cycle-count adjustments on inventory.',
+  [Permission.ORDERS_READ]: 'Read all customer orders.',
+  [Permission.ORDERS_WRITE]: 'Transition orders through the fulfillment lifecycle.',
+  [Permission.PAYMENTS_READ]: 'Read payment attempts and events.',
+  [Permission.PAYMENTS_VERIFY]: 'Verify manual bank transfer proofs.',
+  [Permission.REFUNDS_APPROVE]: 'Approve and issue refunds.',
+  [Permission.RETURNS_READ]: 'Read return requests and inspections.',
+  [Permission.RETURNS_WRITE]: 'Create and progress return requests (RMA).',
+  [Permission.SHIPPING_MANAGE]: 'Manage shipments, couriers and own-fleet delivery.',
+  [Permission.CUSTOMERS_READ]: 'Read customer profiles (staff-facing).',
+  [Permission.CUSTOMERS_WRITE]: 'Update customer records.',
+  [Permission.USERS_MANAGE]: 'Assign staff roles and manage user accounts.',
+  [Permission.MARKETS_MANAGE]: 'Enable markets and alter market configuration.',
+  [Permission.REPORTS_READ]: 'Read operational reports.',
+  [Permission.AUDIT_READ]: 'Read the tamper-evident audit trail.',
+  [Permission.MFA_MANAGE]: 'Enroll in, verify and disable own TOTP MFA.',
+};
+
+/// Role -> permission matrix (SECURITY.md §3 granular staff rules, ADR-023).
+const SELF_SERVICE: string[] = [
+  Permission.PROFILE_READ_OWN,
+  Permission.PROFILE_UPDATE_OWN,
+  Permission.SESSION_MANAGE_OWN,
+];
+
+const ROLE_PERMISSIONS: Record<string, string[]> = {
+  SUPER_ADMIN: [...Object.keys(PERMISSIONS)],
+  STORE_ADMIN: [
+    ...SELF_SERVICE,
+    Permission.ADDRESS_MANAGE_OWN,
+    Permission.MFA_MANAGE,
+    Permission.CATALOG_READ,
+    Permission.CATALOG_WRITE,
+    Permission.INVENTORY_READ,
+    Permission.ORDERS_READ,
+    Permission.ORDERS_WRITE,
+    Permission.PAYMENTS_READ,
+    Permission.RETURNS_READ,
+    Permission.RETURNS_WRITE,
+    Permission.SHIPPING_MANAGE,
+    Permission.CUSTOMERS_READ,
+    Permission.REPORTS_READ,
+  ],
+  CATALOG_MANAGER: [
+    ...SELF_SERVICE,
+    Permission.ADDRESS_MANAGE_OWN,
+    Permission.MFA_MANAGE,
+    Permission.CATALOG_READ,
+    Permission.CATALOG_WRITE,
+    Permission.CATALOG_DELETE,
+    Permission.INVENTORY_READ,
+  ],
+  INVENTORY_MANAGER: [
+    ...SELF_SERVICE,
+    Permission.ADDRESS_MANAGE_OWN,
+    Permission.MFA_MANAGE,
+    Permission.INVENTORY_READ,
+    Permission.INVENTORY_WRITE,
+    Permission.INVENTORY_ADJUST,
+    Permission.CATALOG_READ,
+  ],
+  ORDER_MANAGER: [
+    ...SELF_SERVICE,
+    Permission.ADDRESS_MANAGE_OWN,
+    Permission.MFA_MANAGE,
+    Permission.ORDERS_READ,
+    Permission.ORDERS_WRITE,
+    Permission.RETURNS_READ,
+    Permission.RETURNS_WRITE,
+    Permission.SHIPPING_MANAGE,
+    Permission.CUSTOMERS_READ,
+    Permission.CATALOG_READ,
+    Permission.INVENTORY_READ,
+  ],
+  FINANCE_MANAGER: [
+    ...SELF_SERVICE,
+    Permission.ADDRESS_MANAGE_OWN,
+    Permission.MFA_MANAGE,
+    Permission.PAYMENTS_READ,
+    Permission.PAYMENTS_VERIFY,
+    Permission.REFUNDS_APPROVE,
+    Permission.ORDERS_READ,
+    Permission.CUSTOMERS_READ,
+  ],
+  SUPPORT_AGENT: [
+    ...SELF_SERVICE,
+    Permission.ADDRESS_MANAGE_OWN,
+    Permission.MFA_MANAGE,
+    Permission.CUSTOMERS_READ,
+    Permission.ORDERS_READ,
+    Permission.RETURNS_READ,
+    Permission.RETURNS_WRITE,
+  ],
+  DELIVERY_MANAGER: [
+    ...SELF_SERVICE,
+    Permission.ADDRESS_MANAGE_OWN,
+    Permission.MFA_MANAGE,
+    Permission.SHIPPING_MANAGE,
+    Permission.ORDERS_READ,
+    Permission.RETURNS_READ,
+    Permission.CATALOG_READ,
+  ],
+  CUSTOMER: [...SELF_SERVICE, Permission.ADDRESS_MANAGE_OWN, Permission.ORDERS_READ_OWN],
+};
+
 async function seed() {
   const connectionString = process.env['DATABASE_URL'];
   if (!connectionString) {
@@ -217,16 +335,51 @@ async function seed() {
     });
     console.log('✔ Central warehouse seeded: LHR-WH-01 (Lahore)');
 
-    const [countries, currencies, markets, roles, brands, warehouses] = await Promise.all([
+    // RBAC permission matrix (ADR-023) — idempotent catalog + assignments.
+    for (const [id, description] of Object.entries(PERMISSIONS)) {
+      await prisma.permission.upsert({
+        where: { id },
+        update: { description },
+        create: { id, description },
+      });
+    }
+
+    for (const [roleId, permissionIds] of Object.entries(ROLE_PERMISSIONS)) {
+      const validPermissions = permissionIds.filter((id) => id in PERMISSIONS);
+      await prisma.$transaction(async (tx) => {
+        await tx.rolePermission.deleteMany({ where: { roleId } });
+        await tx.rolePermission.createMany({
+          data: validPermissions.map((permissionId) => ({ roleId, permissionId })),
+        });
+      });
+    }
+    console.log(
+      `✔ RBAC matrix seeded: ${Object.keys(PERMISSIONS).length} permissions across ${
+        Object.keys(ROLE_PERMISSIONS).length
+      } roles`,
+    );
+
+    const [
+      countries,
+      currencies,
+      markets,
+      roles,
+      brands,
+      warehouses,
+      permissions,
+      rolePermissions,
+    ] = await Promise.all([
       prisma.country.count(),
       prisma.currency.count(),
       prisma.market.count(),
       prisma.role.count(),
       prisma.brand.count(),
       prisma.warehouse.count(),
+      prisma.permission.count(),
+      prisma.rolePermission.count(),
     ]);
     console.log(
-      `Seed verification → countries=${countries} currencies=${currencies} markets=${markets} roles=${roles} brands=${brands} warehouses=${warehouses}`,
+      `Seed verification → countries=${countries} currencies=${currencies} markets=${markets} roles=${roles} brands=${brands} warehouses=${warehouses} permissions=${permissions} rolePermissions=${rolePermissions}`,
     );
   } finally {
     await prisma.$disconnect();
