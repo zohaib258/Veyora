@@ -4,7 +4,7 @@
 **Domestic Model:** Hybrid (Lahore Own Delivery Fleet + Commercial Courier Partners)  
 **Fulfillment Hub:** Central Warehouse, Lahore, Pakistan (`LHR-WH-01`)  
 **Priority Couriers:** TCS, Leopards Express, Trax Logistics  
-**Reverse Logistics:** RMA Workflow with Warehouse Physical Inspection & Size/Color Exchanges  
+**Reverse Logistics:** RMA Workflow with Warehouse Physical Inspection & Size/Color Exchanges
 
 ---
 
@@ -92,7 +92,10 @@ export interface ICourierProvider {
   cancelShipment(trackingNumber: string): Promise<boolean>;
   getTrackingStatus(trackingNumber: string): Promise<TrackingMilestone>;
   generateAirwayBill(trackingNumber: string): Promise<Buffer | string>;
-  parseTrackingWebhook(headers: Record<string, string>, payload: unknown): Promise<TrackingMilestone>;
+  parseTrackingWebhook(
+    headers: Record<string, string>,
+    payload: unknown,
+  ): Promise<TrackingMilestone>;
 }
 ```
 
@@ -101,36 +104,42 @@ export interface ICourierProvider {
 ## 3. Priority Commercial Courier Partner Details
 
 ### 3.1 TCS Express Adapter
-* **Footprint:** Largest nationwide logistics network in Pakistan with extensive presence in second and third-tier cities.
-* **API Integration:** RESTful booking and tracking APIs.
-* **COD Settlement:** Weekly direct bank transfer with downloadable statement reconciliation.
-* **RTO Process:** Automatic return dispatch to `LHR-WH-01` upon 3 consecutive failed delivery attempts.
+
+- **Footprint:** Largest nationwide logistics network in Pakistan with extensive presence in second and third-tier cities.
+- **API Integration:** RESTful booking and tracking APIs.
+- **COD Settlement:** Weekly direct bank transfer with downloadable statement reconciliation.
+- **RTO Process:** Automatic return dispatch to `LHR-WH-01` upon 3 consecutive failed delivery attempts.
 
 ### 3.2 Leopards Courier Adapter
-* **Footprint:** Highly cost-effective express network across Punjab and Sindh.
-* **API Integration:** JSON REST API supporting automated AWB generation.
-* **COD Settlement:** Bi-weekly bank settlement against manifest reconciliation sheets.
+
+- **Footprint:** Highly cost-effective express network across Punjab and Sindh.
+- **API Integration:** JSON REST API supporting automated AWB generation.
+- **COD Settlement:** Bi-weekly bank settlement against manifest reconciliation sheets.
 
 ### 3.3 Trax Logistics Adapter
-* **Footprint:** Fast-growing e-commerce specialist with modern API infrastructure and real-time push webhooks.
-* **API Integration:** Modern REST API with automatic tracking webhooks pushed on every delivery scan milestone.
-* **COD Settlement:** Twice-weekly automated bank transfer with granular transaction reports.
+
+- **Footprint:** Fast-growing e-commerce specialist with modern API infrastructure and real-time push webhooks.
+- **API Integration:** Modern REST API with automatic tracking webhooks pushed on every delivery scan milestone.
+- **COD Settlement:** Twice-weekly automated bank transfer with granular transaction reports.
 
 ---
 
 ## 4. Lahore Own Delivery Fleet Operations
 
 ### 4.1 Zone Management
-* Zones are dynamically defined in the `delivery_zones` table (e.g., DHA & Cantt, Gulberg & Model Town, Johar Town & Faisal Town).
-* The Dispatcher can toggle zones on or off based on rider capacity without code changes.
+
+- Zones are dynamically defined in the `delivery_zones` table (e.g., DHA & Cantt, Gulberg & Model Town, Johar Town & Faisal Town).
+- The Dispatcher can toggle zones on or off based on rider capacity without code changes.
 
 ### 4.2 Rider Mobile Web Interface
-* Riders log in using their credentials and see a daily manifest of assigned orders.
-* Interface provides turn-by-turn navigation links, customer call triggers, and delivery completion forms.
+
+- Riders log in using their credentials and see a daily manifest of assigned orders.
+- Interface provides turn-by-turn navigation links, customer call triggers, and delivery completion forms.
 
 ### 4.3 Proof of Delivery (POD) & Cash Remittance
-* **Digital POD:** Rider captures the recipient's signature on their mobile touchscreen and uploads a photo of the delivered parcel at the doorstep.
-* **Cash Reconciliation:**
+
+- **Digital POD:** Rider captures the recipient's signature on their mobile touchscreen and uploads a photo of the delivered parcel at the doorstep.
+- **Cash Reconciliation:**
   1. Rider marks the exact cash collected (minor units).
   2. Order transitions to `DELIVERED`.
   3. At the end of the shift, the rider presents physical cash to the **Lahore Warehouse Cashier**.
@@ -157,7 +166,7 @@ sequenceDiagram
     Courier->>Customer: Collect Return Parcel & Tag with RMA Number
     Courier->>WH: Deliver Return Parcel to LHR-WH-01
     WH->>WH: Inspect Garment Condition (Grade: RESTOCKABLE)
-    
+
     alt Customer Requested Size Exchange
         WH->>Portal: Trigger Child Replacement Order (Target Variant: Medium)
         Note over WH,Portal: Replacement order enters warehouse packing queue
@@ -169,8 +178,8 @@ sequenceDiagram
 
 ### Inspection Grading Matrix
 
-| Inspection Grade | Garment Physical Criteria | System Disposition & Action | Financial Impact |
-| :--- | :--- | :--- | :--- |
-| **`RESTOCKABLE`** | Unworn, unaltered, original price tags attached, original packaging intact. | Increment `on_hand_quantity` in `LHR-WH-01`. Log `StockMovement` of type `RETURN_RESTOCK`. | Full refund or zero-cost exchange order generated. |
-| **`DAMAGED_SCRAP`** | Stained, washed, torn, perfume odors, or damaged zipper. | Move to quarantined non-sellable scrap ledger. Do NOT increment sellable stock. | Return rejected, or partial store credit issued per store policy. |
-| **`WRONG_ITEM`** | Item received does not match order SKU or return authorization. | Hold parcel in dispute bay; trigger high-priority support ticket. | Refund blocked pending customer dispute resolution. |
+| Inspection Grade    | Garment Physical Criteria                                                   | System Disposition & Action                                                                | Financial Impact                                                  |
+| :------------------ | :-------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :---------------------------------------------------------------- |
+| **`RESTOCKABLE`**   | Unworn, unaltered, original price tags attached, original packaging intact. | Increment `on_hand_quantity` in `LHR-WH-01`. Log `StockMovement` of type `RETURN_RESTOCK`. | Full refund or zero-cost exchange order generated.                |
+| **`DAMAGED_SCRAP`** | Stained, washed, torn, perfume odors, or damaged zipper.                    | Move to quarantined non-sellable scrap ledger. Do NOT increment sellable stock.            | Return rejected, or partial store credit issued per store policy. |
+| **`WRONG_ITEM`**    | Item received does not match order SKU or return authorization.             | Hold parcel in dispute bay; trigger high-priority support ticket.                          | Refund blocked pending customer dispute resolution.               |

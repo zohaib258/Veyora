@@ -3,7 +3,7 @@
 **Document Version:** 1.2 (Payments Baseline)  
 **Scope:** Phase 1 Mandatory Domestic Pakistan Launch (PKR) + Post-Phase 1 International Readiness  
 **Mandate:** All 6 approved Pakistani payment options are mandatory Phase 1 requirements; none may be removed without explicit owner approval.  
-**Security Standard:** Zero Cardholder Data (PCI-DSS SAQ A), Server-to-Server Verification, Cryptographic Webhooks  
+**Security Standard:** Zero Cardholder Data (PCI-DSS SAQ A), Server-to-Server Verification, Cryptographic Webhooks
 
 ---
 
@@ -101,7 +101,10 @@ export interface RefundResult {
 export interface IPaymentProvider {
   readonly providerName: string;
   initializePayment(req: PaymentInitRequest): Promise<PaymentInitResult>;
-  verifyWebhook(headers: Record<string, string>, rawBody: Buffer): Promise<WebhookVerificationResult>;
+  verifyWebhook(
+    headers: Record<string, string>,
+    rawBody: Buffer,
+  ): Promise<WebhookVerificationResult>;
   pollTransactionStatus(providerTransactionId: string): Promise<WebhookVerificationResult>;
   processRefund(req: RefundRequest): Promise<RefundResult>;
 }
@@ -112,55 +115,60 @@ export interface IPaymentProvider {
 ## 3. Mandatory Phase 1 Provider Deep Dive
 
 ### 3.1 Safepay Adapter (Cards & Tokenized Checkout)
-* **Role:** Primary credit and debit card acquiring (Visa, Mastercard, PayPak) + digital checkout.
-* **API Documentation:** `https://apidocs.getsafepay.com/`
-* **Onboarding & Eligibility:** Registered Pakistani business entity (Sole Proprietorship or SECP Private Limited), NTN certificate, corporate bank account details, and director CNIC.
-* **Technical Integration Flow:**
+
+- **Role:** Primary credit and debit card acquiring (Visa, Mastercard, PayPak) + digital checkout.
+- **API Documentation:** `https://apidocs.getsafepay.com/`
+- **Onboarding & Eligibility:** Registered Pakistani business entity (Sole Proprietorship or SECP Private Limited), NTN certificate, corporate bank account details, and director CNIC.
+- **Technical Integration Flow:**
   1. API invokes Safepay Checkout API (`POST /order/v1/init`) to create a `tracker` token.
   2. Customer is redirected to Safepay Hosted Checkout.
   3. Upon payment completion, Safepay issues an asynchronous server-to-server webhook containing `X-SFPY-SIGNATURE`.
   4. Webhook handler validates the HMAC-SHA256 signature using the shared secret, confirms transaction status via S2S tracker lookup, logs the event in `payment_events`, and transitions order to `PAID`.
-* **Refund Support:** Supported via API (`POST /order/v1/refund`).
-* **Settlement Cycle:** Typically T+2 business days into merchant's Pakistani bank account.
+- **Refund Support:** Supported via API (`POST /order/v1/refund`).
+- **Settlement Cycle:** Typically T+2 business days into merchant's Pakistani bank account.
 
 ### 3.2 JazzCash Adapter (Mobile Wallet, OTC & Cards)
-* **Role:** Mobile Wallet (MWallet) direct debit, OTC voucher payments, and debit cards.
-* **API Documentation:** `https://jazzcash.alihamas.pk/docs/getting-started`
-* **Onboarding & Eligibility:** Mobilink Microfinance Bank Merchant Corporate Account, NTN, CNIC of signatories, corporate bank account statement.
-* **Technical Integration Flow:**
+
+- **Role:** Mobile Wallet (MWallet) direct debit, OTC voucher payments, and debit cards.
+- **API Documentation:** `https://jazzcash.alihamas.pk/docs/getting-started`
+- **Onboarding & Eligibility:** Mobilink Microfinance Bank Merchant Corporate Account, NTN, CNIC of signatories, corporate bank account statement.
+- **Technical Integration Flow:**
   1. For MWallet: Customer inputs JazzCash mobile number; system issues `POST /Application/MWallet` with `pp_SecureHash` (HMAC-SHA256).
   2. Customer receives instant MPIN push notification on their mobile phone to authorize the transaction.
   3. JazzCash issues an Instant Payment Notification (IPN) callback to Veyora's webhook endpoint.
   4. System verifies `pp_ResponseCode === '000'` and cross-checks status via the Status Inquiry API (`/Application/StatusInquiry`).
-* **Refund Support:** Supported via JazzCash Merchant Portal and refund API (`/Application/RefundTransaction`).
-* **Settlement Cycle:** T+1 directly into JazzCash merchant account with automated sweep.
+- **Refund Support:** Supported via JazzCash Merchant Portal and refund API (`/Application/RefundTransaction`).
+- **Settlement Cycle:** T+1 directly into JazzCash merchant account with automated sweep.
 
 ### 3.3 Easypaisa Adapter (Mobile Account & OTC)
-* **Role:** Easypaisa Mobile Account (MA) direct debit, OTC tokenization, and card acceptance.
-* **API Documentation:** Easypaisa Open API Platform / Partner Onboarding.
-* **Onboarding & Eligibility:** Telenor Microfinance Bank Corporate Account, Company NTN, Form 29/A, CNICs.
-* **Technical Integration Flow:**
+
+- **Role:** Easypaisa Mobile Account (MA) direct debit, OTC tokenization, and card acceptance.
+- **API Documentation:** Easypaisa Open API Platform / Partner Onboarding.
+- **Onboarding & Eligibility:** Telenor Microfinance Bank Corporate Account, Company NTN, Form 29/A, CNICs.
+- **Technical Integration Flow:**
   1. For MA payments: API creates payment token (`/api/v1/initiate`) passing merchant credentials and order details.
   2. Customer approves USSD / in-app push notification with their account PIN.
   3. Easypaisa sends callback IPN. Veyora validates hash token, records event, and sets order payment status to `PAID`.
-* **Refund Support:** Supported via Easypaisa Merchant Dashboard and automated refund API.
-* **Settlement Cycle:** T+1 to T+2 into linked corporate bank account.
+- **Refund Support:** Supported via Easypaisa Merchant Dashboard and automated refund API.
+- **Settlement Cycle:** T+1 to T+2 into linked corporate bank account.
 
 ### 3.4 NayaPay Arc Adapter (Direct Merchant & Raast QR)
-* **Role:** NayaPay digital wallet direct payments, Visa debit cards, and Raast dynamic QR codes.
-* **API Documentation:** NayaPay Arc Business Platform.
-* **Onboarding & Eligibility:** NayaPay Business Account (Sole Proprietor or SECP Company), verified NTN, and biometric verification of business directors.
-* **Technical Integration Flow:**
+
+- **Role:** NayaPay digital wallet direct payments, Visa debit cards, and Raast dynamic QR codes.
+- **API Documentation:** NayaPay Arc Business Platform.
+- **Onboarding & Eligibility:** NayaPay Business Account (Sole Proprietor or SECP Company), verified NTN, and biometric verification of business directors.
+- **Technical Integration Flow:**
   1. API invokes NayaPay Arc session endpoint (`POST /v1/payment_sessions`) to generate a dynamic checkout URL or Raast QR code.
   2. Customer approves transaction inside the NayaPay mobile app or scans the Raast QR from any Pakistani banking app.
   3. NayaPay Arc dispatches signed webhook (`payment.succeeded`).
   4. System verifies asymmetric cryptographic signature and updates order status.
-* **Refund Support:** Supported via NayaPay Arc Merchant Portal.
-* **Settlement Cycle:** T+1 direct settlement.
+- **Refund Support:** Supported via NayaPay Arc Merchant Portal.
+- **Settlement Cycle:** T+1 direct settlement.
 
 ### 3.5 Manual Bank Transfer (Interbank Funds Transfer - IBFT)
-* **Role:** Direct bank-to-bank transfer for high-value purchases or customers without digital wallets.
-* **Workflow & Operational Safeguards:**
+
+- **Role:** Direct bank-to-bank transfer for high-value purchases or customers without digital wallets.
+- **Workflow & Operational Safeguards:**
   1. Customer selects Bank Transfer at checkout.
   2. Order is confirmed in status `PAYMENT_PENDING` with an assigned 24-hour stock reservation window.
   3. Storefront displays Veyora's corporate bank credentials (Bank Name, Account Title, IBAN, Raast ID) and a dedicated order reference code.
@@ -170,19 +178,20 @@ export interface IPaymentProvider {
   7. If proof is not uploaded within 24 hours, the order is automatically cancelled and the reserved stock is released.
 
 ### 3.6 Cash on Delivery (COD) with Mandatory SMS OTP
-* **Role:** Cash collected upon parcel handover by courier or own fleet rider.
-* **Abuse & Return-to-Origin (RTO) Controls:**
-  * Unverified COD carries heavy return rejection costs in Pakistani e-commerce.
-  * **Mandatory SMS OTP Verification:**
+
+- **Role:** Cash collected upon parcel handover by courier or own fleet rider.
+- **Abuse & Return-to-Origin (RTO) Controls:**
+  - Unverified COD carries heavy return rejection costs in Pakistani e-commerce.
+  - **Mandatory SMS OTP Verification:**
     1. Customer enters mobile phone number at checkout.
     2. System generates a secure 6-digit numeric OTP and dispatches it via SMS with a 3-minute expiration.
     3. Order creation is blocked until the customer successfully validates the OTP code.
-  * **Configurable Policy Limits:**
-    * Maximum COD order threshold: Default 25,000 PKR (orders exceeding this must use digital rails).
-    * Blacklist Rule: Phone numbers with 2 or more previous delivery refusals are automatically barred from selecting COD.
-* **Reconciliation Workflow:**
-  * Delivery agents (riders or couriers) remit collected cash against courier tracking numbers.
-  * Finance module reconciles bank settlement remittances against delivered COD orders.
+  - **Configurable Policy Limits:**
+    - Maximum COD order threshold: Default 25,000 PKR (orders exceeding this must use digital rails).
+    - Blacklist Rule: Phone numbers with 2 or more previous delivery refusals are automatically barred from selecting COD.
+- **Reconciliation Workflow:**
+  - Delivery agents (riders or couriers) remit collected cash against courier tracking numbers.
+  - Finance module reconciles bank settlement remittances against delivered COD orders.
 
 ---
 
@@ -192,14 +201,14 @@ export interface IPaymentProvider {
 stateDiagram-v2
     [*] --> INITIATED: Customer selects method & initiates payment
     INITIATED --> PENDING_CUSTOMER: Awaiting Redirect / OTP / Bank Slip Upload
-    
+
     PENDING_CUSTOMER --> CAPTURED: Verified Webhook OR Approved Bank Slip OR Delivered COD
     PENDING_CUSTOMER --> FAILED: Gateway Rejection / Timeout / Invalid OTP
     PENDING_CUSTOMER --> CANCELLED: Customer Abandons / Expired Bank Slip
-    
+
     CAPTURED --> PARTIALLY_REFUNDED: Partial Return Approved
     CAPTURED --> FULLY_REFUNDED: Complete Order RMA Refunded
-    
+
     FAILED --> [*]
     CANCELLED --> [*]
     FULLY_REFUNDED --> [*]

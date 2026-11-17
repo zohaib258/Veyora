@@ -16,11 +16,11 @@
 4. **Immutable Audit Trails:** Transaction histories, stock movements, payment events, and audit logs are append-only. Application database roles do not possess `DELETE` privileges on these tables.
 5. **Soft-Delete with Snapshotting:** Catalog items and user accounts utilize soft-deletion (`deleted_at` / `archived_at`). Historical orders permanently snapshot product titles, SKU codes, prices, and customer addresses to remain unaffected by future catalog edits.
 6. **Naming Conventions:**
-   * Tables: `snake_case`, pluralized (e.g., `product_variants`, `order_items`).
-   * Columns: `snake_case` (e.g., `created_at`, `is_active`, `unit_price_minor_units`).
-   * Foreign Keys: `<singular_entity>_id` (e.g., `product_id`, `warehouse_id`).
-   * Indexes: `idx_<table_name>_<column_name(s)>`.
-   * Unique Constraints: `uq_<table_name>_<column_name(s)>`.
+   - Tables: `snake_case`, pluralized (e.g., `product_variants`, `order_items`).
+   - Columns: `snake_case` (e.g., `created_at`, `is_active`, `unit_price_minor_units`).
+   - Foreign Keys: `<singular_entity>_id` (e.g., `product_id`, `warehouse_id`).
+   - Indexes: `idx_<table_name>_<column_name(s)>`.
+   - Unique Constraints: `uq_<table_name>_<column_name(s)>`.
 
 ---
 
@@ -565,9 +565,9 @@ CREATE INDEX idx_audit_actor ON audit_events(actor_id);
 ## 3. Database Indexes, Partitioning & Archiving Strategy
 
 1. **High-Performance Query Indexes:**
-   * Compound index on `inventory_balances (warehouse_id, variant_id)` with `CHECK (reserved_quantity <= on_hand_quantity)` prevents overselling and guarantees fast stock lookups.
-   * GIN Index on `products.title_translations` supports high-speed bilingual PostgreSQL full-text search.
-   * Filtered index on `outbox_events (status, created_at) WHERE status = 'PENDING'` ensures outbox polling does not scan historical events.
+   - Compound index on `inventory_balances (warehouse_id, variant_id)` with `CHECK (reserved_quantity <= on_hand_quantity)` prevents overselling and guarantees fast stock lookups.
+   - GIN Index on `products.title_translations` supports high-speed bilingual PostgreSQL full-text search.
+   - Filtered index on `outbox_events (status, created_at) WHERE status = 'PENDING'` ensures outbox polling does not scan historical events.
 2. **Data Retention & Partitioning Roadmap:**
-   * **`audit_events` & `outbox_events`:** Scheduled for PostgreSQL range partitioning by month (`created_at`) when the table exceeds 10 million rows.
-   * **`payment_events`:** Retained for a minimum of 7 years in cold storage for statutory financial auditing; purged from operational database after 18 months via scheduled archiving cron.
+   - **`audit_events` & `outbox_events`:** Scheduled for PostgreSQL range partitioning by month (`created_at`) when the table exceeds 10 million rows.
+   - **`payment_events`:** Retained for a minimum of 7 years in cold storage for statutory financial auditing; purged from operational database after 18 months via scheduled archiving cron.

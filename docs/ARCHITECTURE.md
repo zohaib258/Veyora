@@ -72,7 +72,7 @@ graph TD
 
     subgraph ApplicationServer ["NestJS Application Monolith"]
         APIGateway["NestJS HTTP Pipeline (Global Guards, Pipes, Interceptors)"]
-        
+
         subgraph DomainModules ["Domain Modules"]
             IAM["Identity & Access (IAM)"]
             Catalog["Catalog & Sizing"]
@@ -153,6 +153,7 @@ veyora/
 ```
 
 ### Module Boundary Enforcement Rules
+
 1. **No Circular Dependencies:** Domain modules must never directly depend on each other cyclically. Dependency direction flows downward toward shared domain services.
 2. **Encapsulated Repositories:** A module may only query its own domain tables. If the `OrderModule` requires inventory checks, it calls `InventoryService.reserveStock()` via NestJS Dependency Injection, rather than executing raw SQL queries against `inventory_balances`.
 3. **Shared Contracts:** All cross-boundary DTOs and API payloads must reside in `packages/contracts` to ensure complete type safety between `apps/web` and `apps/api`.
@@ -180,7 +181,7 @@ sequenceDiagram
     API->>Guard: Validate Session & Permissions
     Guard-->>API: Authorized (CustomerId: 1042)
     API->>CheckoutMod: processCheckout(dto)
-    
+
     rect rgb(240, 248, 255)
         Note over CheckoutMod,DB: Database Transaction Begins
         CheckoutMod->>InvMod: reserveStock(items, warehouseId)
@@ -231,42 +232,43 @@ graph TD
 ```
 
 ### Outbox Schema Contract
-* `id`: UUID (Primary Key)
-* `aggregate_type`: VARCHAR(50) (e.g., `'ORDER'`, `'PAYMENT'`, `'SHIPMENT'`)
-* `aggregate_id`: VARCHAR(100) (Entity ID)
-* `event_type`: VARCHAR(100) (e.g., `'order.placed'`, `'payment.captured'`)
-* `payload`: JSONB (Complete event payload)
-* `status`: VARCHAR(20) (`'PENDING'`, `'PUBLISHED'`, `'FAILED'`)
-* `retry_count`: INT (Default: 0)
-* `created_at`: TIMESTAMP WITH TIME ZONE
-* `processed_at`: TIMESTAMP WITH TIME ZONE (Nullable)
+
+- `id`: UUID (Primary Key)
+- `aggregate_type`: VARCHAR(50) (e.g., `'ORDER'`, `'PAYMENT'`, `'SHIPMENT'`)
+- `aggregate_id`: VARCHAR(100) (Entity ID)
+- `event_type`: VARCHAR(100) (e.g., `'order.placed'`, `'payment.captured'`)
+- `payload`: JSONB (Complete event payload)
+- `status`: VARCHAR(20) (`'PENDING'`, `'PUBLISHED'`, `'FAILED'`)
+- `retry_count`: INT (Default: 0)
+- `created_at`: TIMESTAMP WITH TIME ZONE
+- `processed_at`: TIMESTAMP WITH TIME ZONE (Nullable)
 
 ---
 
 ## 6. Failure Boundaries & Resilience Architecture
 
-| Failure Scenario | Boundary / Component Impacted | Mitigation & Resilience Strategy |
-| :--- | :--- | :--- |
-| **Payment Gateway Outage (e.g. Safepay/JazzCash down)** | Payment Adapter Module | Circuit breaker trips after 3 consecutive connection timeouts. Checkout gracefully offers alternative payment methods (e.g. Bank Transfer or COD). |
-| **High Concurrent Flash-Sale Checkout** | Inventory & Checkout Modules | Atomic SQL row-level locking rejects requests attempting to reserve depleted stock. Zero deadlocks due to deterministic primary key sorting before acquisition. |
-| **Courier API Downtime (e.g. TCS/Trax API offline)** | Shipping Module | Orders remain in `PACKED` state. Courier dispatch jobs retry with exponential backoff (BullMQ backoff strategy: 5 retries over 2 hours). |
-| **SMS Gateway Failure (COD OTP delayed)** | Notification Module | Secondary SMS route fallback; resend OTP button enabled with 60-second cooldown timer. |
-| **Database Network Blip** | API Data Layer | Prisma client connection pooling with automated retry on transient connection errors (max 3 retries, 500ms jitter). |
-| **Redis Cache Eviction** | Application Read Layer | Cache-aside pattern. If Redis is unavailable, API falls back to read-committed PostgreSQL queries without crashing. |
+| Failure Scenario                                        | Boundary / Component Impacted | Mitigation & Resilience Strategy                                                                                                                                |
+| :------------------------------------------------------ | :---------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Payment Gateway Outage (e.g. Safepay/JazzCash down)** | Payment Adapter Module        | Circuit breaker trips after 3 consecutive connection timeouts. Checkout gracefully offers alternative payment methods (e.g. Bank Transfer or COD).              |
+| **High Concurrent Flash-Sale Checkout**                 | Inventory & Checkout Modules  | Atomic SQL row-level locking rejects requests attempting to reserve depleted stock. Zero deadlocks due to deterministic primary key sorting before acquisition. |
+| **Courier API Downtime (e.g. TCS/Trax API offline)**    | Shipping Module               | Orders remain in `PACKED` state. Courier dispatch jobs retry with exponential backoff (BullMQ backoff strategy: 5 retries over 2 hours).                        |
+| **SMS Gateway Failure (COD OTP delayed)**               | Notification Module           | Secondary SMS route fallback; resend OTP button enabled with 60-second cooldown timer.                                                                          |
+| **Database Network Blip**                               | API Data Layer                | Prisma client connection pooling with automated retry on transient connection errors (max 3 retries, 500ms jitter).                                             |
+| **Redis Cache Eviction**                                | Application Read Layer        | Cache-aside pattern. If Redis is unavailable, API falls back to read-committed PostgreSQL queries without crashing.                                             |
 
 ---
 
 ## 7. Technology Stack Specifications
 
-| Layer | Selected Technology | Version / Specification | Rationale & Trade-offs |
-| :--- | :--- | :--- | :--- |
-| **Frontend Framework** | **Next.js** | 14.2+ (App Router) | Server-Side Rendering (SSR), React Server Components, native Vercel optimization, built-in image optimization. |
-| **Frontend Styling** | **Tailwind CSS** | 3.4+ with RTL Plugin | Utility-first CSS, zero runtime overhead, built-in bidirectional styling (`rtl:` / `ltr:`). |
-| **Backend Framework** | **NestJS** | 10.3+ | Enterprise TypeScript architecture, dependency injection, modular structure, OpenAPI generation. |
-| **Programming Language** | **TypeScript** | 5.4+ (Strict Mode) | End-to-end type safety between frontend, backend, and database schema. |
-| **Database** | **PostgreSQL** | 16+ | ACID compliance, JSONB document support, robust row-level locking, rich indexing. |
-| **ORM / Migration Engine** | **Prisma** | 5.14+ | Type-safe query builder, declarative schema definitions, automated reversible migrations. |
-| **Cache & Job Queues** | **Redis + BullMQ** | Redis 7+ / BullMQ 5+ | High-throughput distributed in-memory cache, rate limiting, and reliable queue processing. |
-| **Hosting & CDN** | **Vercel** | Serverless / Edge Platform | Global low-latency CDN, automatic preview deployments, zero server management overhead. |
-| **Object Storage** | **S3-Compatible (Cloudflare R2 / AWS S3)** | Cloudflare R2 | Zero egress fees for high-resolution fashion product imagery and customer bank slips. |
-| **Package Manager** | **pnpm** | 9.0+ | Fast, disk-efficient workspace management for monorepo development. |
+| Layer                      | Selected Technology                        | Version / Specification    | Rationale & Trade-offs                                                                                         |
+| :------------------------- | :----------------------------------------- | :------------------------- | :------------------------------------------------------------------------------------------------------------- |
+| **Frontend Framework**     | **Next.js**                                | 14.2+ (App Router)         | Server-Side Rendering (SSR), React Server Components, native Vercel optimization, built-in image optimization. |
+| **Frontend Styling**       | **Tailwind CSS**                           | 3.4+ with RTL Plugin       | Utility-first CSS, zero runtime overhead, built-in bidirectional styling (`rtl:` / `ltr:`).                    |
+| **Backend Framework**      | **NestJS**                                 | 10.3+                      | Enterprise TypeScript architecture, dependency injection, modular structure, OpenAPI generation.               |
+| **Programming Language**   | **TypeScript**                             | 5.4+ (Strict Mode)         | End-to-end type safety between frontend, backend, and database schema.                                         |
+| **Database**               | **PostgreSQL**                             | 16+                        | ACID compliance, JSONB document support, robust row-level locking, rich indexing.                              |
+| **ORM / Migration Engine** | **Prisma**                                 | 5.14+                      | Type-safe query builder, declarative schema definitions, automated reversible migrations.                      |
+| **Cache & Job Queues**     | **Redis + BullMQ**                         | Redis 7+ / BullMQ 5+       | High-throughput distributed in-memory cache, rate limiting, and reliable queue processing.                     |
+| **Hosting & CDN**          | **Vercel**                                 | Serverless / Edge Platform | Global low-latency CDN, automatic preview deployments, zero server management overhead.                        |
+| **Object Storage**         | **S3-Compatible (Cloudflare R2 / AWS S3)** | Cloudflare R2              | Zero egress fees for high-resolution fashion product imagery and customer bank slips.                          |
+| **Package Manager**        | **pnpm**                                   | 9.0+                       | Fast, disk-efficient workspace management for monorepo development.                                            |

@@ -3,13 +3,14 @@
 **Document Version:** 1.2 (ERD Specification)  
 **Database Engine:** PostgreSQL 16+  
 **Target Domain Clusters:** 10 Core Subsystems  
-**Date:** November 2026  
+**Date:** November 2026
 
 ---
 
 ## 1. Domain Clusters & Overview
 
 The Veyora database model is divided into 10 logical domain clusters:
+
 1. **Identity & RBAC:** Users, roles, user_roles, addresses.
 2. **Markets & Localization:** Markets, currencies, price lists, price list items.
 3. **Catalog & Attributes:** Categories, size charts, products, product variants.
@@ -33,7 +34,7 @@ erDiagram
     USERS ||--o{ USER_ROLES : "assigned"
     ROLES ||--o{ USER_ROLES : "categorizes"
     USERS ||--o{ CUSTOMER_ADDRESSES : "maintains"
-    
+
     %% ==========================================
     %% 2. MARKETS, CURRENCIES & PRICING
     %% ==========================================
@@ -153,9 +154,9 @@ erDiagram
     USERS ||--o{ CUSTOMER_ADDRESSES : "owns"
 ```
 
-* **Cardinalities:**
-  * `USERS` to `USER_ROLES`: **1 to Many** (A user can possess multiple roles; e.g. Store Admin + Support Agent).
-  * `USERS` to `CUSTOMER_ADDRESSES`: **1 to Many** (A customer can save multiple shipping/billing addresses).
+- **Cardinalities:**
+  - `USERS` to `USER_ROLES`: **1 to Many** (A user can possess multiple roles; e.g. Store Admin + Support Agent).
+  - `USERS` to `CUSTOMER_ADDRESSES`: **1 to Many** (A customer can save multiple shipping/billing addresses).
 
 ---
 
@@ -222,10 +223,10 @@ erDiagram
     PRODUCT_VARIANTS ||--o{ PRICE_LIST_ITEMS : "has_price"
 ```
 
-* **Cardinalities:**
-  * `PRODUCTS` to `PRODUCT_VARIANTS`: **1 to Many** (One product has multiple size/color variants).
-  * `PRODUCT_VARIANTS` to `PRICE_LIST_ITEMS`: **1 to Many** (One variant has a distinct price per market price list).
-  * `CATEGORIES` to `CATEGORIES`: **1 to Many** (Parent category to subcategories).
+- **Cardinalities:**
+  - `PRODUCTS` to `PRODUCT_VARIANTS`: **1 to Many** (One product has multiple size/color variants).
+  - `PRODUCT_VARIANTS` to `PRICE_LIST_ITEMS`: **1 to Many** (One variant has a distinct price per market price list).
+  - `CATEGORIES` to `CATEGORIES`: **1 to Many** (Parent category to subcategories).
 
 ---
 
@@ -274,9 +275,9 @@ erDiagram
     WAREHOUSES ||--o{ STOCK_MOVEMENTS : "logs_at"
 ```
 
-* **Cardinalities:**
-  * `WAREHOUSES` × `PRODUCT_VARIANTS` to `INVENTORY_BALANCES`: **Unique Composite (1 to 1 per combination)**.
-  * `PRODUCT_VARIANTS` to `STOCK_MOVEMENTS`: **1 to Many** (Immutable ledger of all stock changes).
+- **Cardinalities:**
+  - `WAREHOUSES` × `PRODUCT_VARIANTS` to `INVENTORY_BALANCES`: **Unique Composite (1 to 1 per combination)**.
+  - `PRODUCT_VARIANTS` to `STOCK_MOVEMENTS`: **1 to Many** (Immutable ledger of all stock changes).
 
 ---
 
@@ -332,7 +333,7 @@ erDiagram
     ORDERS ||--o{ SHIPMENTS : "delivered_via"
 ```
 
-* **Cardinalities:**
-  * `ORDERS` to `ORDER_ITEMS`: **1 to Many** (An order has one or more line items).
-  * `ORDERS` to `PAYMENT_ATTEMPTS`: **1 to Many** (Supports payment retries or multi-step authorizations).
-  * `ORDERS` to `SHIPMENTS`: **1 to Many** (Supports split shipments when items originate from different locations or times).
+- **Cardinalities:**
+  - `ORDERS` to `ORDER_ITEMS`: **1 to Many** (An order has one or more line items).
+  - `ORDERS` to `PAYMENT_ATTEMPTS`: **1 to Many** (Supports payment retries or multi-step authorizations).
+  - `ORDERS` to `SHIPMENTS`: **1 to Many** (Supports split shipments when items originate from different locations or times).
