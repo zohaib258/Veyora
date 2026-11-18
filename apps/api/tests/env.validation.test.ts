@@ -12,6 +12,8 @@ describe('EnvSchema / validateEnv', () => {
     DATABASE_URL: 'postgresql://postgres:postgres@localhost:5433/veyora_dev?schema=public',
     REDIS_HOST: 'localhost',
     REDIS_PORT: '6379',
+    JWT_ACCESS_SECRET: 'unit-test-access-secret-that-is-at-least-32-chars',
+    MFA_ENCRYPTION_KEY: 'aGVsbG8gd29ybGQgaGVsbG8gd29ybGQgMTIzNA==', // base64 of 32 bytes
   };
 
   it('accepts a minimal valid environment and applies defaults', () => {
@@ -21,6 +23,25 @@ describe('EnvSchema / validateEnv', () => {
     expect(env.REDIS_HOST).toBe('localhost');
     expect(env.REDIS_PORT).toBe(6379);
     expect(env.API_BASE_URL).toBe('http://localhost:4000');
+    expect(env.EMAIL_PROVIDER).toBe('dev-sink');
+  });
+
+  it('rejects an environment without JWT_ACCESS_SECRET (Phase 3)', () => {
+    const invalid = { ...validEnv } as Record<string, unknown>;
+    delete invalid['JWT_ACCESS_SECRET'];
+    expect(() => validateEnv(invalid)).toThrow(/JWT_ACCESS_SECRET/);
+  });
+
+  it('rejects an environment without MFA_ENCRYPTION_KEY (Phase 3)', () => {
+    const invalid = { ...validEnv } as Record<string, unknown>;
+    delete invalid['MFA_ENCRYPTION_KEY'];
+    expect(() => validateEnv(invalid)).toThrow(/MFA_ENCRYPTION_KEY/);
+  });
+
+  it('rejects an invalid EMAIL_PROVIDER (ADR-026)', () => {
+    expect(() =>
+      validateEnv({ ...validEnv, EMAIL_PROVIDER: 'carrier-pigeon' } as Record<string, unknown>),
+    ).toThrow(/EMAIL_PROVIDER/);
   });
 
   it('rejects an environment without DATABASE_URL', () => {

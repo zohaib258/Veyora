@@ -7,8 +7,9 @@
 
 import { Controller, Get, HttpStatus, Res } from '@nestjs/common';
 import { ApiOperation, ApiResponse as SwaggerResponse, ApiTags } from '@nestjs/swagger';
-import { createSuccessResponse } from '@veyora/contracts';
+import { createErrorResponse, createSuccessResponse } from '@veyora/contracts';
 import type { Response } from 'express';
+import { RequirePublic } from '../iam/decorators/auth.decorators';
 import {
   HealthService,
   type ApplicationHealth,
@@ -22,6 +23,7 @@ export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
   @Get()
+  @RequirePublic()
   @ApiOperation({ summary: 'Application health identity and uptime' })
   @SwaggerResponse({ status: HttpStatus.OK, description: 'Application is running' })
   getHealth() {
@@ -30,6 +32,7 @@ export class HealthController {
   }
 
   @Get('live')
+  @RequirePublic()
   @ApiOperation({ summary: 'Process liveness probe' })
   @SwaggerResponse({ status: HttpStatus.OK, description: 'Process is alive' })
   getLiveness() {
@@ -38,6 +41,7 @@ export class HealthController {
   }
 
   @Get('ready')
+  @RequirePublic()
   @ApiOperation({ summary: 'Infrastructure readiness probe (PostgreSQL, Redis)' })
   @SwaggerResponse({ status: HttpStatus.OK, description: 'All dependencies are up' })
   @SwaggerResponse({
@@ -48,10 +52,13 @@ export class HealthController {
     const report: ReadinessReport = await this.healthService.getReadiness();
 
     if (report.status !== 'ok') {
+      // ADR-028: degraded readiness uses the standard error envelope.
       res.status(HttpStatus.SERVICE_UNAVAILABLE);
-      return createSuccessResponse(
-        report,
-        'Veyora API dependencies are not ready',
+      return createErrorResponse(
+        'Service Unavailable',
+        `Veyora API dependencies are not ready (${report.components
+          .map((c) => `${c.component}:${c.status}`)
+          .join(', ')})`,
         HttpStatus.SERVICE_UNAVAILABLE,
       );
     }

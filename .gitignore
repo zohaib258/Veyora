@@ -43,3 +43,6 @@ coverage/
 .turbo/
 .cache/
 .eslintcache
+
+# Local dev email sink (ADR-026) — contains raw tokens, never commit
+.dev-mail-sink.jsonl

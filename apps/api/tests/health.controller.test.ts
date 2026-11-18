@@ -63,7 +63,7 @@ describe('HealthController', () => {
     expect(res.data.components).toHaveLength(2);
   });
 
-  it('flags 503 passthrough status when a dependency is down', async () => {
+  it('returns the standard error envelope when a dependency is down (ADR-028)', async () => {
     const failing = makeMockService({
       getReadiness: async () => ({
         status: 'unavailable' as const,
@@ -77,7 +77,12 @@ describe('HealthController', () => {
     const mockResponse = { status: (code: number) => statuses.push(code) } as never;
     const res = await new HealthController(failing).getReadiness(mockResponse);
     expect(statuses).toEqual([503]);
-    expect(res.data.status).toBe('unavailable');
+    // Regression lock (ADR-028): degraded readiness must NOT use the success
+    // envelope; it returns the standard ApiErrorResponse shape.
+    expect(res.success).toBe(false);
     expect(res.statusCode).toBe(503);
+    expect(res.error).toBe('Service Unavailable');
+    expect(res.message).toContain('postgres:down');
+    expect('data' in res).toBe(false);
   });
 });

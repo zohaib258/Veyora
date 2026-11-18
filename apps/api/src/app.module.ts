@@ -6,12 +6,14 @@
 
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 import { validateEnv } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 import { RedisModule } from './redis/redis.module';
+import { JwtAuthGuard, PermissionsGuard, RateLimitGuard } from './iam/guards/auth.guards';
+import { IamModule } from './iam/iam.module';
 
 @Module({
   imports: [
@@ -26,10 +28,16 @@ import { RedisModule } from './redis/redis.module';
     DatabaseModule,
     RedisModule,
     HealthModule,
+    IamModule,
   ],
   providers: [
     // Catch-all error handling producing the standard ApiErrorResponse envelope.
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
+    // Global guard chain (order matters): rate limit → authentication →
+    // permission/role authorization (ADR-023).
+    { provide: APP_GUARD, useClass: RateLimitGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
   ],
 })
 export class AppModule {}

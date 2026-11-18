@@ -258,7 +258,12 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
     Permission.RETURNS_READ,
     Permission.CATALOG_READ,
   ],
-  CUSTOMER: [...SELF_SERVICE, Permission.ADDRESS_MANAGE_OWN, Permission.ORDERS_READ_OWN],
+  CUSTOMER: [
+    ...SELF_SERVICE,
+    Permission.ADDRESS_MANAGE_OWN,
+    Permission.MFA_MANAGE,
+    Permission.ORDERS_READ_OWN,
+  ],
 };
 
 async function seed() {

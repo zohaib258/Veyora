@@ -23,6 +23,36 @@ export const EnvSchema = z.object({
   // Public endpoints
   API_BASE_URL: z.string().default('http://localhost:4000'),
   WEB_BASE_URL: z.string().default('http://localhost:3000'),
+
+  // IAM (Phase 3, ADR-024/025) - secrets are generated, never committed
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(
+      32,
+      'JWT_ACCESS_SECRET is required (minimum 32 characters). Generate with: openssl rand -base64 48',
+    ),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+  JWT_MFA_CHALLENGE_EXPIRES_IN: z.string().default('5m'),
+  MFA_ENCRYPTION_KEY: z
+    .string()
+    .min(
+      1,
+      'MFA_ENCRYPTION_KEY is required (base64 of 32 bytes). Generate with: openssl rand -base64 32',
+    ),
+  MFA_ENCRYPTION_KEY_PREVIOUS: z.string().optional(),
+  MFA_APP_NAME: z.string().default('Veyora'),
+
+  // Email delivery (ADR-026). Production must not use the dev sink.
+  EMAIL_PROVIDER: z.enum(['dev-sink', 'smtp']).default('dev-sink'),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().optional(),
+  SMTP_SECURE: z.string().optional(),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  MAIL_FROM: z.string().default('Veyora <no-reply@veyora.pk>'),
+
+  // CORS: comma-separated storefront origins; empty allows all (dev only).
+  CORS_ORIGINS: z.string().default('http://localhost:3000'),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
