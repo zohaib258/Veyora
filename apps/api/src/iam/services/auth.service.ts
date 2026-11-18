@@ -253,6 +253,14 @@ export class AuthService {
       throw new UnauthorizedException('Account is not available.');
     }
 
+    // A concurrent reuse detection may have burned the family after the
+    // rotation transaction committed. Do not sign a token or record a
+    // successful refresh for a successor that is already revoked.
+    const successorActive = await this.sessions.touchIfActive(rotation.session.id);
+    if (!successorActive) {
+      throw new UnauthorizedException('Session is no longer valid. Please sign in again.');
+    }
+
     const accessToken = this.tokens.signAccessToken({
       sub: user.id,
       sid: rotation.session.id,

@@ -135,20 +135,31 @@ export class AuthController {
   async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const rawToken = readRefreshCookie(req.cookies as Record<string, string> | undefined);
     if (!rawToken) {
+      // A browser replaying a stale cookie should stop sending it immediately.
+      clearRefreshCookies(res);
       throw new UnauthorizedException('No refresh token presented.');
     }
-    const result = await this.auth.refresh(rawToken, {
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
-    setRefreshCookies(res, result.refreshToken, {
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
-    return createSuccessResponse(
-      this.sessionPayload(result.accessToken, result.user),
-      'Session refreshed.',
-    );
+    try {
+      const result = await this.auth.refresh(rawToken, {
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      });
+      setRefreshCookies(res, result.refreshToken, {
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+      });
+      return createSuccessResponse(
+        this.sessionPayload(result.accessToken, result.user),
+        'Session refreshed.',
+      );
+    } catch (error) {
+      // Authentication failures invalidate the presented cookie. Infrastructure
+      // and unexpected errors must leave cookies untouched for a safe retry.
+      if (error instanceof UnauthorizedException) {
+        clearRefreshCookies(res);
+      }
+      throw error;
+    }
   }
 
   @Post('logout')

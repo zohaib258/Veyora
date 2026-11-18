@@ -101,6 +101,13 @@ describe('Authentication (integration)', () => {
       expect(refresh).toBeDefined();
       expect(refresh).toContain('HttpOnly');
       expect(refresh).toContain('SameSite=Strict');
+
+      const hint = cookies.find((cookie) => cookie.startsWith('veyora_has_session='));
+      expect(hint).toBeDefined();
+      expect(hint).toContain('Path=/');
+      expect(hint?.toLowerCase()).not.toContain('httponly');
+      expect(hint).not.toContain('veyora_refresh');
+
       // The refresh token must never appear in the JSON body.
       expect(JSON.stringify(response.body)).not.toContain('veyora_refresh');
     });

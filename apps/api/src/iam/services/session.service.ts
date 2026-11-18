@@ -137,6 +137,20 @@ export class SessionService {
     return { outcome: 'rotated', session: successor, rawToken: rawSuccessor };
   }
 
+  /**
+   * Acknowledges a successful rotation only while the successor is still active.
+   * The conditional update serializes with `revokeFamily`: if another request
+   * already burned the family, this returns false and the refresh must fail
+   * rather than report a misleading success.
+   */
+  async touchIfActive(sessionId: string): Promise<boolean> {
+    const result = await this.prisma.userSession.updateMany({
+      where: { id: sessionId, revokedAt: null, expiresAt: { gt: new Date() } },
+      data: { lastUsedAt: new Date() },
+    });
+    return result.count === 1;
+  }
+
   /** Revokes one session if it is still active. Returns true when this call revoked it. */
   async revoke(sessionId: string, reason: string): Promise<boolean> {
     const result = await this.prisma.userSession.updateMany({
@@ -152,7 +166,10 @@ export class SessionService {
       where: { familyId, revokedAt: null },
       data: { revokedAt: new Date(), revokedReason: reason },
     });
-    if (reason === SESSION_REVOCATION_REASONS.REUSE_DETECTED) {
+    // Only record a reuse event when this call actually contained a live
+    // family. Replaying an already-dead cookie is still rejected, but it must
+    // not generate a fresh "reuse detected" audit row on every page load.
+    if (reason === SESSION_REVOCATION_REASONS.REUSE_DETECTED && result.count > 0) {
       await this.audit.record({
         actorType: 'SYSTEM',
         action: 'REFRESH_TOKEN_REUSE_DETECTED',

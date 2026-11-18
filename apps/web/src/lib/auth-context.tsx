@@ -2,6 +2,10 @@
  * Veyora Auth Context (Phase 3)
  * Bootstraps the session by silently rotating the refresh cookie, keeps the
  * access token in memory and exposes login/MFA/logout actions to pages.
+ *
+ * Bootstrap is coordinated so React StrictMode's development-only double
+ * effect and concurrent callers share one refresh. Public pages skip the
+ * silent refresh when the non-secret session-hint cookie is absent.
  */
 
 'use client';
@@ -12,6 +16,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -51,41 +56,103 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const SESSION_HINT_COOKIE = 'veyora_has_session';
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+]);
+
+function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PATHS.has(pathname);
+}
+
+/** Non-secret marker set by the API with the refresh cookie (no token material). */
+function hasSessionHint(): boolean {
+  if (typeof document === 'undefined') {
+    return false;
+  }
+  return document.cookie.split(';').some((cookie) => cookie.trim() === `${SESSION_HINT_COOKIE}=1`);
+}
+
+interface BootstrapState {
+  epoch: number;
+  promise: Promise<AuthUser | null>;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<Status>('loading');
+  const authEpochRef = useRef(0);
+  const bootstrapRef = useRef<BootstrapState | null>(null);
+
+  const fetchMe = useCallback(async () => apiRequest<AuthUser>('/auth/me'), []);
 
   const loadMe = useCallback(async () => {
-    const me = await apiRequest<AuthUser>('/auth/me');
+    const epochAtStart = authEpochRef.current;
+    const me = await fetchMe();
+    // A logout (or another auth transition) while /auth/me was in flight owns
+    // the newer state; do not resurrect an old session.
+    if (authEpochRef.current !== epochAtStart) {
+      return;
+    }
     setUser(me);
     setStatus('authenticated');
-  }, []);
+  }, [fetchMe]);
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const refreshed = await tryRefresh();
-      if (cancelled) return;
-      if (refreshed) {
-        try {
-          await loadMe();
-          return;
-        } catch {
-          /* fall through to anonymous */
-        }
+
+    if (!bootstrapRef.current) {
+      bootstrapRef.current = {
+        epoch: authEpochRef.current,
+        promise: (async () => {
+          const pathname = typeof window === 'undefined' ? '/' : window.location.pathname;
+          // Never probe for a session on public pages when the browser has no
+          // hint of one. Protected pages still bootstrap defensively.
+          if (isPublicPath(pathname) && !hasSessionHint()) {
+            return null;
+          }
+          const refreshed = await tryRefresh();
+          if (!refreshed) {
+            return null;
+          }
+          try {
+            return await fetchMe();
+          } catch {
+            return null;
+          }
+        })(),
+      };
+    }
+
+    const bootstrap = bootstrapRef.current;
+    void bootstrap.promise.then((me) => {
+      // StrictMode runs this effect twice; only the live invocation and an
+      // unchanged auth generation may apply the result.
+      if (cancelled || authEpochRef.current !== bootstrap.epoch) {
+        return;
       }
-      if (!cancelled) {
+      if (me) {
+        setUser(me);
+        setStatus('authenticated');
+      } else {
         setUser(null);
         setStatus('anonymous');
       }
-    })();
+    });
+
     return () => {
       cancelled = true;
     };
-  }, [loadMe]);
+  }, [fetchMe]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      authEpochRef.current += 1;
       setUser(null);
       setStatus('anonymous');
     });
@@ -103,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { mfaRequired: true as const, challengeToken: result.challengeToken };
       }
       if (result.accessToken) {
+        authEpochRef.current += 1;
         setAccessToken(result.accessToken);
       }
       await loadMe();
@@ -119,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         auth: false,
       });
       if (result.accessToken) {
+        authEpochRef.current += 1;
         setAccessToken(result.accessToken);
       }
       await loadMe();
@@ -127,6 +196,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async () => {
+    // Invalidate any in-flight bootstrap or /auth/me response immediately.
+    authEpochRef.current += 1;
     try {
       await apiRequest('/auth/logout', { method: 'POST', auth: false });
     } finally {

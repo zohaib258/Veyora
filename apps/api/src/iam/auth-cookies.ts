@@ -2,11 +2,18 @@
  * Veyora Auth Cookie Utilities
  * Refresh tokens travel as HttpOnly, Secure, SameSite=Strict cookies scoped to
  * /api/v1/auth (ADR-024). A non-HttpOnly CSRF cookie enables the double-submit
- * check on the refresh endpoint.
+ * check on the refresh endpoint. A non-secret session-hint cookie lets the
+ * storefront skip silent refresh on public pages when no session exists.
  */
 
 import type { Response } from 'express';
-import { CSRF_COOKIE_NAME, REFRESH_COOKIE_NAME, REFRESH_COOKIE_PATH } from './iam.constants';
+import {
+  CSRF_COOKIE_NAME,
+  REFRESH_COOKIE_NAME,
+  REFRESH_COOKIE_PATH,
+  SESSION_HINT_COOKIE_NAME,
+  SESSION_HINT_COOKIE_PATH,
+} from './iam.constants';
 
 interface CookieMeta {
   ipAddress?: string;
@@ -33,11 +40,20 @@ export function setRefreshCookies(res: Response, rawToken: string, _meta?: Cooki
     path: REFRESH_COOKIE_PATH,
     maxAge,
   });
+  // Readable by the storefront (no token material); same lifetime as the session.
+  res.cookie(SESSION_HINT_COOKIE_NAME, '1', {
+    httpOnly: false,
+    secure: isProduction(),
+    sameSite: 'strict',
+    path: SESSION_HINT_COOKIE_PATH,
+    maxAge,
+  });
 }
 
 export function clearRefreshCookies(res: Response): void {
   res.clearCookie(REFRESH_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
   res.clearCookie(CSRF_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
+  res.clearCookie(SESSION_HINT_COOKIE_NAME, { path: SESSION_HINT_COOKIE_PATH });
 }
 
 export function readRefreshCookie(cookies: Record<string, string> | undefined): string | undefined {

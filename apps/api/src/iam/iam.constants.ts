@@ -22,6 +22,14 @@ export const CSRF_COOKIE_NAME = 'veyora_csrf';
 export const CSRF_HEADER_NAME = 'x-csrf-token';
 export const REFRESH_COOKIE_PATH = '/api/v1/auth';
 
+/**
+ * Non-secret marker read by the storefront before attempting a silent refresh.
+ * It contains no token material; it only avoids refreshing on public pages when
+ * the browser has no session at all. Always set/cleared with the refresh cookie.
+ */
+export const SESSION_HINT_COOKIE_NAME = 'veyora_has_session';
+export const SESSION_HINT_COOKIE_PATH = '/';
+
 /** Account lockout (SECURITY.md §2: 5 failures within 15 minutes). */
 export const LOCKOUT_POLICY = {
   MAX_FAILED_ATTEMPTS: 5,

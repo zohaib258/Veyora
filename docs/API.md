@@ -106,15 +106,18 @@ All API endpoints return predictable response structures:
 
 - The refresh token is an opaque 256-bit value held in the `veyora_refresh` HttpOnly cookie; it is never returned in a JSON body and only its SHA-256 hash is stored.
 - Every `/auth/refresh` call revokes the presented token (`ROTATED`) and issues a successor in the same family. Concurrent rotation is resolved by a conditional database update, so exactly one request wins.
-- Presenting an already-rotated token returns `401` and revokes the **entire family** (`REUSE_DETECTED`), including the successor. A `REFRESH_TOKEN_REUSE_DETECTED` audit event is recorded.
+- Presenting an already-rotated token returns `401` and, when the family still has an active session, revokes the **entire family** (`REUSE_DETECTED`), including the successor. A `REFRESH_TOKEN_REUSE_DETECTED` audit event is recorded for that revocation only; replaying an already-dead family does not add duplicate events.
+- An authentication `401` from `/auth/refresh` clears `veyora_refresh`, `veyora_csrf` and `veyora_has_session`; an unrelated `5xx` leaves cookies intact for a safe retry.
+- The first-party web client serializes refresh attempts (in-tab single-flight and cross-tab Web Locks where supported) and only accepts a rotation whose successor is still active. Strict reuse detection remains enabled server-side.
 - `POST /auth/logout` revokes the current session; `JwtAuthGuard` checks session state on every request, so outstanding access tokens stop working immediately (≤ the 15-minute JWT TTL is not required).
 
 #### Cookies
 
-| Cookie           | Flags                                                                     | Purpose                          |
-| :--------------- | :------------------------------------------------------------------------ | :------------------------------- |
-| `veyora_refresh` | `HttpOnly; Secure (prod); SameSite=Strict; Path=/api/v1/auth; Max-Age=7d` | Refresh token (opaque).          |
-| `veyora_csrf`    | `Secure (prod); SameSite=Strict; Path=/api/v1/auth; Max-Age=7d`           | Non-HttpOnly CSRF marker cookie. |
+| Cookie               | Flags                                                                     | Purpose                                  |
+| :------------------- | :------------------------------------------------------------------------ | :--------------------------------------- |
+| `veyora_refresh`     | `HttpOnly; Secure (prod); SameSite=Strict; Path=/api/v1/auth; Max-Age=7d` | Refresh token (opaque).                  |
+| `veyora_csrf`        | `Secure (prod); SameSite=Strict; Path=/api/v1/auth; Max-Age=7d`           | Non-HttpOnly CSRF marker cookie.         |
+| `veyora_has_session` | `Secure (prod); SameSite=Strict; Path=/; Max-Age=7d`                      | Non-secret session hint (no token data). |
 
 CORS is restricted to the `CORS_ORIGINS` allow-list with `credentials: true`.
 
@@ -131,6 +134,7 @@ CORS is restricted to the `CORS_ORIGINS` allow-list with `credentials: true`.
 
 - `forgot-password` and `resend-verification` return identical success messages regardless of account existence to prevent account enumeration.
 - The `veyora_csrf` cookie is issued for forward compatibility; double-submit verification on `/auth/refresh` is **not enforced yet** and is tracked as a hardening item in the Phase 3 acceptance findings.
+- `veyora_has_session` is only a public, non-secret hint used to avoid a refresh probe on public pages. It is never accepted as an authentication credential; protected routes always bootstrap the session regardless of the hint.
 
 ### 3.2 Product Catalogue & Discovery (`/api/v1/catalog`)
 
