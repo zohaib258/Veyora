@@ -32,7 +32,8 @@ export interface EmailPort {
 export class DevSinkEmailAdapter implements EmailPort {
   readonly name = 'dev-sink';
   private readonly logger = new Logger('DevSinkEmail');
-  private readonly sinkPath = resolve(process.cwd(), '.dev-mail-sink.jsonl');
+  private readonly sinkPath =
+    process.env['DEV_MAIL_SINK_PATH'] || resolve(process.cwd(), '.dev-mail-sink.jsonl');
 
   async send(message: EmailMessage): Promise<void> {
     const entry = {

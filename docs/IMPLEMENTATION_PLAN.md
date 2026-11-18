@@ -58,9 +58,17 @@ graph TD
 
 ### Phase 3: Identity & Access Management (IAM)
 
+**Status: Complete (November 2026).**
+
 - **Scope:** User registration, password hashing (Argon2id), dual-token JWT authentication, HTTP-only refresh cookies, password reset workflow, RBAC guards in NestJS, and mandatory TOTP MFA for administrative roles.
-- **Deliverables:** `/api/v1/auth/*` endpoints, NestJS `AuthGuard` and `RolesGuard`, unit tests for authentication and authorization.
-- **Exit Gate:** 100% passing unit/integration tests for authentication, failed login lockouts, and role authorization barriers.
+- **Delivered:**
+  - ADRs 023–029: DB-driven permission matrix, rotating hashed refresh tokens with family reuse detection, AES-256-GCM MFA secrets, provider-independent email with a guarded dev sink, append-only ledger triggers, error-envelope readiness, and no seeded bootstrap admin.
+  - Additive migration `20261117151129_phase3_iam_rbac_sessions_tokens` (`permissions`, `role_permissions`, `user_sessions`, `user_tokens`, ledger triggers) plus an idempotent seed (26 permissions, 9 roles, 107 grants).
+  - `/api/v1/auth/*` endpoints: register, login, MFA challenge/setup/verify/disable, refresh, logout, me, verify/resend email, forgot/reset/change password, and session list/revoke/revoke-all.
+  - Global `RateLimitGuard` → `JwtAuthGuard` → `PermissionsGuard` chain; deny-by-default `@Public()` opt-out; per-request session revocation checks; staff MFA gate with a narrow self-service exempt set.
+  - Storefront pages for login (incl. TOTP step), registration, email verification, forgot/reset password and account management (sessions, password, MFA).
+  - Integration harness against a disposable fresh database (migrations + seed) covering registration/duplicate email, lockout, suspension, token expiry/one-time use, rotation, reuse detection, session revocation, RBAC/MFA gate, rate limiting, atomic password reset, fresh-DB migration and seed idempotency.
+- **Exit Gate:** Met — 30/30 unit tests, 34/34 integration tests, typecheck/lint/format/build green. CI runs the integration suite against PostgreSQL 16 and Redis 7 service containers.
 
 ---
 

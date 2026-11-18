@@ -560,6 +560,85 @@ CREATE INDEX idx_audit_correlation ON audit_events(correlation_id);
 CREATE INDEX idx_audit_actor ON audit_events(actor_id);
 ```
 
+### 2.10 Phase 3 IAM Extensions (Applied)
+
+Migration `20261117151129_phase3_iam_rbac_sessions_tokens` adds the database-backed permission matrix and the session/token stores used by ADR-023 and ADR-024.
+
+```sql
+-- Permission catalog (26 entries seeded from @veyora/types Permission enum)
+CREATE TABLE permissions (
+    id VARCHAR(100) PRIMARY KEY, -- e.g. 'orders:read', 'mfa:manage'
+    description TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Role -> permission assignments (107 rows across 9 roles in the seed)
+CREATE TABLE role_permissions (
+    role_id VARCHAR(50) NOT NULL REFERENCES roles(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    permission_id VARCHAR(100) NOT NULL REFERENCES permissions(id) ON DELETE CASCADE ON UPDATE CASCADE,
+    PRIMARY KEY (role_id, permission_id)
+);
+
+-- Refresh-token session chain (one row per issued token, hash only)
+CREATE TABLE user_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    family_id UUID NOT NULL,                          -- root session id; shared by all rotations
+    token_hash VARCHAR(64) NOT NULL,                  -- SHA-256 of the opaque 256-bit refresh token
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    revoked_at TIMESTAMP WITH TIME ZONE,
+    revoked_reason VARCHAR(50),                       -- ROTATED | LOGOUT | REUSE_DETECTED | PASSWORD_CHANGED | USER_REVOKED | EXPIRED
+    replaced_by_id UUID,
+    last_used_at TIMESTAMP WITH TIME ZONE,
+    ip_address VARCHAR(45),
+    user_agent TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_sessions_token_hash UNIQUE (token_hash)
+);
+
+CREATE INDEX idx_sessions_user_created ON user_sessions(user_id, created_at);
+CREATE INDEX idx_sessions_family ON user_sessions(family_id);
+
+-- One-time email verification / password reset tokens (hashes only)
+CREATE TABLE user_tokens (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    type VARCHAR(30) NOT NULL,                        -- EMAIL_VERIFICATION | PASSWORD_RESET
+    token_hash VARCHAR(64) NOT NULL,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    consumed_at TIMESTAMP WITH TIME ZONE,
+    invalidated_at TIMESTAMP WITH TIME ZONE,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_user_tokens_token_hash UNIQUE (token_hash)
+);
+
+CREATE INDEX idx_user_tokens_user_type ON user_tokens(user_id, type);
+CREATE INDEX idx_user_tokens_type_expiry ON user_tokens(type, expires_at);
+
+-- Append-only enforcement for the ledgers (ADR-027 / FR-021).
+CREATE OR REPLACE FUNCTION veyora_forbid_ledger_mutation() RETURNS trigger AS $$
+BEGIN
+  RAISE EXCEPTION '% on table % is not permitted: the table is append-only (ADR-027)', TG_OP, TG_TABLE_NAME
+    USING ERRCODE = '55006';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_audit_events_append_only
+  BEFORE UPDATE OR DELETE OR TRUNCATE ON audit_events
+  FOR EACH STATEMENT EXECUTE FUNCTION veyora_forbid_ledger_mutation();
+
+CREATE TRIGGER trg_stock_movements_append_only
+  BEFORE UPDATE OR DELETE OR TRUNCATE ON stock_movements
+  FOR EACH STATEMENT EXECUTE FUNCTION veyora_forbid_ledger_mutation();
+```
+
+Notes:
+
+- `users.mfa_secret` stores an AES-256-GCM envelope (`v1:<iv>:<tag>:<ciphertext>`), never a plaintext TOTP secret (ADR-025). TOTP **pending** secrets live only in that column until activation; disabling MFA clears it.
+- Rows in `user_sessions` are never deleted on rotation; the revocation fields form the audit chain. Expired/reused families are retained for investigation.
+- `user_tokens` rows are marked consumed/invalidated rather than deleted so token replay attempts remain visible to audit.
+
 ---
 
 ## 3. Database Indexes, Partitioning & Archiving Strategy
@@ -582,7 +661,7 @@ The canonical DDL in §2 remains the source of truth for the full platform. Phas
 
 | Cluster                                          | Tables implemented in Phase 2                                                                                                     | Deferred to                                                        |
 | :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| IAM                                              | `users`, `roles`, `user_roles`, `customer_addresses`                                                                              | `permissions` matrix → Phase 3 (ADR-020)                           |
+| IAM                                              | `users`, `roles`, `user_roles`, `customer_addresses`                                                                              | `permissions` matrix → Phase 3 (ADR-023, now applied)              |
 | Markets & Localization                           | `countries`, `currencies`, `markets`                                                                                              | `price_lists`, `price_list_items` → Phase 4 (needs pricing engine) |
 | Catalog                                          | `brands` (ADR-018), `categories`, `size_charts`, `products`, `product_variants`, `product_images`, `product_attributes` (ADR-019) | —                                                                  |
 | Warehousing                                      | `warehouses`, `inventory_balances`, `stock_reservations`, `stock_movements`                                                       | Atomic reservation engine logic → Phase 7                          |
@@ -604,3 +683,18 @@ The canonical DDL in §2 remains the source of truth for the full platform. Phas
    the bilingual GIN full-text index on `products`.
 7. **`updatedAt` maintenance** is performed by Prisma Client (`@updatedAt`); no database triggers in
    Phase 2 (raw-SQL updates in later phases must set it explicitly or use Prisma).
+
+### 4.2 Phase 3 Implementation Status (November 2026)
+
+Phase 3 applies one additive migration, `20261117151129_phase3_iam_rbac_sessions_tokens`:
+
+| Change              | Detail                                                                                                            |
+| :------------------ | :---------------------------------------------------------------------------------------------------------------- |
+| `permissions`       | 26-entry catalog seeded from `@veyora/types`; primary key is the permission string.                               |
+| `role_permissions`  | 107 role-permission rows for 9 roles; DB-driven authorization (ADR-023).                                          |
+| `user_sessions`     | Rotating refresh-token chain, SHA-256 token hashes only, `family_id` reuse containment (ADR-024).                 |
+| `user_tokens`       | Single-use hashed verification/reset tokens with purpose, expiry, consumption and invalidation (ADR-024).         |
+| Append-only ledgers | `veyora_forbid_ledger_mutation()` + statement triggers on `audit_events` and `stock_movements` (ADR-027, FR-021). |
+| `users.mfa_secret`  | Existing column now holds AES-256-GCM envelopes (`v1:...`), never plaintext TOTP seeds (ADR-025).                 |
+
+Seeded data is idempotent: re-running `prisma db seed` does not duplicate reference rows, roles, permissions or grants. No bootstrap administrator is seeded (ADR-029); the integration suite verifies both the fresh-database migration and seed idempotency.

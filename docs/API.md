@@ -76,16 +76,61 @@ All API endpoints return predictable response structures:
 
 ### 3.1 Authentication & Profile (`/api/v1/auth`)
 
-| Method | Endpoint                       | Access        | Description                                                     |
-| :----- | :----------------------------- | :------------ | :-------------------------------------------------------------- |
-| `POST` | `/api/v1/auth/register`        | Public        | Customer registration with email and password.                  |
-| `POST` | `/api/v1/auth/login`           | Public        | Authenticates credentials; returns JWT and sets refresh cookie. |
-| `POST` | `/api/v1/auth/refresh`         | Public        | Rotates refresh token and issues fresh access token.            |
-| `POST` | `/api/v1/auth/logout`          | Authenticated | Revokes current session and clears cookies.                     |
-| `POST` | `/api/v1/auth/mfa/setup`       | Staff Roles   | Generates TOTP secret and QR code for staff 2FA setup.          |
-| `POST` | `/api/v1/auth/mfa/verify`      | Staff Roles   | Verifies 6-digit TOTP code and activates staff MFA.             |
-| `POST` | `/api/v1/auth/forgot-password` | Public        | Dispatches password reset token via email.                      |
-| `POST` | `/api/v1/auth/reset-password`  | Public        | Verifies token and updates account password hash.               |
+| Method   | Endpoint                           | Access / Permission     | Description                                                                                     |
+| :------- | :--------------------------------- | :---------------------- | :---------------------------------------------------------------------------------------------- |
+| `POST`   | `/api/v1/auth/register`            | Public                  | Create an account (always `CUSTOMER`); sends a one-time verification email. `201`.              |
+| `POST`   | `/api/v1/auth/login`               | Public                  | Verify credentials; returns an access token + refresh cookie, or an MFA challenge token. `200`. |
+| `POST`   | `/api/v1/auth/mfa/challenge`       | Public                  | Complete login with the challenge token and a 6-digit TOTP code. `200`.                         |
+| `POST`   | `/api/v1/auth/refresh`             | Public (refresh cookie) | Rotate the refresh token inside its family and issue a new access token. `200`.                 |
+| `POST`   | `/api/v1/auth/logout`              | Public (refresh cookie) | Revoke the presented session and clear auth cookies. `200`.                                     |
+| `GET`    | `/api/v1/auth/me`                  | `profile:read-own`      | Current profile, verification/MFA flags and roles. `200`.                                       |
+| `POST`   | `/api/v1/auth/mfa/setup`           | `mfa:manage`            | Generate a TOTP secret + `otpauth://` URL and QR data URI (secret stored encrypted). `200`.     |
+| `POST`   | `/api/v1/auth/mfa/verify`          | `mfa:manage`            | Verify the first TOTP code and activate MFA. `200`.                                             |
+| `POST`   | `/api/v1/auth/mfa/disable`         | `mfa:manage`            | Disable MFA after verifying a current TOTP code. `200`.                                         |
+| `POST`   | `/api/v1/auth/verify-email`        | Public                  | Consume an email verification token (single use, 24 h). `200`.                                  |
+| `POST`   | `/api/v1/auth/resend-verification` | Public                  | Re-issue a verification email; always enumeration-resistant. `200`.                             |
+| `POST`   | `/api/v1/auth/forgot-password`     | Public                  | Request a reset email; returns the same message whether or not the account exists. `200`.       |
+| `POST`   | `/api/v1/auth/reset-password`      | Public                  | Consume a reset token (single use, 30 min), set a new password and revoke every session. `200`. |
+| `POST`   | `/api/v1/auth/change-password`     | `profile:update-own`    | Change password with the current password; other sessions are revoked. `200`.                   |
+| `GET`    | `/api/v1/auth/sessions`            | `session:manage-own`    | List active sessions/devices with `isCurrent` marker. `200`.                                    |
+| `DELETE` | `/api/v1/auth/sessions/:id`        | `session:manage-own`    | Revoke one of the caller's sessions. `200`.                                                     |
+| `POST`   | `/api/v1/auth/sessions/revoke-all` | `session:manage-own`    | Revoke every other session for the caller (`{ "confirm": "true" }`). `200`.                     |
+
+#### Login & MFA Flow
+
+1. `POST /auth/login` returns `{ accessToken, user }` and sets the refresh cookie when MFA is disabled.
+2. When MFA is enabled it returns `{ mfaRequired: true, challengeToken }` instead and sets no cookie. The challenge token is valid for 5 minutes and only for `/auth/mfa/challenge`.
+3. `POST /auth/mfa/challenge` with `{ challengeToken, code }` returns `{ accessToken, user }` and sets the refresh cookie.
+
+#### Refresh-Token Rotation & Reuse Detection (ADR-024)
+
+- The refresh token is an opaque 256-bit value held in the `veyora_refresh` HttpOnly cookie; it is never returned in a JSON body and only its SHA-256 hash is stored.
+- Every `/auth/refresh` call revokes the presented token (`ROTATED`) and issues a successor in the same family. Concurrent rotation is resolved by a conditional database update, so exactly one request wins.
+- Presenting an already-rotated token returns `401` and revokes the **entire family** (`REUSE_DETECTED`), including the successor. A `REFRESH_TOKEN_REUSE_DETECTED` audit event is recorded.
+- `POST /auth/logout` revokes the current session; `JwtAuthGuard` checks session state on every request, so outstanding access tokens stop working immediately (≤ the 15-minute JWT TTL is not required).
+
+#### Cookies
+
+| Cookie           | Flags                                                                     | Purpose                          |
+| :--------------- | :------------------------------------------------------------------------ | :------------------------------- |
+| `veyora_refresh` | `HttpOnly; Secure (prod); SameSite=Strict; Path=/api/v1/auth; Max-Age=7d` | Refresh token (opaque).          |
+| `veyora_csrf`    | `Secure (prod); SameSite=Strict; Path=/api/v1/auth; Max-Age=7d`           | Non-HttpOnly CSRF marker cookie. |
+
+CORS is restricted to the `CORS_ORIGINS` allow-list with `credentials: true`.
+
+#### Authentication Error Codes
+
+| Status | Meaning                                                                                       |
+| :----- | :-------------------------------------------------------------------------------------------- |
+| `401`  | Invalid credentials, invalid/expired/reused token, revoked or missing session.                |
+| `403`  | Suspended/deactivated account, locked account, missing permission, or staff MFA not enrolled. |
+| `409`  | Duplicate registration email (also covers deleted-account email reuse).                       |
+| `429`  | Rate limit exceeded for the endpoint scope (see SECURITY.md §4.9).                            |
+
+#### Security Notes
+
+- `forgot-password` and `resend-verification` return identical success messages regardless of account existence to prevent account enumeration.
+- The `veyora_csrf` cookie is issued for forward compatibility; double-submit verification on `/auth/refresh` is **not enforced yet** and is tracked as a hardening item in the Phase 3 acceptance findings.
 
 ### 3.2 Product Catalogue & Discovery (`/api/v1/catalog`)
 

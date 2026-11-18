@@ -167,16 +167,19 @@ export class PermissionsGuard implements CanActivate {
     // (ADR-023), never from a stale JWT claim.
     if (requiredPermissions?.length) {
       const granted = await this.resolvePermissions(user.roles);
+      // Staff (any non-customer role) must have active MFA before using any
+      // non-exempt permission (SECURITY.md §3 / NFR-SEC-04). Enrollment and
+      // self-service actions stay reachable so staff can enable MFA.
+      const isStaff = user.roles.some((role) => role !== 'CUSTOMER');
       for (const permission of requiredPermissions) {
-        if (granted.has(permission)) {
-          continue;
+        if (!granted.has(permission)) {
+          throw new ForbiddenException('You do not have permission to perform this operation.');
         }
-        // Staff users without active MFA may only use exempt permissions
-        // (SECURITY.md §3 / TRACEABILITY NFR-SEC-04).
-        if (!user.mfaEnabled && MFA_EXEMPT_PERMISSIONS.has(permission)) {
-          continue;
+        if (isStaff && !user.mfaEnabled && !MFA_EXEMPT_PERMISSIONS.has(permission)) {
+          throw new ForbiddenException(
+            'Multi-factor authentication must be enabled before using staff features.',
+          );
         }
-        throw new ForbiddenException('You do not have permission to perform this operation.');
       }
     }
 

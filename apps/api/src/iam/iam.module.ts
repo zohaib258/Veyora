@@ -11,6 +11,7 @@ import { RedisModule } from '../redis/redis.module';
 import { AuthController } from './controllers/auth.controller';
 import { SessionsController } from './controllers/sessions.controller';
 import { RequestContextService } from './context/request-context.service';
+import { JwtAuthGuard, PermissionsGuard, RateLimitGuard } from './guards/auth.guards';
 import { AuditService } from './services/audit.service';
 import { AuthService } from './services/auth.service';
 import { IamCryptoService } from './services/crypto.service';
@@ -39,6 +40,11 @@ import { TokenService } from './services/token.service';
     MfaService,
     AuditService,
     MailerService,
+    // Registered as providers (and exported) so AppModule can bind them with
+    // APP_GUARD useExisting and tests can resolve the same instances.
+    JwtAuthGuard,
+    PermissionsGuard,
+    RateLimitGuard,
   ],
   exports: [
     // Guards registered globally in AppModule (APP_GUARD) are instantiated
@@ -49,6 +55,9 @@ import { TokenService } from './services/token.service';
     SessionService,
     MailerService,
     IamCryptoService,
+    JwtAuthGuard,
+    PermissionsGuard,
+    RateLimitGuard,
   ],
 })
 export class IamModule {}

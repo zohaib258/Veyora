@@ -237,13 +237,7 @@ export class AuthService {
     const rotation: RotationResult = await this.sessions.rotate(rawToken, meta);
 
     if (rotation.outcome === 'reuse_detected') {
-      await this.audit.record({
-        actorType: 'SYSTEM',
-        action: 'REFRESH_TOKEN_REUSE_DETECTED',
-        resourceType: 'USER_SESSION_FAMILY',
-        resourceId: rotation.familyId,
-        afterState: { action: 'family_revoked' },
-      });
+      // SessionService already revoked the family and recorded the audit event.
       throw new UnauthorizedException('Session is no longer valid. Please sign in again.');
     }
     if (rotation.outcome === 'invalid') {

@@ -46,3 +46,8 @@ coverage/
 
 # Local dev email sink (ADR-026) — contains raw tokens, never commit
 .dev-mail-sink.jsonl
+
+# Integration test artifacts (disposable database marker + mail sink)
+.test-db.json
+.test-mail-sink-*.jsonl
+.test-mail-sink.jsonl

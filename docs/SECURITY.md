@@ -66,45 +66,84 @@ graph TD
 
 ## 3. Role-Based Access Control (RBAC) Specification
 
-Every protected endpoint in the NestJS API is guarded by `@Roles(Role.XYZ)` and validated by `RolesGuard`:
+Every API endpoint is **private by default** and requires authentication unless explicitly decorated with `@Public()`. The global guard chain runs in this order:
 
-```typescript
-// packages/contracts/src/iam/roles.enum.ts
+1. `RateLimitGuard` — Redis-backed fixed-window throttling per `(scope, IP, identity)`; responds `429` with the standard error envelope.
+2. `JwtAuthGuard` — verifies the HS256 access JWT and, on every request, confirms the referenced session (`sid` claim) is still active in `user_sessions`. Revoking a session therefore invalidates already-issued access tokens immediately.
+3. `PermissionsGuard` — evaluates `@RequireRoles(...)` and `@RequirePermissions(...)`; role membership comes from the signed token, while the permission matrix is resolved from `role_permissions` on every request (ADR-023), so grants/revocations take effect without re-login.
 
-export enum Role {
-  SUPER_ADMIN = 'SUPER_ADMIN',
-  STORE_ADMIN = 'STORE_ADMIN',
-  CATALOG_MANAGER = 'CATALOG_MANAGER',
-  INVENTORY_MANAGER = 'INVENTORY_MANAGER',
-  ORDER_MANAGER = 'ORDER_MANAGER',
-  FINANCE_MANAGER = 'FINANCE_MANAGER',
-  SUPPORT_AGENT = 'SUPPORT_AGENT',
-  DELIVERY_MANAGER = 'DELIVERY_MANAGER',
-  CUSTOMER = 'CUSTOMER',
-  GUEST = 'GUEST',
-}
-```
+### Permission Catalog
+
+Authorization uses a 26-entry permission catalog enforced in code via the `Permission` enum (`packages/types`), and persisted in the `permissions` / `role_permissions` tables:
+
+| Group                 | Permissions                                                                                             |
+| :-------------------- | :------------------------------------------------------------------------------------------------------ |
+| Customer self-service | `profile:read-own`, `profile:update-own`, `address:manage-own`, `session:manage-own`, `orders:read-own` |
+| Catalog               | `catalog:read`, `catalog:write`, `catalog:delete`                                                       |
+| Inventory             | `inventory:read`, `inventory:write`, `inventory:adjust`                                                 |
+| Orders                | `orders:read`, `orders:write`                                                                           |
+| Payments & finance    | `payments:read`, `payments:verify`, `refunds:approve`                                                   |
+| Returns               | `returns:read`, `returns:write`                                                                         |
+| Shipping              | `shipping:manage`                                                                                       |
+| Customers             | `customers:read`, `customers:write`                                                                     |
+| Administration        | `users:manage`, `markets:manage`, `reports:read`, `audit:read`                                          |
+| Account security      | `mfa:manage`                                                                                            |
+
+The seed assigns **107 role-permission rows** across **9 roles** (`SUPER_ADMIN`, `STORE_ADMIN`, `CATALOG_MANAGER`, `INVENTORY_MANAGER`, `ORDER_MANAGER`, `FINANCE_MANAGER`, `SUPPORT_AGENT`, `DELIVERY_MANAGER`, `CUSTOMER`). `CUSTOMER` receives only self-scoped permissions plus `mfa:manage`.
 
 ### Granular Staff Access Rules
 
-- **Super Admin:** Global system rights; only role authorized to assign roles or alter market enablement.
-- **Finance Manager:** Full access to payment transaction ledger, manual bank transfer verification, and refund approvals. Zero permission to modify catalog or delete customer records.
+- **Super Admin:** Global system rights (all 26 permissions); only role authorized to assign roles or alter market enablement.
+- **Store Admin:** Broad operational access (catalog write, orders, returns, shipping, customer read, reports) without refund approval, payment verification, user management or market management.
+- **Finance Manager:** Access to payment transaction ledger, manual bank transfer verification, and refund approvals. Zero permission to modify catalog or delete customer records.
 - **Order Manager:** Can transition orders through the fulfillment lifecycle (`CONFIRMED` -> `PACKED` -> `SHIPPED`), view shipping labels, and initiate RMA. No access to financial bank slip approvals.
 - **Catalog Manager:** CRUD access to products, variants, size charts, and media assets. No access to customer PII or order histories.
+- **Inventory Manager:** Stock receipts, transfers, cycle-count adjustments and read-only catalog access. No order or payment access.
 - **Support Agent:** Read-only access to customer profiles and orders; can submit RMA requests on customer behalf, but cannot directly issue financial refunds.
+- **Delivery Manager:** Shipment/courier/fleet operations plus order and return read access.
+
+### Mandatory MFA Gate
+
+Any staff user (any role other than `CUSTOMER`) without active TOTP MFA is denied every **non-exempt** permission, even if the role grants it (NFR-SEC-04). The MFA-exempt set is limited to self-service actions so staff can enroll and manage their own account:
+
+`profile:read-own`, `profile:update-own`, `address:manage-own`, `session:manage-own`, `orders:read-own`, `mfa:manage`.
+
+An MFA exemption never bypasses the permission check itself — the permission must still be granted. Integration tests cover both the denial without MFA and the grant with MFA enabled.
+
+### Role Provisioning
+
+No bootstrap administrator is seeded (ADR-029). Staff accounts and role assignments are provisioned through the back-office administration module in a later phase; until then, roles are assigned directly in the database by an operator. This avoids shipping a default credential in source control.
 
 ---
 
 ## 4. Cryptographic Standards & Secret Management
 
-1. **Password Hashing:** Argon2id (memory cost: 19,456 KB, iterations: 2, parallelism: 1).
-2. **Session Tokens:**
-   - **Access Token:** Short-lived JWT (15-minute TTL) signed with HMAC-SHA256 (`HS256`) or RSA (`RS256`).
-   - **Refresh Token:** High-entropy random token (256-bit) stored as an `HttpOnly`, `Secure`, `SameSite=Strict` cookie with a 7-day TTL, rotated on every usage.
-3. **Environment Secrets:**
-   - Stored securely in Vercel Environment Variables and secret manager systems (e.g. AWS Secrets Manager or HashiCorp Vault).
-   - Secrets are never committed to Git. The repository includes `.env.example` with sanitized placeholders.
-   - Automated git hooks run secret-scanning tools (e.g. `gitleaks`) on every commit.
+1. **Password Hashing:** Argon2id with memory cost 19,456 KB, time cost 2 and parallelism 1 (`@node-rs/argon2` defaults from SECURITY.md). Password policy: 10–128 characters with at least one uppercase letter, one lowercase letter and one digit. Hashes are never logged or returned by any endpoint.
+2. **Access Tokens:** HS256 JWT with a 15-minute TTL. Claims: `sub` (user id), `sid` (session id), `roles` and `type: "access"`. Signed with `JWT_ACCESS_SECRET` (minimum 32 characters); verification rejects any other token type.
+3. **MFA Challenge Tokens:** HS256 JWT with a 5-minute TTL and `type: "mfa-challenge"`, issued only after a correct password on an MFA-enabled account. They cannot be used as access tokens.
+4. **Refresh Tokens:** Opaque 256-bit random values — **never JWTs**. Only the SHA-256 hash is stored (`user_sessions.refresh_token_hash`), so a database leak cannot be replayed. Refresh tokens are rotated on every use inside a transaction; the previous row is marked `ROTATED` and linked via `replaced_by_id`. Presenting an already-rotated token is treated as theft: the entire session family is revoked (`REUSE_DETECTED`) and a `REFRESH_TOKEN_REUSE_DETECTED` audit event is written. TTL is 7 days.
+5. **Refresh Cookie:** `veyora_refresh` — `HttpOnly`, `Secure` (production), `SameSite=Strict`, `Path=/api/v1/auth`, 7-day `Max-Age`. A companion non-HttpOnly `veyora_csrf` cookie is set for the double-submit pattern; enforcement on `/auth/refresh` is tracked as a follow-up hardening item (see API.md §3.1).
+6. **Email Verification & Password Reset Tokens:** 256-bit random values delivered by email. Only SHA-256 hashes are stored in `user_tokens`, with a `purpose` (`EMAIL_VERIFICATION` 24 h, `PASSWORD_RESET` 30 min) and single-use consumption. Issuing a new token invalidates prior unconsumed tokens of the same purpose; a successful password reset also revokes every active session atomically.
+7. **MFA Secrets:** TOTP secrets are encrypted at rest with AES-256-GCM using `MFA_ENCRYPTION_KEY` (base64, 32 bytes). Stored format is `v1:<iv>:<authTag>:<ciphertext>`. `MFA_ENCRYPTION_KEY_PREVIOUS` allows decrypt-only key rotation. Secrets are decrypted only for enrollment verification and login code checks, never returned in plaintext after enrollment.
+8. **Account Lockout:** 5 consecutive failed password attempts within 15 minutes lock the account for 15 minutes. While locked, even the correct password returns `403`; a successful login after the window clears the counters. Login responses are timing-equalized for unknown emails.
+9. **Rate Limiting (Redis fixed window):**
+
+   | Scope                 | Limit | Window |
+   | :-------------------- | ----: | -----: |
+   | `register`            |     5 | 1 hour |
+   | `login`               |    10 |  5 min |
+   | `mfa-challenge`       |    10 |  5 min |
+   | `refresh`             |    30 |  1 min |
+   | `verify-email`        |    10 |  5 min |
+   | `resend-verification` |     3 | 10 min |
+   | `forgot-password`     |     3 | 10 min |
+   | `reset-password`      |     5 | 10 min |
+
+10. **Email Delivery:** Provider-independent `EmailPort` with an SMTP adapter for production and a guarded dev sink (JSONL file) for local development. The dev sink is selected only with `EMAIL_PROVIDER=dev-sink`; application boot **fails** when `NODE_ENV=production` and the dev sink is configured (ADR-026). Email bodies are never written to application logs.
+11. **Environment Secrets:**
+    - Stored securely in Vercel Environment Variables and secret manager systems (e.g. AWS Secrets Manager or HashiCorp Vault).
+    - Secrets are never committed to Git. The repository includes `.env.example` with sanitized placeholders.
+    - Automated git hooks run secret-scanning tools (e.g. `gitleaks`) on every commit.
 
 ---
 

@@ -10,6 +10,7 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../database/prisma.service';
+import { AuditService } from './audit.service';
 import { IamCryptoService } from './crypto.service';
 import { IAM_TOKEN_CONSTANTS, SESSION_REVOCATION_REASONS } from '../iam.constants';
 
@@ -44,6 +45,7 @@ export class SessionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly crypto: IamCryptoService,
+    private readonly audit: AuditService,
   ) {}
 
   /** Issues a new refresh-token family root and returns the raw token once. */
@@ -150,6 +152,15 @@ export class SessionService {
       where: { familyId, revokedAt: null },
       data: { revokedAt: new Date(), revokedReason: reason },
     });
+    if (reason === SESSION_REVOCATION_REASONS.REUSE_DETECTED) {
+      await this.audit.record({
+        actorType: 'SYSTEM',
+        action: 'REFRESH_TOKEN_REUSE_DETECTED',
+        resourceType: 'USER_SESSION_FAMILY',
+        resourceId: familyId,
+        afterState: { action: 'family_revoked', revokedSessions: result.count },
+      });
+    }
     return result.count;
   }
 

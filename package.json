@@ -19,7 +19,8 @@
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
-    "clean": "pnpm -r run clean && rm -rf node_modules"
+    "clean": "pnpm -r run clean && rm -rf node_modules",
+    "test:integration": "pnpm --filter @veyora/api test:integration"
   },
   "devDependencies": {
     "@eslint/js": "^9.20.0",

@@ -34,10 +34,11 @@ import { IamModule } from './iam/iam.module';
     // Catch-all error handling producing the standard ApiErrorResponse envelope.
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
     // Global guard chain (order matters): rate limit → authentication →
-    // permission/role authorization (ADR-023).
-    { provide: APP_GUARD, useClass: RateLimitGuard },
-    { provide: APP_GUARD, useClass: JwtAuthGuard },
-    { provide: APP_GUARD, useClass: PermissionsGuard },
+    // permission/role authorization (ADR-023). useExisting keeps one shared
+    // instance per guard (also resolvable by integration tests).
+    { provide: APP_GUARD, useExisting: RateLimitGuard },
+    { provide: APP_GUARD, useExisting: JwtAuthGuard },
+    { provide: APP_GUARD, useExisting: PermissionsGuard },
   ],
 })
 export class AppModule {}
