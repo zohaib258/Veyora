@@ -27,6 +27,18 @@ export default function HomePage() {
           }}
         >
           <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '1.5rem' }}>
+            <h3 style={{ marginTop: 0 }}>Create your account</h3>
+            <p style={{ color: '#4a5568' }}>
+              Track orders, save addresses and manage your devices with a secure Veyora account
+              (optional two-factor authentication included).
+            </p>
+            <p style={{ display: 'flex', gap: '1rem' }}>
+              <a href="/register">Register →</a>
+              <a href="/login">Sign in →</a>
+            </p>
+          </div>
+
+          <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '1.5rem' }}>
             <h3 style={{ marginTop: 0 }}>Domestic Launch (Phase 1)</h3>
             <p>
               Primary Market: <strong>{MarketCode.PK}</strong> (Pakistan)
