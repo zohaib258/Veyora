@@ -574,6 +574,63 @@ html[data-store-theme='dark'] .veyora-storefront {
   border-radius: 0.65rem;
   background: var(--store-paper);
 }
+.store-shop-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  gap: 1rem;
+}
+.store-shop-heading h1 {
+  margin-block: 0.8rem;
+}
+.store-search-details summary {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--store-control-border);
+  border-radius: 50%;
+  background: var(--store-paper);
+  list-style: none;
+  cursor: pointer;
+}
+.store-search-details summary::-webkit-details-marker {
+  display: none;
+}
+.store-search-details[open] summary,
+.store-search-details summary:hover {
+  background: var(--store-hover);
+}
+.store-search-details .store-browse-filters {
+  position: absolute;
+  z-index: 4;
+  inset-inline-end: 0;
+  inset-block-start: 100%;
+  margin: 0;
+  width: min(100%, 42rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  box-shadow: 0 0.8rem 2rem #0003;
+}
+.store-clothing-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.65rem;
+  margin-block: 0.2rem 1rem;
+}
+.store-container .store-clothing-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  padding-inline: 0.4rem;
+  color: var(--store-muted);
+  text-decoration: none;
+}
+.store-container .store-clothing-links a:is(:hover, [aria-current='page']) {
+  border-color: var(--store-accent);
+  color: var(--store-ink);
+}
 .store-filter-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 9rem));
@@ -587,7 +644,8 @@ html[data-store-theme='dark'] .veyora-storefront {
   text-align: center;
 }
 @media (max-width: 720px) {
-  .store-browse-filters {
+  .store-browse-filters,
+  .store-search-details .store-browse-filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -896,17 +954,49 @@ html[data-store-theme='dark'] .veyora-storefront {
   margin: 0;
   font-size: clamp(1.45rem, 3.5vw, 2.4rem);
 }
+.store-brand-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse at 23% 18%, light-dark(#f0e0d2, #433129), transparent 57%),
+    repeating-linear-gradient(124deg, transparent 0 36px, light-dark(#8c664414, #efd6b216) 37px 38px),
+    var(--store-canvas);
+}
+.store-brand-surface::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(30deg, transparent 42%, light-dark(#77574524, #d6ba9a21) 42% 42.2%, transparent 42.2%);
+}
 .store-account-backdrop {
   display: grid;
-  min-height: 70vh;
   place-items: center;
-  padding: clamp(1rem, 6vw, 5rem);
-  background: linear-gradient(115deg, #20161178, #2d221338),
-    #635142 url('/images/campaigns/veyora-account-atelier.webp') center / cover;
+  padding: clamp(0.75rem, 3vh, 2.5rem) clamp(0.75rem, 4vw, 2.5rem);
+}
+.store-account-wordmark {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  overflow: hidden;
+  text-align: center;
+  line-height: 0.82;
+  letter-spacing: 0.13em;
+  font: 800 clamp(3.8rem, 16vw, 18rem) / 0.82 system-ui, sans-serif;
+  color: light-dark(#63412d14, #ddc5a21b);
+  pointer-events: none;
+}
+.store-account-subpage {
+  margin-block: 1.25rem;
+  padding-inline: clamp(0.85rem, 3vw, 2rem);
+  border: 1px solid var(--store-border);
+  border-radius: 0.75rem;
 }
 .store-account-card {
   width: min(100%, 46rem);
-  padding: clamp(1.15rem, 5vw, 3rem);
+  padding: clamp(1rem, 3vw, 1.75rem);
   border: 1px solid var(--store-border);
   border-radius: 0.9rem;
   background: var(--store-paper);
@@ -915,12 +1005,12 @@ html[data-store-theme='dark'] .veyora-storefront {
 }
 .store-account-card h1 {
   margin: 0;
-  font: 400 clamp(2.25rem, 5vw, 3.5rem) / 1.1 Georgia, serif;
+  font: 400 clamp(2rem, 4vw, 2.75rem) / 1.1 Georgia, serif;
 }
 .store-account-summary {
   display: grid;
   gap: 0.3rem;
-  margin: 1rem 0 1.4rem;
+  margin: 0.65rem 0 0.9rem;
 }
 .store-account-summary span {
   color: var(--store-muted);
@@ -932,8 +1022,8 @@ html[data-store-theme='dark'] .veyora-storefront {
   margin: 0.15rem 0 0;
 }
 .store-account-security {
-  margin-block: 1.5rem;
-  padding-block: 1.15rem 1.5rem;
+  margin-block: 0.8rem;
+  padding-block: 0.75rem;
   border-top: 1px solid var(--store-border);
   border-bottom: 1px solid var(--store-border);
 }
@@ -953,10 +1043,49 @@ html[data-store-theme='dark'] .veyora-storefront {
   min-height: 44px;
   text-align: center;
 }
+.store-account-card nav.store-account-actions {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.store-account-card .store-account-security .store-account-actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 540px) {
+  .store-account-card nav.store-account-actions,
+  .store-account-card .store-account-security .store-account-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.store-account-card .store-account-actions > * {
+  padding: 0.5rem 0.3rem;
+  font-size: 0.9rem;
+}
+@media (min-width: 680px) and (max-height: 600px) {
+  .store-account-backdrop {
+    padding-block: 0.65rem;
+  }
+  .store-account-card {
+    padding-block: 0.85rem;
+  }
+  .store-account-card h1 {
+    font-size: 2rem;
+  }
+  .store-account-summary {
+    grid-template-columns: auto 1fr;
+    column-gap: 1rem;
+  }
+  .store-account-security {
+    margin-block: 0.55rem;
+    padding-block: 0.5rem;
+  }
+  .store-account-security h2 {
+    margin-bottom: 0.45rem;
+  }
+}
 .store-account-dialog {
   width: min(100% - 2rem, 33rem);
   max-height: calc(100dvh - 2rem);
   overflow: auto;
+  scrollbar-width: none;
   padding: clamp(1rem, 4vw, 1.75rem);
   border: 1px solid var(--store-border);
   border-radius: 0.8rem;

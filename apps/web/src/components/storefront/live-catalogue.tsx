@@ -7,7 +7,8 @@ import { apiRequest, ApiError } from '@/lib/api';
 import { notFound } from 'next/navigation';
 import { MarketCode } from '@veyora/types';
 import { storeMoney } from '@/lib/services/storefront.service';
-import { CatalogueDepartmentFields } from './catalogue-department-fields';
+import { CatalogueDepartmentField } from './catalogue-department-field';
+import { DepartmentClothingLinks } from './department-clothing-links';
 
 interface Media {
   sortOrder: number;
@@ -55,6 +56,7 @@ function queryString(search: Search) {
     'size',
     'color',
     'season',
+    'inStock',
     'occasion',
     'market',
     'page',
@@ -91,68 +93,101 @@ export async function LiveCollection({ search }: { search: Search }) {
     ? category.replaceAll('-', ' ').replace(/^./, (letter) => letter.toUpperCase())
     : 'Shop all';
   const season = param(search, 'season');
-  const family = param(search, 'family');
+  const inStock = param(search, 'inStock');
   const clearQuery = new URLSearchParams({ market: result.market });
   if (category) clearQuery.set('category', category);
+  if (season && inStock === 'true') {
+    clearQuery.set('season', season);
+    clearQuery.set('inStock', inStock);
+  }
   return (
     <main className="store-container">
       <nav aria-label="Breadcrumb">
         <Link href="/">Home</Link> / Shop
       </nav>
-      <h1>{season ? `${title} · ${season}` : title}</h1>
-      <form
-        key={query.toString()}
-        method="get"
-        action="/shop"
-        className="store-filters store-browse-filters"
-      >
-        <label>
-          Search
-          <input type="search" name="q" defaultValue={param(search, 'q')} />
-        </label>
-        <CatalogueDepartmentFields category={category} categoryTitle={title} family={family} />
-        {(['size', 'color'] as const).map((key) => (
-          <label key={key}>
-            {{ size: 'Size', color: 'Colour' }[key]}
-            <input name={key} defaultValue={param(search, key)} />
-          </label>
-        ))}
-        <label>
-          Season
-          <select name="season" defaultValue={param(search, 'season')}>
-            <option value="">All seasons</option>
-            <option>Winter</option>
-            <option>Summer</option>
-          </select>
-        </label>
-        <label>
-          Occasion
-          <select name="occasion" defaultValue={param(search, 'occasion')}>
-            <option value="">All occasions</option>
-            <option>Formal</option>
-            <option>Smart casual</option>
-            <option>Casual</option>
-          </select>
-        </label>
-        <label>
-          Shopping market
-          <select name="market" defaultValue={result.market}>
-            {markets.map((m) => (
-              <option value={m.code} key={m.code}>
-                {m.name} · {m.defaultCurrency.code}
-              </option>
+      <div className="store-shop-heading">
+        <h1>{season ? (category ? `${title} · ${season}` : season) : title}</h1>
+        <details className="store-search-details">
+          <summary aria-label="Search and filters" title="Search and filters">
+            <svg
+              viewBox="0 0 24 24"
+              width="21"
+              height="21"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="6" />
+              <path d="m15 15 5 5" strokeLinecap="round" />
+            </svg>
+          </summary>
+          <form
+            key={query.toString()}
+            method="get"
+            action="/shop"
+            className="store-filters store-browse-filters"
+          >
+            {inStock === 'true' && <input type="hidden" name="inStock" value="true" />}
+            <label>
+              Search
+              <input type="search" name="q" defaultValue={param(search, 'q')} />
+            </label>
+            <CatalogueDepartmentField
+              category={category}
+              categoryTitle={title}
+              family={param(search, 'family')}
+            />
+            {(['size', 'color'] as const).map((key) => (
+              <label key={key}>
+                {{ size: 'Size', color: 'Colour' }[key]}
+                <input name={key} defaultValue={param(search, key)} />
+              </label>
             ))}
-          </select>
-        </label>
-        <div className="store-filter-actions">
-          <button type="submit" className="store-button">
-            Apply filters
-          </button>
-          <Link href={'/shop?' + clearQuery} className="store-button store-button-outline">
-            Clear filters
-          </Link>
-        </div>
-      </form>
+            <label>
+              Season
+              <select name="season" defaultValue={param(search, 'season')}>
+                <option value="">All seasons</option>
+                <option>Winter</option>
+                <option>Summer</option>
+              </select>
+            </label>
+            <label>
+              Occasion
+              <select name="occasion" defaultValue={param(search, 'occasion')}>
+                <option value="">All occasions</option>
+                <option>Formal</option>
+                <option>Smart casual</option>
+                <option>Casual</option>
+              </select>
+            </label>
+            <label>
+              Shopping market
+              <select name="market" defaultValue={result.market}>
+                {markets.map((m) => (
+                  <option value={m.code} key={m.code}>
+                    {m.name} · {m.defaultCurrency.code}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="store-filter-actions">
+              <button type="submit" className="store-button">
+                Apply filters
+              </button>
+              <Link href={'/shop?' + clearQuery} className="store-button store-button-outline">
+                Clear filters
+              </Link>
+            </div>
+          </form>
+        </details>
+      </div>
+      <DepartmentClothingLinks department={category} search={query} />
+      {param(search, 'q') && (
+        <p>
+          Results for <strong>{param(search, 'q')}</strong>
+        </p>
+      )}
       <p>
         {result.total} {result.total === 1 ? 'product' : 'products'}
       </p>

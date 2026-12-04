@@ -7,9 +7,37 @@ import { PasswordInput } from '../src/components/password-input';
 import { CampaignSlider } from '../src/components/storefront/campaign-slider';
 import { AccountDialog } from '../src/components/storefront/account-dialog';
 import { ThemeMenu } from '../src/components/storefront/theme-menu';
-import { CatalogueDepartmentFields } from '../src/components/storefront/catalogue-department-fields';
+import { DepartmentClothingLinks } from '../src/components/storefront/department-clothing-links';
+import AccountPage from '../src/app/account/page';
 import homepage from '../src/content/homepage.json';
 import { storeThemeKey } from '../src/lib/store-theme';
+
+const account = vi.hoisted(() => ({
+  logout: vi.fn(),
+  request: vi.fn(),
+  router: { replace: vi.fn(), push: vi.fn() },
+}));
+
+vi.mock('next/navigation', () => ({ useRouter: () => account.router }));
+vi.mock('../src/lib/auth-context', () => ({
+  useAuth: () => ({
+    user: {
+      firstName: 'Test',
+      lastName: 'Customer',
+      email: 'customer@example.test',
+      isEmailVerified: true,
+      mfaEnabled: true,
+      roles: ['CUSTOMER'],
+    },
+    status: 'authenticated',
+    isAdminPreview: false,
+    logout: account.logout,
+  }),
+}));
+vi.mock('../src/lib/api', () => ({
+  ApiError: Error,
+  apiRequest: account.request,
+}));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -34,7 +62,7 @@ afterEach(async () => {
   delete document.documentElement.dataset.storeTheme;
 });
 
-it('opens account actions in a modal and restores focus when Escape cancels it', async () => {
+function installDialogFixture() {
   const showModal = vi.fn(function (this: HTMLDialogElement) {
     this.open = true;
   });
@@ -50,6 +78,11 @@ it('opens account actions in a modal and restores focus when Escape cancels it',
     }
     return element;
   });
+  return showModal;
+}
+
+it('opens account actions in a modal and restores focus when Escape cancels it', async () => {
+  const showModal = installDialogFixture();
   function AccountAction() {
     const [open, setOpen] = useState(false);
     return (
@@ -83,6 +116,47 @@ it('opens account actions in a modal and restores focus when Escape cancels it',
   expect(document.activeElement).toBe(trigger);
 });
 
+it('opens security actions for a signed-in customer fixture and cancels sign-out', async () => {
+  installDialogFixture();
+  account.request.mockResolvedValueOnce([
+    {
+      id: 'test-session',
+      isCurrent: true,
+      ipAddress: null,
+      createdAt: '2026-12-04T00:00:00Z',
+      lastUsedAt: null,
+      userAgent: null,
+    },
+  ]);
+  const element = await render(<AccountPage />);
+  async function click(label: string, within: ParentNode = element) {
+    const button = Array.from(within.querySelectorAll('button')).find(
+      (entry) => entry.textContent?.trim() === label || entry.getAttribute('aria-label') === label,
+    );
+    expect(button, label).toBeDefined();
+    await act(async () => button?.click());
+  }
+  await click('Change password');
+  let dialog = element.querySelector('dialog')!;
+  expect(dialog.querySelectorAll('input[type="password"]')).toHaveLength(3);
+  await click('Close dialog', dialog);
+  await click('Active sessions');
+  dialog = element.querySelector('dialog')!;
+  expect(account.request).toHaveBeenCalledWith('/auth/sessions');
+  expect(dialog.textContent).toContain('This device');
+  await click('Close dialog', dialog);
+  await click('Two-factor authentication');
+  dialog = element.querySelector('dialog')!;
+  expect(dialog.textContent).toContain('Status: Enabled');
+  await click('Close dialog', dialog);
+  await click('Sign out');
+  dialog = element.querySelector('dialog')!;
+  expect(dialog.textContent).toContain('Are you sure');
+  await click('Stay signed in', dialog);
+  expect(element.querySelector('dialog')).toBeNull();
+  expect(account.logout).not.toHaveBeenCalled();
+});
+
 it('shows the active storefront theme and persists a new preference', async () => {
   const setItem = vi.fn();
   vi.stubGlobal('localStorage', { setItem });
@@ -102,25 +176,18 @@ it('shows the active storefront theme and persists a new preference', async () =
   expect(menu.open).toBe(false);
 });
 
-it('clears the clothing type when switching department and groups the relevant options', async () => {
+it('links directly to clothing types and preserves filters while clearing pagination', async () => {
   const element = await render(
-    <CatalogueDepartmentFields category="women" categoryTitle="Women" family="dresses" />,
+    <DepartmentClothingLinks
+      department="women"
+      search={new URLSearchParams('category=women&family=dresses&market=PK&page=3')}
+    />,
   );
-  const department = element.querySelector<HTMLSelectElement>('select[name="category"]')!;
-  const type = element.querySelector<HTMLSelectElement>('select[name="family"]')!;
-  expect(type.value).toBe('dresses');
-  expect(type.querySelectorAll('optgroup')).toHaveLength(3);
-  async function changeDepartment(value: string) {
-    await act(async () => {
-      department.value = value;
-      department.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-  }
-  await changeDepartment('men');
-  expect(type.value).toBe('');
-  expect(type.querySelector('option[value="dresses"]')).toBeNull();
-  await changeDepartment('accessories');
-  expect(element.querySelector('select[name="family"]')).toBeNull();
+  expect(element.querySelector('[aria-current="page"]')?.textContent).toBe('Dresses & skirts');
+  expect(element.querySelector('a[href*="family=jeans"]')?.getAttribute('href')).toBe(
+    '/shop?category=women&family=jeans&market=PK',
+  );
+  expect(element.querySelector('select')).toBeNull();
 });
 
 it('toggles visibility without submitting the form or changing the field value', async () => {

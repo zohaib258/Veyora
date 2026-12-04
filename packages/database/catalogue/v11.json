@@ -1,0 +1,789 @@
+{
+  "version": 11,
+  "products": [
+    {
+      "slug": "veyora-sage-gingham-camp-shirt",
+      "title": "Veyora Sage Gingham Camp Shirt",
+      "short": "Sage Gingham cotton camp-collar shirt with a visible VEYORA mark.",
+      "description": "Small sage and cream checks give crisp poplin a lighter summer feel. An open camp collar, natural buttons and a straight hem make it easy to wear untucked.",
+      "department": "men",
+      "category": "gingham-camp-shirts",
+      "audience": "MEN",
+      "type": "Cotton camp-collar shirt",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "100% cotton poplin",
+      "fit": "Straight short-sleeve body",
+      "care": "Wash cool with light colours and hang dry.",
+      "seoTitle": "Veyora Sage Gingham Camp Shirt",
+      "seoDescription": "Small sage and cream checks give crisp poplin a lighter summer feel. An open camp collar, natural buttons and a straight hem make it easy to wear untucked.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 690000,
+        "GBP": 5200,
+        "USD": 6500,
+        "AED": 23900,
+        "SAR": 24900,
+        "EUR": 5900
+      },
+      "skuPrefix": "VY-SGC01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Cream VEYORA chest-pocket label"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [94, 99, 104, 109, 114, 119]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [66, 68, 70, 72, 74, 76]
+          }
+        ]
+      },
+      "assetFolder": "veyora-sage-gingham-camp-shirt",
+      "colors": [
+        {
+          "name": "Sage Gingham",
+          "hex": "#a5a891",
+          "code": "SG",
+          "photos": ["sg-front", "sg-back"],
+          "stock": [4, 8, 12, 13, 7, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-clay-pique-polo",
+      "title": "Veyora Clay Piqué Polo",
+      "short": "Clay Red cotton piqué polo with a visible VEYORA mark.",
+      "description": "Clay red cotton piqué has an open grain that works well in warm weather. A ribbed collar and two charcoal buttons finish the short placket.",
+      "department": "men",
+      "category": "cotton-polo-shirts",
+      "audience": "MEN",
+      "type": "Cotton piqué polo",
+      "collection": "Veyora Weekends",
+      "season": "Summer",
+      "fabric": "100% cotton piqué",
+      "fit": "Regular shoulder and straight waist",
+      "care": "Close the placket before a cool wash. Dry flat.",
+      "seoTitle": "Veyora Clay Piqué Polo",
+      "seoDescription": "Clay red cotton piqué has an open grain that works well in warm weather. A ribbed collar and two charcoal buttons finish the short placket.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 590000,
+        "GBP": 4500,
+        "USD": 5500,
+        "AED": 20200,
+        "SAR": 20900,
+        "EUR": 5100
+      },
+      "skuPrefix": "VY-CPP01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Cream VEYORA chest embroidery"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [92, 97, 102, 107, 112, 117]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [65, 67, 69, 71, 73, 75]
+          }
+        ]
+      },
+      "assetFolder": "veyora-clay-pique-polo",
+      "colors": [
+        {
+          "name": "Clay Red",
+          "hex": "#a25b47",
+          "code": "CR",
+          "photos": ["cr-front", "cr-back"],
+          "stock": [3, 7, 11, 13, 7, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-umber-fine-wale-corduroy-trousers",
+      "title": "Veyora Umber Fine-Wale Corduroy Trousers",
+      "short": "Umber Brown fine-wale corduroy trousers with a visible VEYORA mark.",
+      "description": "Warm umber corduroy has a fine ridge and enough stretch for everyday wear. A button closure and slim leg keep the heavier texture from feeling bulky.",
+      "department": "men",
+      "category": "fine-wale-corduroy-trousers",
+      "audience": "MEN",
+      "type": "Fine-wale corduroy trousers",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "98% cotton corduroy, 2% elastane",
+      "fit": "Slim through the leg with a mid rise",
+      "care": "Wash inside out in cold water and brush gently after drying.",
+      "seoTitle": "Veyora Umber Fine-Wale Corduroy Trousers",
+      "seoDescription": "Warm umber corduroy has a fine ridge and enough stretch for everyday wear. A button closure and slim leg keep the heavier texture from feeling bulky.",
+      "sizes": ["W28", "W30", "W32", "W34", "W36", "W38"],
+      "prices": {
+        "PKR": 880000,
+        "GBP": 6500,
+        "USD": 7900,
+        "AED": 28700,
+        "SAR": 29900,
+        "EUR": 7500
+      },
+      "skuPrefix": "VY-UFC01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Beige VEYORA coin-pocket tab"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat and fasten the waist. Double the waistband width and measure the inside leg from crotch to hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [72, 77, 82, 87, 92, 97]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [78, 78, 80, 80, 81, 81]
+          }
+        ]
+      },
+      "assetFolder": "veyora-umber-fine-wale-corduroy-trousers",
+      "colors": [
+        {
+          "name": "Umber Brown",
+          "hex": "#76513a",
+          "code": "UB",
+          "photos": ["ub-front", "ub-back"],
+          "stock": [3, 6, 12, 10, 5, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-graphite-stand-collar-shell",
+      "title": "Veyora Graphite Stand-Collar Shell",
+      "short": "Graphite stand-collar shell jacket with a visible VEYORA mark.",
+      "description": "A graphite shell made for light layering, with a stand collar and diagonal welt pockets. The centre zip opens fully for easy ventilation indoors.",
+      "department": "men",
+      "category": "lightweight-shell-jackets",
+      "audience": "MEN",
+      "type": "Stand-collar shell jacket",
+      "collection": "Veyora Outdoors",
+      "season": "Winter",
+      "fabric": "Recycled nylon shell with polyester lining",
+      "fit": "Regular cut with room for a base layer",
+      "care": "Fasten the zip, wash on gentle and line dry.",
+      "seoTitle": "Veyora Graphite Stand-Collar Shell",
+      "seoDescription": "A graphite shell made for light layering, with a stand collar and diagonal welt pockets. The centre zip opens fully for easy ventilation indoors.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1230000,
+        "GBP": 8700,
+        "USD": 10700,
+        "AED": 39400,
+        "SAR": 40900,
+        "EUR": 9900
+      },
+      "skuPrefix": "VY-GSC01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Narrow VEYORA chest patch"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [100, 105, 110, 115, 120, 125]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [66, 68, 70, 72, 74, 76]
+          }
+        ]
+      },
+      "assetFolder": "veyora-graphite-stand-collar-shell",
+      "colors": [
+        {
+          "name": "Graphite",
+          "hex": "#42464b",
+          "code": "GR",
+          "photos": ["gr-front", "gr-back"],
+          "stock": [2, 6, 11, 9, 5, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-fig-ribbed-mock-neck-dress",
+      "title": "Veyora Fig Ribbed Mock-Neck Dress",
+      "short": "Deep Fig ribbed knit midi dress with a visible VEYORA mark.",
+      "description": "Fig ribbing runs from a mock neckline down to the midi hem. The stretch knit follows the body gently and a small cuff embroidery finishes the long sleeve.",
+      "department": "women",
+      "category": "ribbed-midi-dresses",
+      "audience": "WOMEN",
+      "type": "Ribbed knit midi dress",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "72% viscose, 28% nylon knit",
+      "fit": "Skims the body with stretch through hip",
+      "care": "Hand wash cool and dry flat. Store folded.",
+      "seoTitle": "Veyora Fig Ribbed Mock-Neck Dress",
+      "seoDescription": "Fig ribbing runs from a mock neckline down to the midi hem. The stretch knit follows the body gently and a small cuff embroidery finishes the long sleeve.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1090000,
+        "GBP": 8100,
+        "USD": 9900,
+        "AED": 36500,
+        "SAR": 37900,
+        "EUR": 9400
+      },
+      "skuPrefix": "VY-FRM01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Ivory VEYORA cuff embroidery"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [78, 83, 88, 93, 98, 103]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [105, 107, 109, 111, 113, 115]
+          }
+        ]
+      },
+      "assetFolder": "veyora-fig-ribbed-mock-neck-dress",
+      "colors": [
+        {
+          "name": "Deep Fig",
+          "hex": "#603b56",
+          "code": "DF",
+          "photos": ["df-front", "df-back"],
+          "stock": [3, 8, 13, 11, 5, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-chalk-linen-single-button-waistcoat",
+      "title": "Veyora Chalk Linen Waistcoat",
+      "short": "Warm Chalk single-button linen waistcoat with a visible VEYORA mark.",
+      "description": "Darts shape a chalk linen blend into an easy summer waistcoat. The neckline and one-button closure work over a camisole or an open collared shirt.",
+      "department": "women",
+      "category": "linen-waistcoat-suits",
+      "audience": "WOMEN",
+      "type": "Single-button linen waistcoat",
+      "collection": "Veyora Tailoring",
+      "season": "Summer",
+      "fabric": "55% linen, 45% viscose",
+      "fit": "Shaped through waist with a clean shoulder",
+      "care": "Dry clean or hand wash cool. Press under a cloth.",
+      "seoTitle": "Veyora Chalk Linen Waistcoat",
+      "seoDescription": "Darts shape a chalk linen blend into an easy summer waistcoat. The neckline and one-button closure work over a camisole or an open collared shirt.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 940000,
+        "GBP": 6900,
+        "USD": 8500,
+        "AED": 31300,
+        "SAR": 32900,
+        "EUR": 7800
+      },
+      "skuPrefix": "VY-CLW01",
+      "attributes": {
+        "Occasion": "Formal",
+        "Brand detail": "Dark VEYORA neckline label"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [86, 91, 96, 101, 106, 111]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [48, 50, 52, 54, 56, 58]
+          }
+        ]
+      },
+      "assetFolder": "veyora-chalk-linen-single-button-waistcoat",
+      "colors": [
+        {
+          "name": "Warm Chalk",
+          "hex": "#ddd3bf",
+          "code": "WC",
+          "photos": ["wc-front", "wc-back"],
+          "stock": [2, 6, 10, 8, 4, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-indigo-a-line-denim-skirt",
+      "title": "Veyora Indigo A-Line Denim Skirt",
+      "short": "Dark Indigo a-line denim knee skirt with a visible VEYORA mark.",
+      "description": "Bronze hardware and golden stitching give dark indigo denim classic five-pocket detail. The A-line shape keeps the knee-length hem easy to move in.",
+      "department": "women",
+      "category": "a-line-denim-skirts",
+      "audience": "WOMEN",
+      "type": "A-line denim knee skirt",
+      "collection": "Veyora Denim",
+      "season": "Year-round",
+      "fabric": "99% cotton, 1% elastane denim",
+      "fit": "Mid-waist with an A-line knee hem",
+      "care": "Wash separately inside out in cold water. Line dry.",
+      "seoTitle": "Veyora Indigo A-Line Denim Skirt",
+      "seoDescription": "Bronze hardware and golden stitching give dark indigo denim classic five-pocket detail. The A-line shape keeps the knee-length hem easy to move in.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 780000,
+        "GBP": 5800,
+        "USD": 7100,
+        "AED": 25900,
+        "SAR": 26900,
+        "EUR": 6600
+      },
+      "skuPrefix": "VY-IAS01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "White VEYORA coin-pocket tab"
+      },
+      "measurements": {
+        "instructions": "Fasten and lay flat. Double the waistband width and measure vertically from waistband to hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [64, 69, 74, 79, 84, 89]
+          },
+          {
+            "key": "length",
+            "label": "Waist to hem",
+            "values": [55, 55, 56, 56, 57, 57]
+          }
+        ]
+      },
+      "assetFolder": "veyora-indigo-a-line-denim-skirt",
+      "colors": [
+        {
+          "name": "Dark Indigo",
+          "hex": "#2b3649",
+          "code": "DI",
+          "photos": ["di-front", "di-back"],
+          "stock": [3, 7, 12, 10, 6, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-cedar-belted-cropped-trench",
+      "title": "Veyora Cedar Belted Cropped Trench",
+      "short": "Cedar Brown cropped double-breasted trench with a visible VEYORA mark.",
+      "description": "Wide storm flaps and a double-breasted front give this cedar jacket trench detail at a shorter length. The self belt draws the hem in over trousers or a dress.",
+      "department": "women",
+      "category": "belted-trench-jackets",
+      "audience": "WOMEN",
+      "type": "Cropped double-breasted trench",
+      "collection": "Veyora Weekday",
+      "season": "Year-round",
+      "fabric": "Cotton gabardine with polyester lining",
+      "fit": "Boxy shoulders and adjustable belt",
+      "care": "Remove the belt and dry clean. Hang on a broad hanger.",
+      "seoTitle": "Veyora Cedar Belted Cropped Trench",
+      "seoDescription": "Wide storm flaps and a double-breasted front give this cedar jacket trench detail at a shorter length. The self belt draws the hem in over trousers or a dress.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1420000,
+        "GBP": 10300,
+        "USD": 12700,
+        "AED": 46500,
+        "SAR": 47900,
+        "EUR": 11800
+      },
+      "skuPrefix": "VY-CBT01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Dark VEYORA welt label"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [100, 105, 110, 115, 120, 125]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [53, 55, 57, 59, 61, 63]
+          }
+        ]
+      },
+      "assetFolder": "veyora-cedar-belted-cropped-trench",
+      "colors": [
+        {
+          "name": "Cedar Brown",
+          "hex": "#83614d",
+          "code": "CB",
+          "photos": ["cb-front", "cb-back"],
+          "stock": [2, 5, 9, 8, 4, 0]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-apricot-waffle-crew",
+      "title": "Veyora Kids Apricot Waffle Crew",
+      "short": "Golden Apricot cotton waffle crewneck with a visible VEYORA mark.",
+      "description": "Golden apricot waffle cotton adds texture to an easy long-sleeve top. An ecru rib collar and gentle cuffs hold their shape through frequent wear.",
+      "department": "kids",
+      "category": "kids-waffle-tops",
+      "audience": "KIDS",
+      "type": "Cotton waffle crewneck",
+      "collection": "Veyora Play Days",
+      "season": "Winter",
+      "fabric": "100% cotton waffle knit",
+      "fit": "Straight body with a soft rib neckline",
+      "care": "Cool machine wash and reshape while damp.",
+      "seoTitle": "Veyora Kids Apricot Waffle Crew",
+      "seoDescription": "Golden apricot waffle cotton adds texture to an easy long-sleeve top. An ecru rib collar and gentle cuffs hold their shape through frequent wear.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 420000,
+        "GBP": 3300,
+        "USD": 4100,
+        "AED": 14700,
+        "SAR": 15300,
+        "EUR": 3800
+      },
+      "skuPrefix": "VY-KAW01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Woven VEYORA hem patch"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [63, 66, 69, 72, 75, 78]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [41, 43, 45, 47, 49, 51]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-apricot-waffle-crew",
+      "colors": [
+        {
+          "name": "Golden Apricot",
+          "hex": "#d49357",
+          "code": "GA",
+          "photos": ["ga-front", "ga-back"],
+          "stock": [5, 9, 13, 12, 7, 3]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-jade-pull-on-culottes",
+      "title": "Veyora Kids Jade Pull-On Culottes",
+      "short": "Jade wide-leg pull-on culottes with a visible VEYORA mark.",
+      "description": "Fluid jade fabric falls away from an elastic waist into cropped wide legs. A cream drawstring and a lightweight weave suit warm afternoons.",
+      "department": "kids",
+      "category": "kids-wide-leg-pants",
+      "audience": "KIDS",
+      "type": "Wide-leg pull-on culottes",
+      "collection": "Veyora Play Days",
+      "season": "Summer",
+      "fabric": "60% viscose, 40% cotton",
+      "fit": "Wide cropped leg and drawstring waist",
+      "care": "Wash on a cold gentle cycle. Hang dry.",
+      "seoTitle": "Veyora Kids Jade Pull-On Culottes",
+      "seoDescription": "Fluid jade fabric falls away from an elastic waist into cropped wide legs. A cream drawstring and a lightweight weave suit warm afternoons.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 450000,
+        "GBP": 3500,
+        "USD": 4300,
+        "AED": 15800,
+        "SAR": 16400,
+        "EUR": 4000
+      },
+      "skuPrefix": "VY-KJC01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Woven VEYORA leg tag"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat and fasten the waist. Double the waistband width and measure the inside leg from crotch to hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [49, 51, 53, 55, 57, 59]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [24, 27, 30, 33, 36, 39]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-jade-pull-on-culottes",
+      "colors": [
+        {
+          "name": "Jade",
+          "hex": "#38816d",
+          "code": "JD",
+          "photos": ["jd-front", "jd-back"],
+          "stock": [4, 9, 13, 12, 7, 3]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-coral-pique-polo-dress",
+      "title": "Veyora Kids Coral Piqué Polo Dress",
+      "short": "Muted Coral cotton piqué polo dress with a visible VEYORA mark.",
+      "description": "Muted coral piqué pairs a polo collar with a softly gathered skirt. Three white buttons and short sleeves make it easy to pull on for sunny days.",
+      "department": "kids",
+      "category": "kids-polo-dresses",
+      "audience": "KIDS",
+      "type": "Cotton piqué polo dress",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "100% cotton piqué",
+      "fit": "Gathered skirt with an easy shoulder",
+      "care": "Fasten the buttons and wash with similar colours. Line dry.",
+      "seoTitle": "Veyora Kids Coral Piqué Polo Dress",
+      "seoDescription": "Muted coral piqué pairs a polo collar with a softly gathered skirt. Three white buttons and short sleeves make it easy to pull on for sunny days.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 520000,
+        "GBP": 4000,
+        "USD": 4900,
+        "AED": 17900,
+        "SAR": 18900,
+        "EUR": 4600
+      },
+      "skuPrefix": "VY-KCP01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Navy VEYORA chest embroidery"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [63, 66, 69, 72, 75, 78]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [49, 53, 57, 61, 65, 69]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-coral-pique-polo-dress",
+      "colors": [
+        {
+          "name": "Muted Coral",
+          "hex": "#c5776f",
+          "code": "MC",
+          "photos": ["mc-front", "mc-back"],
+          "stock": [4, 8, 13, 10, 5, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-oat-fleece-lined-cuff-joggers",
+      "title": "Veyora Oat Fleece-Lined Joggers",
+      "short": "Oat Beige fleece-lined cuff joggers with a visible VEYORA mark.",
+      "description": "Oat cotton-blend fleece is soft on the inside, with elastic cuffs to hold the hem in place. The easy fit makes these joggers comfortable for winter mornings.",
+      "department": "lifestyle",
+      "category": "fleece-lined-joggers",
+      "audience": "UNISEX",
+      "type": "Fleece-lined cuff joggers",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "80% cotton, 20% recycled polyester fleece",
+      "fit": "Relaxed seat and elastic ankle cuffs",
+      "care": "Wash cold on gentle and line dry to avoid shrinking the cuffs.",
+      "seoTitle": "Veyora Oat Fleece-Lined Joggers",
+      "seoDescription": "Oat cotton-blend fleece is soft on the inside, with elastic cuffs to hold the hem in place. The easy fit makes these joggers comfortable for winter mornings.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 720000,
+        "GBP": 5400,
+        "USD": 6500,
+        "AED": 24100,
+        "SAR": 25400,
+        "EUR": 6100
+      },
+      "skuPrefix": "VY-OFL01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Dark VEYORA thigh mark"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat and fasten the waist. Double the waistband width and measure the inside leg from crotch to hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [63, 68, 73, 78, 83, 88]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [70, 71, 72, 73, 74, 75]
+          }
+        ]
+      },
+      "assetFolder": "veyora-oat-fleece-lined-cuff-joggers",
+      "colors": [
+        {
+          "name": "Oat Beige",
+          "hex": "#c7b498",
+          "code": "OB",
+          "photos": ["ob-front", "ob-back"],
+          "stock": [4, 8, 13, 10, 6, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-bay-chambray-drawstring-shorts",
+      "title": "Veyora Bay Chambray Drawstring Shorts",
+      "short": "Bay Blue chambray pull-on shorts with a visible VEYORA mark.",
+      "description": "Bay-blue chambray gives these shorts a denim look with a lighter hand. A pale cotton drawstring and easy mid-thigh leg suit hot days and coastal trips.",
+      "department": "lifestyle",
+      "category": "chambray-resort-shorts",
+      "audience": "UNISEX",
+      "type": "Chambray pull-on shorts",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "100% cotton chambray",
+      "fit": "Relaxed mid-thigh pull-on fit",
+      "care": "Tie the drawstring and wash cold. Hang dry in shade.",
+      "seoTitle": "Veyora Bay Chambray Drawstring Shorts",
+      "seoDescription": "Bay-blue chambray gives these shorts a denim look with a lighter hand. A pale cotton drawstring and easy mid-thigh leg suit hot days and coastal trips.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 570000,
+        "GBP": 4300,
+        "USD": 5400,
+        "AED": 19700,
+        "SAR": 20700,
+        "EUR": 4900
+      },
+      "skuPrefix": "VY-BCD01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Woven VEYORA hem badge"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat and fasten the waist. Double the waistband width and measure the inside leg from crotch to hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [62, 67, 72, 77, 82, 87]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [17, 18, 19, 20, 21, 22]
+          }
+        ]
+      },
+      "assetFolder": "veyora-bay-chambray-drawstring-shorts",
+      "colors": [
+        {
+          "name": "Bay Blue",
+          "hex": "#627e99",
+          "code": "BB",
+          "photos": ["bb-front", "bb-back"],
+          "stock": [4, 9, 12, 11, 6, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-mulberry-zip-corduroy-overshirt",
+      "title": "Veyora Mulberry Zip Corduroy Overshirt",
+      "short": "Mulberry zip corduroy overshirt with a visible VEYORA mark.",
+      "description": "Mulberry corduroy and a matte silver zip bring texture to a straight overshirt. Flat patch pockets and a straight hem make it an easy layer over knitwear.",
+      "department": "lifestyle",
+      "category": "corduroy-zip-jackets",
+      "audience": "UNISEX",
+      "type": "Zip corduroy overshirt",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "100% cotton corduroy",
+      "fit": "Straight layering cut with a flat hem",
+      "care": "Close zipper, wash cold inside out and line dry.",
+      "seoTitle": "Veyora Mulberry Zip Corduroy Overshirt",
+      "seoDescription": "Mulberry corduroy and a matte silver zip bring texture to a straight overshirt. Flat patch pockets and a straight hem make it an easy layer over knitwear.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1020000,
+        "GBP": 7400,
+        "USD": 9100,
+        "AED": 33300,
+        "SAR": 34700,
+        "EUR": 8400
+      },
+      "skuPrefix": "VY-MZC01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Cream VEYORA chest-pocket label"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat. Double the underarm width to find the chest and measure the back from neck seam to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [98, 103, 108, 113, 118, 123]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [63, 65, 67, 69, 71, 73]
+          }
+        ]
+      },
+      "assetFolder": "veyora-mulberry-zip-corduroy-overshirt",
+      "colors": [
+        {
+          "name": "Mulberry",
+          "hex": "#693e52",
+          "code": "MB",
+          "photos": ["mb-front", "mb-back"],
+          "stock": [3, 6, 10, 9, 5, 1]
+        }
+      ]
+    }
+  ]
+}

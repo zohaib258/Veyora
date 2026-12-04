@@ -56,6 +56,14 @@ Add credentials in Vercel's environment settings. Apply the existing migrations 
 
 In preview, register a test account and confirm the message reaches its inbox, open the verification link, refresh the session, then accept and test a staff invitation across MFA enrollment and sign-in. Verify browser cookies through the storefront origin.
 
+### Gmail for a development inbox test
+
+1. Use a Gmail test sender with Google 2-Step Verification and create a dedicated App Password. Keep it in local environment settings or a secret store. Never copy it into a commit, a ticket, or a chat message.
+2. Keep the root `.env` on the dev sink. In the PowerShell session dedicated to this test, set `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, and `SMTP_USER` to the test Gmail address. Enter the App Password as `SMTP_PASSWORD` without displaying it, and use the same Gmail address in `MAIL_FROM`. The API requires STARTTLS on this port.
+3. Start the API from that session with `pnpm.cmd --filter @veyora/api run dev:connected` after stopping the development API already using its port. Register a separate test account with an inbox you can access, confirm the verification message arrived, and open its link. Relay acceptance alone does not verify inbox delivery. Close the test session afterwards and return to the normal local startup. Use a verified transactional sender for live traffic.
+
+[Google App Password documentation](https://support.google.com/accounts/answer/185833)
+
 ### Pay at pickup
 
 The API can accept Pakistan pickup orders when both `CHECKOUT_PICKUP_ADDRESS` and `CHECKOUT_PICKUP_WAREHOUSE_CODE` are configured. Use the real customer-facing collection address and an active warehouse that can hand over the items. Checkout reserves only that warehouse's stock. The customer pays at the location. Staff use **Complete pickup** to confirm payment and handover, which records the sale and decrements stock in one transaction.

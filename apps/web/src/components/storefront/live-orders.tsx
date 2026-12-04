@@ -177,8 +177,13 @@ function CheckoutForm({
         <p role="alert">
           {bag.error} <button onClick={bag.reload}>Retry</button>
         </p>
-      ) : !bag.data?.lines.length || bag.data.subtotal === null ? (
+      ) : !bag.data?.lines.length ? (
         <Link href={'/cart?market=' + market}>Review your bag</Link>
+      ) : bag.data.subtotal === null ? (
+        <p role="status">
+          Some bag items are no longer available at the requested quantity.{' '}
+          <Link href={'/cart?market=' + market}>Review your bag</Link>
+        </p>
       ) : (
         <>
           <ul>
