@@ -1,0 +1,161 @@
+{
+  "version": 5,
+  "products": [
+    {
+      "slug": "veyora-winter-pine-pile-half-zip",
+      "title": "Veyora Winter Pine Pile Half-Zip",
+      "description": "Dense forest-green pile gives this winter layer its texture and warmth. The ivory half-zip opens the stand collar, and the deep ribbed cuffs and hem hold the dropped-shoulder shape. VEYORA is embroidered in ivory on the chest.",
+      "short": "A forest-green winter fleece with an ivory half-zip and VEYORA embroidery.",
+      "audience": "UNISEX",
+      "department": "lifestyle",
+      "category": "winter-pile-layers",
+      "type": "Pile fleece pullover",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "100% recycled polyester pile fleece with cotton-blend ribbing",
+      "fit": "Relaxed unisex fit with dropped shoulders",
+      "care": "Close the zip and wash cold on a gentle cycle. Air dry and keep the pile away from direct heat.",
+      "seoTitle": "Veyora Winter Pine Pile Half-Zip",
+      "seoDescription": "Forest-green winter pile fleece with a cream half-zip, ribbed trim and embroidered VEYORA chest branding.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 949000,
+        "GBP": 6900,
+        "USD": 8500,
+        "AED": 30900,
+        "SAR": 31900,
+        "EUR": 7900
+      },
+      "skuPrefix": "VY-WPP01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Closure": "Ivory half-zip",
+        "Brand detail": "Ivory VEYORA chest embroidery"
+      },
+      "measurements": {
+        "instructions": "With the zip closed, lay the pullover flat. Double the width beneath the armholes for the chest measurement. Measure length from the back neckline to the ribbed hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [106, 112, 118, 124, 130, 136]
+          },
+          { "key": "length", "label": "Back length", "values": [62, 64, 66, 68, 70, 72] }
+        ]
+      },
+      "assetFolder": "veyora-winter-pine-pile-half-zip",
+      "colors": [
+        {
+          "name": "Forest Green",
+          "hex": "#203B2C",
+          "code": "FG",
+          "photos": ["forest-front", "forest-back"],
+          "stock": [3, 6, 12, 14, 7, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-summer-ivory-resort-shirt",
+      "title": "Veyora Summer Ivory Resort Shirt",
+      "description": "A short-sleeve flax shirt with an open camp collar and a straight hem for warm weather. Four brown buttons sit along the front, and the chest pocket carries a tan woven VEYORA label.",
+      "short": "A lightweight ivory linen resort shirt with an open collar and a VEYORA pocket label.",
+      "audience": "UNISEX",
+      "department": "lifestyle",
+      "category": "summer-linen-shirts",
+      "type": "Short-sleeve resort shirt",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "100% flax linen",
+      "fit": "Straight unisex fit with a relaxed sleeve",
+      "care": "Cold wash with light colours and hang dry in shade. Press lightly while damp if desired.",
+      "seoTitle": "Veyora Summer Ivory Resort Shirt",
+      "seoDescription": "An ivory flax shirt with a camp collar, short sleeves and a visible woven VEYORA pocket label.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 699000,
+        "GBP": 5200,
+        "USD": 6500,
+        "AED": 23900,
+        "SAR": 24500,
+        "EUR": 5900
+      },
+      "skuPrefix": "VY-SIR01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Collar": "Camp collar",
+        "Brand detail": "Tan woven VEYORA chest label"
+      },
+      "measurements": {
+        "instructions": "Button the shirt and lay it flat without stretching it. Double the chest width below the armholes and measure down the back from the collar seam.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [96, 102, 108, 114, 120, 126]
+          },
+          { "key": "length", "label": "Back length", "values": [64, 66, 68, 70, 72, 74] }
+        ]
+      },
+      "assetFolder": "veyora-summer-ivory-resort-shirt",
+      "colors": [
+        {
+          "name": "Ivory",
+          "hex": "#E6D8B8",
+          "code": "IV",
+          "photos": ["ivory-front", "ivory-back"],
+          "stock": [4, 9, 13, 12, 6, 0]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-formal-charcoal-notch-blazer",
+      "title": "Veyora Formal Charcoal Notch Blazer",
+      "description": "A structured charcoal blazer with sharp notch lapels, a two-button front and a gently shaped waist. Two flap pockets frame the front and a discreet VEYORA tab marks the chest welt.",
+      "short": "A shaped charcoal two-button blazer with notch lapels and discreet VEYORA branding.",
+      "audience": "WOMEN",
+      "department": "women",
+      "category": "formal-tailored-blazers",
+      "type": "Two-button formal blazer",
+      "collection": "Veyora Formal",
+      "season": "Year-round",
+      "fabric": "55% wool, 43% polyester, 2% elastane with viscose lining",
+      "fit": "Tailored shoulder and shaped waist",
+      "care": "Dry clean. Steam lightly from the inside and hang on a shaped jacket hanger.",
+      "seoTitle": "Veyora Formal Charcoal Notch Blazer",
+      "seoDescription": "Women's shaped formal blazer with notch lapels, a two-button front and an understated VEYORA chest tab.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1799000,
+        "GBP": 12900,
+        "USD": 15900,
+        "AED": 57900,
+        "SAR": 59900,
+        "EUR": 14900
+      },
+      "skuPrefix": "VY-FCB01",
+      "attributes": {
+        "Occasion": "Formal",
+        "Lapel": "Notch",
+        "Brand detail": "Woven VEYORA chest tab"
+      },
+      "measurements": {
+        "instructions": "Close the top button and smooth the blazer on a flat surface. Double the widths at the underarm and waist. Measure length down the back from the base of the collar.",
+        "columns": [
+          { "key": "chest", "label": "Chest circumference", "values": [87, 92, 97, 102, 108, 114] },
+          { "key": "waist", "label": "Waist circumference", "values": [74, 79, 84, 89, 95, 101] },
+          { "key": "length", "label": "Back length", "values": [59, 60, 61, 63, 64, 65] }
+        ]
+      },
+      "assetFolder": "veyora-formal-charcoal-notch-blazer",
+      "colors": [
+        {
+          "name": "Charcoal",
+          "hex": "#3A3938",
+          "code": "CH",
+          "photos": ["charcoal-front", "charcoal-back"],
+          "stock": [2, 6, 9, 7, 3, 0]
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 'use client';
 
+import { PasswordInput } from '@/components/password-input';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import {
@@ -189,8 +190,8 @@ export default function InitialAdminPage() {
           <label style={labelStyle} htmlFor="setup-key">
             Local setup key
           </label>
-          <input
-            type="password"
+          <PasswordInput
+            revealLabel="setup key"
             id="setup-key"
             name="key"
             required

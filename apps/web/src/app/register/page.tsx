@@ -6,6 +6,7 @@
  * in development, SMTP when configured — ADR-026).
  */
 
+import { PasswordInput } from '@/components/password-input';
 import { useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api';
 import {
@@ -146,8 +147,7 @@ export default function RegisterPage() {
 
         <label style={{ ...labelStyle, marginTop: '1rem' }}>
           Password
-          <input
-            type="password"
+          <PasswordInput
             autoComplete="new-password"
             required
             minLength={10}

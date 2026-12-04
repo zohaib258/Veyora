@@ -1,6 +1,6 @@
 import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { createSuccessResponse } from '@veyora/contracts';
 import { Prisma } from '@veyora/database';
 import { MarketCode } from '@veyora/types';
@@ -18,6 +18,9 @@ class BrowseQuery extends MarketQuery {
   @IsOptional() @IsString() @MaxLength(150) category?: string;
   @IsOptional() @IsString() @MaxLength(50) color?: string;
   @IsOptional() @IsString() @MaxLength(30) size?: string;
+  @IsOptional() @IsIn(['Winter', 'Summer']) season?: 'Winter' | 'Summer';
+  @IsOptional() @IsIn(['Formal', 'Smart casual', 'Casual']) occasion?:
+    'Formal' | 'Smart casual' | 'Casual';
 }
 
 @Controller({ path: 'storefront', version: '1' })
@@ -75,7 +78,9 @@ export class StorefrontController {
         };
         const categories = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
         WITH RECURSIVE visible(id, matched) AS (
-          SELECT id, (slug = ${query.category ?? ''}) FROM categories WHERE parent_id IS NULL AND is_active
+          SELECT id, (slug = ${query.category ?? ''} OR
+            (${query.category === 'accessories'} AND slug IN ('bags', 'footwear')))
+          FROM categories WHERE parent_id IS NULL AND is_active
           UNION ALL SELECT c.id, v.matched OR c.slug = ${query.category ?? ''} FROM categories c
           JOIN visible v ON c.parent_id = v.id WHERE c.is_active
         ) SELECT id FROM visible WHERE ${!query.category} OR matched
@@ -92,6 +97,17 @@ export class StorefrontController {
           archivedAt: null,
           brand: { isActive: true },
           categoryId: { in: categories.map((c) => c.id) },
+          ...(query.season ? { season: { contains: query.season, mode: 'insensitive' } } : {}),
+          ...(query.occasion
+            ? {
+                attributes: {
+                  some: {
+                    name: { equals: 'Occasion', mode: 'insensitive' },
+                    value: { equals: query.occasion, mode: 'insensitive' },
+                  },
+                },
+              }
+            : {}),
           variants: { some: variant },
           ...(query.q
             ? {

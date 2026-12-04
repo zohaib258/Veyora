@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { IsEnum, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { createSuccessResponse } from '@veyora/contracts';
 import { MarketCode, Permission } from '@veyora/types';
 import { PrismaService } from '../database/prisma.service';
@@ -30,6 +30,8 @@ class Checkout {
   @IsString() @Matches(/\S/) @MaxLength(200) recipient!: string;
   @IsString() @Matches(/^\+?[0-9 ()-]{7,29}$/) phone!: string;
   @IsString() @Matches(/\S/) @MaxLength(255) street!: string;
+  @IsOptional() @IsString() @MaxLength(255) street2?: string;
+  @IsOptional() @IsString() @MaxLength(20) postalCode?: string;
   @IsString() @Matches(/\S/) @MaxLength(100) city!: string;
 }
 @Injectable()
@@ -47,6 +49,8 @@ export class OrdersService {
       street: input.street.trim(),
       city: input.city.trim(),
       country: input.market,
+      ...(input.street2?.trim() ? { street2: input.street2.trim() } : {}),
+      ...(input.postalCode?.trim() ? { postalCode: input.postalCode.trim() } : {}),
     };
     const hash = createHash('sha256')
       .update(JSON.stringify([input.market, input.revision, address]))

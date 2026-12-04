@@ -31,6 +31,10 @@ interface Product {
   descriptionTranslations: { en: string };
   sizeChart: Pick<SizeChart, 'audience' | 'dimensionsMatrix'> | null;
   brand: { name: string };
+  category: { slug: string; nameTranslations: { en: string } };
+  season: string | null;
+  collection: string | null;
+  attributes: { name: string; value: string }[];
   fabricComposition: string | null;
   careInstructions: string | null;
   images: Media[];
@@ -43,7 +47,7 @@ function param(search: Search, key: string) {
 }
 function queryString(search: Search) {
   const query = new URLSearchParams();
-  for (const key of ['q', 'category', 'size', 'color', 'market', 'page']) {
+  for (const key of ['q', 'category', 'size', 'color', 'season', 'occasion', 'market', 'page']) {
     const value = param(search, key);
     if (value) query.set(key, value);
   }
@@ -71,12 +75,17 @@ export async function LiveCollection({ search }: { search: Search }) {
     next.set('page', String(page));
     return '/shop?' + next;
   }
+  const category = param(search, 'category');
+  const title = category
+    ? category.replaceAll('-', ' ').replace(/^./, (letter) => letter.toUpperCase())
+    : 'Shop all';
+  const season = param(search, 'season');
   return (
     <main className="store-container">
       <nav aria-label="Breadcrumb">
         <Link href="/">Home</Link> / Shop
       </nav>
-      <h1>{param(search, 'category') || 'Shop all'}</h1>
+      <h1>{season ? `${title} · ${season}` : title}</h1>
       <form method="get" action="/shop" className="store-filters">
         {(['q', 'category', 'size', 'color'] as const).map((key) => (
           <label key={key}>
@@ -84,6 +93,23 @@ export async function LiveCollection({ search }: { search: Search }) {
             <input name={key} defaultValue={param(search, key)} />
           </label>
         ))}
+        <label>
+          Season
+          <select name="season" defaultValue={param(search, 'season')}>
+            <option value="">All seasons</option>
+            <option>Winter</option>
+            <option>Summer</option>
+          </select>
+        </label>
+        <label>
+          Occasion
+          <select name="occasion" defaultValue={param(search, 'occasion')}>
+            <option value="">All occasions</option>
+            <option>Formal</option>
+            <option>Smart casual</option>
+            <option>Casual</option>
+          </select>
+        </label>
         <label>
           Shopping market
           <select name="market" defaultValue={result.market}>
@@ -122,6 +148,9 @@ export async function LiveCollection({ search }: { search: Search }) {
                 />
                 <h2>{p.titleTranslations.en}</h2>
               </Link>
+              <p>
+                {p.brand.name} · {p.category.nameTranslations.en}
+              </p>
               {price !== undefined && <p>From {storeMoney(price, result.market)}</p>}
             </article>
           );
@@ -170,7 +199,10 @@ export async function LiveProduct({ slug, search }: { slug: string; search: Sear
     <main className="store-container">
       <nav aria-label="Breadcrumb">
         <Link href={'/shop?market=' + encodeURIComponent(market)}>Shop</Link> /{' '}
-        {p.titleTranslations.en}
+        <Link href={{ pathname: '/shop', query: { market, category: p.category.slug } }}>
+          {p.category.nameTranslations.en}
+        </Link>{' '}
+        / {p.titleTranslations.en}
       </nav>
       <div className="live-product-layout">
         <section className="live-product-gallery" aria-label={selected.colorName + ' gallery'}>
@@ -239,6 +271,18 @@ export async function LiveProduct({ slug, search }: { slug: string; search: Sear
             available={selected.inStock}
           />
           <p>{p.descriptionTranslations.en}</p>
+          {p.collection && <p>Collection · {p.collection}</p>}
+          {p.season && <p>Season · {p.season}</p>}
+          {p.attributes.length > 0 && (
+            <dl className="store-product-specifications">
+              {p.attributes.map(({ name, value }) => (
+                <div key={name}>
+                  <dt>{name}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           {p.fabricComposition && <p>Materials · {p.fabricComposition}</p>}
           {p.careInstructions && <p>Care · {p.careInstructions}</p>}
           {p.sizeChart && (

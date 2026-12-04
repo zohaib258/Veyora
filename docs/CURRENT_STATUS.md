@@ -1,5 +1,11 @@
 # Local development status
 
+## Storefront and checkout follow-up
+
+- The customer header uses five departments, with just Winter and Summer under Lifestyle. The carousel pairs each garment image with its own title and product page. Customer navigation stays separate from staff sign-in. Password and setup-key fields have show and hide controls.
+- Local checkout can fill the address from a saved shipping address, refresh a stale quote, and retry the same request without creating a second order. Order details show the address snapshot, including the optional second line and postal code.
+- Catalogued three more visibly branded styles in manifest v5. This brings the 50-style batch to five imported styles with 45 remaining. Production checkout and hosted SMTP acceptance remain open.
+
 ## Staff and storefront release preparation
 
 - Staff have a separate sign-in page, with a verified staff account required by its API. The live invitation acceptance page directs new staff to set up MFA. The dashboard now exposes the backed order cancellation and stock history controls.

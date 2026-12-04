@@ -3,13 +3,15 @@
 import Link from 'next/link';
 import { MediaImage } from '@/components/admin/media-image';
 import { ProductGrid, StoreAvailability } from '@/components/storefront/catalogue';
+import { CampaignSlider } from '@/components/storefront/campaign-slider';
 import { useStore } from '@/components/storefront/store-provider';
 import campaignContent from '@/content/homepage.json';
 import { apiRequest } from '@/lib/api';
 import { useAsyncData } from '@/lib/use-async-data';
 
 function ConnectedHome() {
-  const { campaign, story, newArrivals } = campaignContent;
+  const { campaigns, story, newArrivals } = campaignContent;
+  const [firstCampaign, ...otherCampaigns] = campaigns;
   const items = useAsyncData(
     () =>
       apiRequest<{
@@ -25,24 +27,7 @@ function ConnectedHome() {
   );
   return (
     <main>
-      <section className="editorial-hero">
-        <img
-          src={campaign.image}
-          alt={campaign.alt}
-          fetchPriority="high"
-          width={1536}
-          height={1024}
-        />
-        <div className="editorial-copy">
-          <p>{campaign.collection}</p>
-          <h1>{campaign.title}</h1>
-          <p>{campaign.description}</p>
-          <Link className="store-button" href={campaign.href}>
-            {campaign.action}
-          </Link>
-        </div>
-        <span className="editorial-shard-light" aria-hidden="true" />
-      </section>
+      {firstCampaign && <CampaignSlider campaigns={[firstCampaign, ...otherCampaigns]} />}
       <section className="store-container">
         <h2>{newArrivals.title}</h2>
         {items.error ? (

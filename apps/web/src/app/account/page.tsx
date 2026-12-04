@@ -8,6 +8,7 @@
  * rotation signs the user out and returns them to /login.
  */
 
+import { PasswordInput } from '@/components/password-input';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -204,7 +205,7 @@ export default function AccountPage() {
     return (
       <AuthShell title="Account security">
         <p>Exit development admin preview to open a real account session.</p>
-        <Link href="/admin">Return to admin</Link>
+        <Link href="/">Return to the storefront</Link>
       </AuthShell>
     );
 
@@ -284,8 +285,7 @@ export default function AccountPage() {
         <form onSubmit={changePassword} noValidate>
           <label style={labelStyle}>
             Current password
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="current-password"
               required
               style={fieldStyle}
@@ -295,8 +295,7 @@ export default function AccountPage() {
           </label>
           <label style={{ ...labelStyle, marginTop: '0.75rem' }}>
             New password
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="new-password"
               required
               minLength={10}
@@ -307,8 +306,7 @@ export default function AccountPage() {
           </label>
           <label style={{ ...labelStyle, marginTop: '0.75rem' }}>
             Confirm new password
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="new-password"
               required
               minLength={10}

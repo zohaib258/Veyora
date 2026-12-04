@@ -293,6 +293,8 @@ describe('Public catalogue', () => {
         audience: 'MEN',
         titleTranslations: { en: 'Brushed Cotton Shirt' },
         descriptionTranslations: { en: 'A brushed cotton shirt.' },
+        season: 'Autumn and winter',
+        attributes: { create: { name: 'Occasion', value: 'Smart casual', sortOrder: 0 } },
         variants: {
           create: {
             sku: 'TEST-COTTON-NAVY-M',
@@ -334,6 +336,16 @@ describe('Public catalogue', () => {
       currency: 'PKR',
       products: [{ slug, variants: [{ inStock: true, amountMinorUnits: '790000' }] }],
     });
+    const winter = await request(server)
+      .get('/api/v1/storefront/products')
+      .query({ category: 'test-men', season: 'Winter', occasion: 'Smart casual' })
+      .expect(200);
+    expect(winter.body.data).toMatchObject({ total: 1, products: [{ slug }] });
+    const summer = await request(server)
+      .get('/api/v1/storefront/products')
+      .query({ category: 'test-men', season: 'Summer' })
+      .expect(200);
+    expect(summer.body.data.total).toBe(0);
     await request(server).get('/api/v1/storefront/products').query({ market: 'GB' }).expect(404);
     await request(server).get('/api/v1/storefront/products').query({ limit: 1000 }).expect(400);
     await request(server)
@@ -514,7 +526,9 @@ describe('Public catalogue', () => {
       recipient: 'Fixture',
       phone: '+923001234567',
       street: 'Unit 2',
+      street2: 'Second floor',
       city: 'Lahore',
+      postalCode: '54000',
     };
     const checkout = (input: typeof data) =>
       agent.post('/api/v1/guest/orders').set('origin', origin).send(input);
@@ -526,6 +540,7 @@ describe('Public catalogue', () => {
       paymentStatus: 'UNPAID',
       totalMinorUnits: '1580000',
       currencyCode: 'PKR',
+      shippingAddress: { street2: 'Second floor', postalCode: '54000' },
       items: [{ quantity: 2, unitMinorUnits: '790000' }],
     });
     const id = first.body.data.id;

@@ -5,7 +5,6 @@ import { usePathname } from 'next/navigation';
 import { MarketCode } from '@veyora/types';
 import type { ReactNode } from 'react';
 import { useAuth } from '@/lib/auth-context';
-import { isStaffUser } from '@/lib/permissions';
 import { MARKET_CURRENCIES } from '@/lib/services/storefront.service';
 import { StoreProvider, useStore } from './storefront/store-provider';
 
@@ -14,11 +13,7 @@ const shopDepartments = [
   ['Women', 'women'],
   ['Kids', 'kids'],
   ['Accessories', 'accessories'],
-  ['Footwear', 'footwear'],
-  ['Bags', 'bags'],
-  ['Lifestyle', 'lifestyle'],
 ] as const;
-const previewDepartments = new Set(['men', 'women', 'kids', 'accessories']);
 
 const customerIcons = {
   wishlist:
@@ -49,28 +44,37 @@ function StoreChrome({ children }: { children: ReactNode }) {
   const { user, isAdminPreview } = useAuth();
   const { mock, market, setMarket, lines, preferences, ready } = useStore();
   const name = preferences.storeName;
+  const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const account = user && !isAdminPreview;
   return (
     <>
-      {preferences.announcementBar && (
-        <div className="store-announcement">{preferences.announcementBar}</div>
-      )}
+      <div className="store-announcement" aria-hidden="true" />
       <header className="veyora-site-header">
         <Link href="/" className="store-wordmark">
           {name}
         </Link>
         <nav className="veyora-site-nav store-customer-nav" aria-label="Customer">
-          <Link href="/wishlist">
+          <Link href="/wishlist" aria-label="Wishlist" title="Wishlist">
             <CustomerIcon name="wishlist" />
-            Wishlist
           </Link>
-          <Link href="/cart">
+          <Link
+            href="/cart"
+            aria-label={count ? `Shopping bag, ${count} items` : 'Shopping bag'}
+            title="Shopping bag"
+          >
             <CustomerIcon name="bag" />
-            Bag{' '}
-            {lines.length > 0 && '(' + lines.reduce((sum, line) => sum + line.quantity, 0) + ')'}
+            {count > 0 && (
+              <span className="store-bag-count" aria-hidden="true">
+                {count}
+              </span>
+            )}
           </Link>
-          <Link href={user && !isAdminPreview ? '/account' : '/login'}>
+          <Link
+            href={account ? '/account' : '/login'}
+            aria-label={account ? 'Your account' : 'Sign in'}
+            title={account ? 'Your account' : 'Sign in'}
+          >
             <CustomerIcon name="account" />
-            {user && !isAdminPreview ? 'Account' : 'Sign in'}
           </Link>
           {mock && (
             <select
@@ -91,14 +95,18 @@ function StoreChrome({ children }: { children: ReactNode }) {
           )}
         </nav>
         <nav className="veyora-site-nav store-department-nav" aria-label="Shop by department">
-          <Link href="/shop">Shop all</Link>
-          {shopDepartments
-            .filter(([, category]) => !mock || previewDepartments.has(category))
-            .map(([label, category]) => (
-              <Link key={category} href={{ pathname: '/shop', query: { category } }}>
-                {label}
-              </Link>
-            ))}
+          {shopDepartments.map(([label, category]) => (
+            <Link key={category} href={{ pathname: '/shop', query: { category } }}>
+              {label}
+            </Link>
+          ))}
+          <details className="store-season-menu">
+            <summary>Lifestyle</summary>
+            <div>
+              <Link href="/shop?category=lifestyle&season=Winter">Winter</Link>
+              <Link href="/shop?category=lifestyle&season=Summer">Summer</Link>
+            </div>
+          </details>
         </nav>
       </header>
       {children}
@@ -126,9 +134,6 @@ function StoreChrome({ children }: { children: ReactNode }) {
               {user && !isAdminPreview ? 'Your account' : 'Customer sign-in'}
             </Link>
             <Link href="/orders">Your orders</Link>
-            <Link href={isStaffUser(user) ? '/admin' : '/staff/sign-in'}>
-              {isStaffUser(user) ? 'Staff dashboard' : 'Staff sign-in'}
-            </Link>
           </nav>
         </div>
       </footer>

@@ -18,7 +18,14 @@ interface Order {
 }
 interface Detail extends Order {
   paymentMethod: string;
-  shippingAddress: { recipient: string; street: string; city: string; country: string };
+  shippingAddress: {
+    recipient: string;
+    street: string;
+    street2?: string;
+    city: string;
+    postalCode?: string;
+    country: string;
+  };
   items: { sku: string; quantity: number; title: string; unitMinorUnits: string }[];
 }
 interface Sales {
@@ -184,8 +191,16 @@ function OrdersTable({ onOrderCancelled }: { onOrderCancelled: () => void }) {
             selected && (
               <>
                 <p>
-                  {selected.shippingAddress.recipient} · {selected.shippingAddress.street} ·{' '}
-                  {selected.shippingAddress.city}
+                  {[
+                    selected.shippingAddress.recipient,
+                    selected.shippingAddress.street,
+                    selected.shippingAddress.street2,
+                    selected.shippingAddress.city,
+                    selected.shippingAddress.postalCode,
+                    selected.shippingAddress.country,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
                 {selected.items.map((i) => (
                   <p key={i.sku}>
