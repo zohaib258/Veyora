@@ -7,12 +7,14 @@
 import type { INestApplication } from '@nestjs/common';
 import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { generateSync } from 'otplib';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../../src/database/prisma.service';
 import { RedisService } from '../../src/redis/redis.service';
 import { AuthService } from '../../src/iam/services/auth.service';
 import { MfaService } from '../../src/iam/services/mfa.service';
+import { MailerService } from '../../src/iam/services/email/mailer.service';
 import { createTestApp, createTestUser, readLatestEmail } from './helpers';
 
 describe('Authentication (integration)', () => {
@@ -52,6 +54,7 @@ describe('Authentication (integration)', () => {
 
       expect(response.body.success).toBe(true);
       expect(response.body.data.requiresEmailVerification).toBe(true);
+      expect(response.body.data.verificationDelivery).toBe('local-mail-file');
 
       const user = await prisma.user.findUniqueOrThrow({
         where: { email },
@@ -89,9 +92,58 @@ describe('Authentication (integration)', () => {
       expect(response.body.success).toBe(false);
       expect(response.body.error).toBe('Conflict');
     });
+
+    it('creates the account once and offers a verification retry when the relay is unavailable', async () => {
+      const send = vi
+        .spyOn(app.get(MailerService), 'sendVerificationEmail')
+        .mockRejectedValueOnce(new Error('Test relay unavailable'));
+      try {
+        const email = randomUUID() + '@example.test';
+        const response = await request(server)
+          .post('/api/v1/auth/register')
+          .set('origin', 'http://localhost:3000')
+          .send({ email, firstName: 'Mail', lastName: 'Fixture', password: 'RegisterPass123' })
+          .expect(201);
+        expect(response.body.data.verificationDelivery).toBe('retry-required');
+        const user = await prisma.user.findUniqueOrThrow({ where: { email } });
+        expect(user.isEmailVerified).toBe(false);
+        await request(server)
+          .post('/api/v1/auth/resend-verification')
+          .set('origin', 'http://localhost:3000')
+          .send({ email })
+          .expect(200);
+        expect(
+          readLatestEmail(email, 'email_verification').payload['verificationToken'],
+        ).toBeTruthy();
+      } finally {
+        send.mockRestore();
+      }
+    });
   });
 
   describe('login', () => {
+    it('keeps staff sign-in separate and gives new staff only an enrollment session', async () => {
+      const customer = await createTestUser(app);
+      const manager = await createTestUser(app, { roles: ['ORDER_MANAGER'] });
+      const unverified = await createTestUser(app, {
+        roles: ['STORE_ADMIN'],
+        isEmailVerified: false,
+      });
+      const signIn = (user: typeof customer) =>
+        request(server)
+          .post('/api/v1/auth/staff/login')
+          .set('origin', 'http://localhost:3000')
+          .send({ email: user.email, password: user.password });
+      for (const user of [customer, unverified]) {
+        const blocked = await signIn(user).expect(403);
+        expect(blocked.headers['set-cookie']).toBeUndefined();
+      }
+      const enrollmentSession = await signIn(manager).expect(200);
+      const token = enrollmentSession.body.data.accessToken;
+      await request(server).get('/api/v1/auth/me').auth(token, { type: 'bearer' }).expect(200);
+      await request(server).get('/api/v1/admin/orders').auth(token, { type: 'bearer' }).expect(403);
+    });
+
     it('issues an access token and an HttpOnly refresh cookie', async () => {
       const user = await createTestUser(app);
       const response = await request(server)

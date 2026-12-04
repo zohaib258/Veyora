@@ -96,7 +96,7 @@ export default function InitialAdminPage() {
       await apiRequest('/auth/initial-admin', { method: 'POST', body: { key } });
       form.reset();
       setAccessToken(null);
-      window.location.replace('/login?next=%2Fadmin');
+      window.location.replace('/staff/sign-in');
     } catch (cause) {
       form.reset();
       if (cause instanceof ApiError && cause.status === 409) setAvailability('closed');

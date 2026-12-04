@@ -66,8 +66,8 @@ export const EnvSchema = z.object({
   // Email delivery (ADR-026). Production must not use the dev sink.
   EMAIL_PROVIDER: z.enum(['dev-sink', 'smtp']).default('dev-sink'),
   SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.coerce.number().int().positive().optional(),
-  SMTP_SECURE: z.string().optional(),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+  SMTP_SECURE: z.enum(['true', 'false']).optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().default('Veyora <no-reply@veyora.pk>'),
@@ -86,6 +86,28 @@ export function validateEnv(rawEnv: Record<string, unknown>): Env {
       .join('\n');
     throw new Error(`Environment validation failed:\n${issues}`);
   }
-  storefrontOrigins(result.data.CORS_ORIGINS, result.data.NODE_ENV === 'production');
-  return result.data;
+  const env = result.data;
+  const production = env.NODE_ENV === 'production';
+  storefrontOrigins(env.CORS_ORIGINS, production);
+  if (production && env.EMAIL_PROVIDER !== 'smtp') {
+    throw new Error('EMAIL_PROVIDER must be smtp in production.');
+  }
+  if (production) {
+    const web = URL.parse(env.WEB_BASE_URL);
+    if (web?.protocol !== 'https:' || web.origin !== env.WEB_BASE_URL.replace(/\/$/, '')) {
+      throw new Error('Production email requires an HTTPS WEB_BASE_URL origin.');
+    }
+    if (typeof rawEnv['MAIL_FROM'] !== 'string' || !rawEnv['MAIL_FROM'].trim()) {
+      throw new Error('Production email requires an explicit MAIL_FROM.');
+    }
+  }
+  if (env.EMAIL_PROVIDER === 'smtp') {
+    if (!env.SMTP_HOST?.trim()) throw new Error('SMTP_HOST is required for SMTP delivery.');
+    if (Boolean(env.SMTP_USER?.trim()) !== Boolean(env.SMTP_PASSWORD?.trim())) {
+      throw new Error('SMTP_USER and SMTP_PASSWORD must be configured together.');
+    }
+    if (production && !env.SMTP_USER?.trim())
+      throw new Error('Production SMTP requires credentials.');
+  }
+  return env;
 }

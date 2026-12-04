@@ -42,6 +42,20 @@ graph TD
 
 ## 2. Environments & Branching Strategy
 
+### Vercel setup for the current application
+
+Use separate Vercel projects linked to this repository with roots `apps/web` (Next.js) and `apps/api` (NestJS). Keep production and preview databases, Redis, mail credentials, and signing secrets separate.
+
+| Project  | Runtime settings                                                                                                                                                                                                                                                                                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web      | `VEYORA_API_ORIGIN` is the HTTPS API origin, without a path. Set `NEXT_PUBLIC_API_URL=/api/v1`. Next.js forwards browser API requests through the storefront origin so session and CSRF cookies remain accessible there. Server-rendered catalogue requests use the API directly.                       |
+| API      | Set managed `DATABASE_URL`, `DIRECT_URL` for migrations, `REDIS_URL`, `JWT_ACCESS_SECRET`, and `MFA_ENCRYPTION_KEY`. Use the exact HTTPS storefront origin for `WEB_BASE_URL` and include each approved storefront origin explicitly in `CORS_ORIGINS`.                                                 |
+| API mail | Set `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM`. Use the relay's authenticated submission port and verify the sender domain with the provider. Use port 587 with STARTTLS or port 465 with implicit TLS as specified by the provider. |
+
+Add credentials in Vercel's environment settings. Apply the existing migrations and reference data through the reviewed database release procedure. A local administrator is a record in the local database. A fresh hosted database needs a reviewed first-admin provisioning procedure before staff onboarding.
+
+In preview, register a test account and confirm the message reaches its inbox, open the verification link, refresh the session, then accept and test a staff invitation across MFA enrollment and sign-in. Verify browser cookies through the storefront origin. Production checkout, payment verification, courier fulfillment, and refunds are still release gates.
+
 | Environment           | Branch            | Vercel Deployment Target                    | Database Instance                 | Payment Mode                   |
 | :-------------------- | :---------------- | :------------------------------------------ | :-------------------------------- | :----------------------------- |
 | **Development**       | `feat/*`, `fix/*` | Localhost (`http://localhost:3000`)         | Local Docker PostgreSQL / Redis   | Sandbox Credentials Only       |

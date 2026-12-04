@@ -1,5 +1,11 @@
 # Local development status
 
+## Staff and storefront release preparation
+
+- Staff have a separate sign-in page, with a verified staff account required by its API. The live invitation acceptance page directs new staff to set up MFA. The dashboard now exposes the backed order cancellation and stock history controls.
+- Registration reports verification delivery through the local mail file or authenticated SMTP. Production requires a verified sender configuration. Inbox delivery still needs a test against the configured relay.
+- Added the first two products in the 50-style branded batch. Both have six sizes, matching front and back images, and six-market prices. Forty-eight styles in this batch remain.
+
 ## Backend workflow follow-up
 
 - The first local Super Admin completed setup. A read-only database check confirmed the role grant, the provisioning audit event and an active MFA session.

@@ -21,6 +21,11 @@
   background: #d7c6b5 url('/images/campaigns/everyday-form-lahore.jpg') 47% center / cover;
 }
 
+.veyora-auth-layout[data-portal='staff'] .veyora-auth-art {
+  background-image: url('/images/campaigns/veyora-staff-atelier.webp');
+  background-position: 50% 42%;
+}
+
 .veyora-auth-panel {
   min-width: 0;
   padding: clamp(1.125rem, 5vw, 3.25rem);
@@ -144,6 +149,12 @@
 .store-customer-nav {
   justify-content: end;
 }
+.store-customer-nav a {
+  gap: 0.3rem;
+}
+.store-customer-nav svg {
+  flex: none;
+}
 .store-department-nav {
   grid-column: 1 / -1;
   justify-content: center;
@@ -174,17 +185,97 @@
 .store-footer {
   background: var(--store-paper);
   border-top: 1px solid var(--store-border);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.5rem clamp(1rem, 4vw, 4rem);
+  color: var(--store-ink);
+  padding: clamp(1.75rem, 5vw, 4rem) clamp(1rem, 4vw, 4rem);
+}
+
+.store-footer-inner {
+  max-width: 1180px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.store-footer-inner > .store-wordmark {
+  grid-column: 1 / -1;
+  justify-self: start;
+  font-size: clamp(1.45rem, 3vw, 2rem);
 }
 .store-footer nav {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+}
+
+.store-footer nav h2 {
+  margin: 0 0 0.35rem;
+  font-family: Georgia, serif;
+  font-weight: 500;
+  font-size: 1.15rem;
+}
+
+.store-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--store-muted);
+  text-decoration: none;
+  text-underline-offset: 0.22em;
+}
+
+.store-footer nav a:hover,
+.store-footer nav a:focus-visible {
+  color: var(--store-accent);
+  text-decoration: underline;
+}
+
+@media (min-width: 720px) {
+  .store-footer-inner {
+    grid-template-columns: 1.3fr repeat(3, minmax(0, 1fr));
+  }
+
+  .store-footer-inner > .store-wordmark {
+    grid-column: auto;
+  }
+}
+
+.veyora-size-chart {
+  overflow-x: auto;
+  border: 1px solid var(--store-border);
+  color: var(--store-ink);
+  background: var(--store-paper);
+}
+
+.veyora-size-chart table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.veyora-size-chart caption,
+.veyora-size-chart :is(th, td) {
+  padding: 0.65rem 0.85rem;
+}
+
+.veyora-size-chart caption {
+  text-align: left;
+  text-transform: capitalize;
+}
+
+.veyora-size-chart thead,
+.veyora-size-chart tbody tr:nth-child(even) {
+  background: #f0ebe5;
+}
+
+.veyora-size-chart :is(th, td) {
+  border-top: 1px solid var(--store-border);
+}
+
+.veyora-size-chart-note {
+  color: var(--store-muted);
+  font-size: 0.9rem;
 }
 .store-container {
   width: min(100% - 2rem, 1180px);
@@ -477,6 +568,71 @@
 .editorial-copy { position:absolute;z-index:1;inset:auto auto 12% 6%;max-width:min(28rem,42vw); }
 .editorial-copy h1 {font-family:Georgia,serif;font-weight:400;line-height:1.02;font-size:clamp(2.8rem,6vw,6rem);margin:.5rem 0;}
 .editorial-copy .store-button { background:var(--store-paper);color:var(--store-ink);margin-top:.65rem; }
+.editorial-shard-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(135deg, transparent 24%, #fff9 44%, transparent 64%);
+  clip-path: polygon(0 31%, 49% 9%, 42% 29%, 87% 13%, 64% 40%, 100% 52%, 60% 49%, 72% 70%, 43% 54%, 32% 83%, 44% 49%, 0 66%, 38% 42%);
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .editorial-copy .store-button {
+    background: #fcfaf7d9;
+    backdrop-filter: blur(12px) saturate(125%);
+    border: 1px solid #fff9;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .editorial-copy {
+    animation: editorial-silk 740ms ease-out both;
+  }
+
+  .editorial-hero:focus-within .editorial-shard-light {
+    animation: editorial-shards 750ms ease-out;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .editorial-hero:hover .editorial-shard-light {
+      animation: editorial-shards 750ms ease-out;
+    }
+
+    .editorial-page-turn .store-product-image {
+      transform-origin: left center;
+      transition: transform 380ms ease, box-shadow 380ms ease;
+    }
+
+    .editorial-page-turn a:is(:hover, :focus-visible) .store-product-image {
+      transform: perspective(900px) rotateY(-7deg);
+      box-shadow: 0.5rem 0.6rem 1.5rem #231e1b25;
+    }
+  }
+
+  @supports (animation-timeline: view()) {
+    .editorial-scroll {
+      animation: editorial-pour linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+  }
+}
+
+@keyframes editorial-silk {
+  from { opacity: 0.55; transform: translateY(0.75rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes editorial-shards {
+  0%, 100% { opacity: 0; transform: translateX(-4%); }
+  38% { opacity: 0.24; transform: translateX(4%); }
+}
+
+@keyframes editorial-pour {
+  from { opacity: 0.6; transform: translateY(1.15rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
 @media(max-width:640px){.editorial-hero>img{height:auto;aspect-ratio:1.2;object-position:76% 30%;}.editorial-hero::after{display:none;}.editorial-copy{position:relative;inset:auto;max-width:none;padding:1.25rem;}.editorial-copy h1{font-size:2.8rem;}}
 
 :where(.store-container, .veyora-site-header, .editorial-copy) :is(a, button, input, select):focus-visible {

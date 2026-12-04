@@ -20,12 +20,22 @@ interface Summary {
   reserved: number;
   available: number;
 }
-export function LiveInventory() {
+interface Movement {
+  id: string;
+  movementType: string;
+  quantityDelta: number;
+  balanceAfter: number;
+  notes: string | null;
+  createdAt: string;
+}
+export function LiveInventory({ revision }: { revision: number }) {
   const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [sku, setSku] = useState('');
   const [filter, setFilter] = useState('');
   const [editing, setEditing] = useState<Balance | null>(null);
+  const [history, setHistory] = useState<Balance | null>(null);
+  const [ledgerRevision, setLedgerRevision] = useState(0);
   const [pending, setPending] = useState<{
     id: string;
     requestId: string;
@@ -38,7 +48,7 @@ export function LiveInventory() {
   const allowed = can(Permission.INVENTORY_READ);
   const summary = useAsyncData(
     () => (allowed ? apiRequest<Summary>('/admin/inventory/summary') : Promise.resolve(null)),
-    [allowed],
+    [allowed, revision],
   );
   const stock = useAsyncData(
     () =>
@@ -47,7 +57,7 @@ export function LiveInventory() {
             '/admin/inventory?' + new URLSearchParams({ page: String(page), sku: filter }),
           )
         : Promise.resolve(null),
-    [allowed, page, filter],
+    [allowed, page, filter, revision],
   );
   async function confirm() {
     if (!pending || sending) return;
@@ -63,6 +73,7 @@ export function LiveInventory() {
       setNotice('Stock adjustment recorded.');
       summary.reload();
       stock.reload();
+      setLedgerRevision((current) => current + 1);
     } catch (error) {
       setFailure(error instanceof Error ? error.message : 'Unable to record stock adjustment.');
     } finally {
@@ -133,9 +144,11 @@ export function LiveInventory() {
                 <caption>Warehouse balances</caption>
                 <thead>
                   <tr>
-                    {['SKU', 'Warehouse', 'Physical', 'Reserved', 'Available', ''].map((k) => (
-                      <th key={k}>{k}</th>
-                    ))}
+                    {['SKU', 'Warehouse', 'Physical', 'Reserved', 'Available', 'Actions'].map(
+                      (k) => (
+                        <th key={k}>{k}</th>
+                      ),
+                    )}
                   </tr>
                 </thead>
                 <tbody>
@@ -147,6 +160,9 @@ export function LiveInventory() {
                       <td>{row.reservedQuantity}</td>
                       <td>{row.onHandQuantity - row.reservedQuantity}</td>
                       <td>
+                        <Button variant="ghost" onClick={() => setHistory(row)}>
+                          History
+                        </Button>
                         {can(Permission.INVENTORY_ADJUST) && (
                           <button
                             disabled={Boolean(pending) || sending}
@@ -172,6 +188,14 @@ export function LiveInventory() {
             )}
           </>
         )
+      )}
+      {history && (
+        <InventoryHistory
+          key={history.id}
+          balance={history}
+          revision={ledgerRevision}
+          onClose={() => setHistory(null)}
+        />
       )}
       {editing && !pending && (
         <form
@@ -220,5 +244,85 @@ export function LiveInventory() {
       {failure && <ErrorBanner>{failure}</ErrorBanner>}
       {notice && <p role="status">{notice}</p>}
     </>
+  );
+}
+
+function InventoryHistory({
+  balance,
+  revision,
+  onClose,
+}: {
+  balance: Balance;
+  revision: number;
+  onClose: () => void;
+}) {
+  const [page, setPage] = useState(1);
+  const state = useAsyncData(
+    () =>
+      apiRequest<{ rows: Movement[]; total: number; limit: number }>(
+        '/admin/inventory/' + balance.id + '/movements?page=' + page,
+      ),
+    [balance.id, page, revision],
+  );
+  return (
+    <section className="admin-stock-history" aria-label="Stock movement history">
+      <h2>Stock history for {balance.variant.sku}</h2>
+      <p>Warehouse {balance.warehouse.code}</p>
+      {state.loading ? (
+        <LoadingState />
+      ) : state.error ? (
+        <ErrorBanner>
+          {state.error}{' '}
+          <Button variant="ghost" onClick={state.reload}>
+            Retry
+          </Button>
+        </ErrorBanner>
+      ) : state.data?.rows.length ? (
+        <div className="admin-scroll-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Recorded</th>
+                <th>Movement</th>
+                <th>Change</th>
+                <th>Balance</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {state.data.rows.map((movement) => (
+                <tr key={movement.id}>
+                  <td>{new Date(movement.createdAt).toLocaleString()}</td>
+                  <td>{movement.movementType.toLowerCase().replaceAll('_', ' ')}</td>
+                  <td>
+                    {movement.quantityDelta > 0 ? '+' : ''}
+                    {movement.quantityDelta}
+                  </td>
+                  <td>{movement.balanceAfter}</td>
+                  <td>{movement.notes || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p>No stock movements recorded.</p>
+      )}
+      <nav aria-label="Stock history pages">
+        {page > 1 && (
+          <Button variant="ghost" onClick={() => setPage(page - 1)}>
+            Previous
+          </Button>
+        )}
+        {state.data && page * state.data.limit < state.data.total && (
+          <Button variant="ghost" onClick={() => setPage(page + 1)}>
+            Next
+          </Button>
+        )}
+        <Button variant="secondary" onClick={onClose}>
+          Close history
+        </Button>
+      </nav>
+    </section>
   );
 }

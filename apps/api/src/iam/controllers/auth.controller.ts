@@ -63,8 +63,11 @@ export class AuthController {
       {
         userId: result.userId,
         requiresEmailVerification: true as const,
+        verificationDelivery: result.verificationDelivery,
       },
-      'Account created. Check your email to verify your address.',
+      result.verificationDelivery === 'retry-required'
+        ? 'Account created. Request a new verification link.'
+        : 'Account created. Verify your email address.',
       HttpStatus.CREATED,
     );
   }
@@ -79,10 +82,29 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const result = await this.auth.login(dto.email, dto.password, {
-      ipAddress: req.ip,
-      userAgent: req.headers['user-agent'],
-    });
+    return this.signIn(dto, req, res, 'customer');
+  }
+
+  @Post('staff/login')
+  @HttpCode(HttpStatus.OK)
+  @RequirePublic()
+  @RateLimit({ limit: 10, windowSeconds: 300, scope: 'login' })
+  @ApiOperation({ summary: 'Sign in to the staff portal with a verified staff account' })
+  async staffLogin(
+    @Body() dto: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.signIn(dto, req, res, 'staff');
+  }
+
+  private async signIn(dto: LoginDto, req: Request, res: Response, audience: 'customer' | 'staff') {
+    const result = await this.auth.login(
+      dto.email,
+      dto.password,
+      { ipAddress: req.ip, userAgent: req.headers['user-agent'] },
+      audience,
+    );
 
     if (result.outcome === 'mfa_required') {
       return createSuccessResponse(

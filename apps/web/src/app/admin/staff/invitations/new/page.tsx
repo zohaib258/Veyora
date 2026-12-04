@@ -121,7 +121,7 @@ export default function NewInvitationPage() {
 
             <SectionTitle
               title="Staff roles"
-              description="Only the eight allowlisted staff roles are assignable. Customer and guest are excluded."
+              description="Assign Store Admin or the manager and support roles needed for this employee’s work."
             />
             <div
               style={{

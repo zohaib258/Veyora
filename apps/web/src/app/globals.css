@@ -95,6 +95,86 @@ textarea {
   background: #f7fafc;
 }
 
+.admin-overview-banner {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  margin-bottom: 1.5rem;
+  border-radius: 0.875rem;
+  background: linear-gradient(120deg, #14202e, #253a51);
+  color: #fff;
+}
+
+.admin-overview-banner h1 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(1.7rem, 4vw, 2.7rem);
+  line-height: 1.12;
+}
+
+.admin-overview-banner nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.25rem;
+}
+
+.admin-overview-banner nav a {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding-inline: 0.85rem;
+  border: 1px solid #b8c6d6;
+  border-radius: 0.5rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.admin-overview-banner nav a:hover,
+.admin-overview-banner nav a:focus-visible {
+  background: #fff;
+  color: #14202e;
+  outline-color: #ffe0a1;
+}
+
+.admin-order-cancel,
+.admin-stock-history {
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.6rem;
+  background: white;
+}
+
+.admin-order-cancel input {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-block: 0.4rem 0.8rem;
+  padding-inline: 0.6rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.35rem;
+}
+
+.admin-scroll-table {
+  overflow-x: auto;
+}
+
+.admin-scroll-table table {
+  width: 100%;
+}
+
+.admin-scroll-table :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.admin-stock-history nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
 .admin-sidebar {
   position: fixed;
   inset: 0 auto 0 0;

@@ -12,5 +12,8 @@
 
 Connected checkout and cancellation cover local unpaid development orders. Provider payment verification, courier fulfillment and refunds remain open.
 
+- `POST /api/v1/auth/staff/login` shares the customer login rate limit and accepts a verified account with an assigned staff role. New invitees can enroll MFA in Account Security. Privileged APIs require MFA on the current session.
+- Registration reports whether the verification message reached the local mail file, was accepted by the SMTP relay, or needs a delivery retry. A retry uses `POST /api/v1/auth/resend-verification`.
+
 - `POST /api/v1/admin/orders/:id/cancel` accepts a JSON `reason` of 1–300 characters. It requires `orders:write` and current-session MFA for staff. Eligible unpaid development orders release reservations and record a staff audit event in the same transaction. A retry returns the cancelled status.
 - `GET /api/v1/admin/inventory/:id/movements?page=1` requires `inventory:read` and current-session MFA for staff. It returns up to 25 ledger entries for the requested balance's warehouse and SKU, newest first.

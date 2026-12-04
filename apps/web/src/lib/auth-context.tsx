@@ -61,6 +61,7 @@ interface AuthContextValue {
   login: (
     email: string,
     password: string,
+    audience?: 'customer' | 'staff',
   ) => Promise<{ mfaRequired: true; challengeToken: string } | { mfaRequired: false }>;
   completeMfa: (challengeToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -78,6 +79,7 @@ const PUBLIC_PATHS = new Set([
   '/reset-password',
   '/verify-email',
   '/staff/accept-invitation',
+  '/staff/sign-in',
   '/about',
   '/contact',
   '/faq',
@@ -227,9 +229,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, audience: 'customer' | 'staff' = 'customer') => {
       exitAdminPreview();
-      const result = await apiRequest<LoginResponse>('/auth/login', {
+      const path = audience === 'staff' ? '/auth/staff/login' : '/auth/login';
+      const result = await apiRequest<LoginResponse>(path, {
         method: 'POST',
         body: { email, password },
         auth: false,

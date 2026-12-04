@@ -14,13 +14,11 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Permission } from '@veyora/types';
+import { isStaffRoleId, Permission } from '@veyora/types';
 import { useAuth } from '@/lib/auth-context';
 import { isAdminPreviewAllowed } from '@/lib/admin-preview';
 import { usePermissions } from '@/lib/permissions';
 import { Button, Card, LoadingState, colors } from './ui';
-
-const NON_STAFF_ROLES = new Set(['CUSTOMER', 'GUEST']);
 
 export function AdminGuard({ children }: { children: ReactNode }) {
   const { user, status, isAdminPreview, enterAdminPreview } = useAuth();
@@ -43,12 +41,11 @@ export function AdminGuard({ children }: { children: ReactNode }) {
             Staff sign-in required
           </h1>
           <p style={{ color: colors.muted, fontSize: '0.92rem', lineHeight: 1.6 }}>
-            The admin area uses the existing Veyora authentication flow. Sign in with a staff
-            account that has catalogue or user-management permissions.
+            Sign in with your invited staff account to open the Veyora admin dashboard.
           </p>
           <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
             <Link
-              href="/login"
+              href="/staff/sign-in"
               style={{
                 display: 'inline-block',
                 padding: '0.6rem 1rem',
@@ -109,9 +106,9 @@ export function AdminGuard({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  const staffRoles = user.roles.filter((role) => !NON_STAFF_ROLES.has(role));
+  const staffRoles = user.roles.filter(isStaffRoleId);
 
-  if (staffRoles.length === 0) {
+  if (staffRoles.length === 0 || !user.isEmailVerified) {
     return (
       <div style={{ maxWidth: '560px', margin: '4rem auto', padding: '0 1rem' }}>
         <Card padding="2rem">
@@ -119,8 +116,7 @@ export function AdminGuard({ children }: { children: ReactNode }) {
             Admin access is restricted
           </h1>
           <p style={{ color: colors.muted, fontSize: '0.92rem', lineHeight: 1.6 }}>
-            Your account does not hold a staff role. Ask a super administrator to grant an
-            allowlisted staff role before using the admin area.
+            Admin access requires a verified email and an assigned staff role.
           </p>
           {previewAllowed && (
             <Button
@@ -131,13 +127,7 @@ export function AdminGuard({ children }: { children: ReactNode }) {
               Enter development admin preview
             </Button>
           )}
-          <Button
-            variant="ghost"
-            onClick={() => window.history.back()}
-            style={{ marginTop: '0.75rem', display: 'block' }}
-          >
-            Go back
-          </Button>
+          <Link href="/staff/sign-in">Sign in with a staff account</Link>
         </Card>
       </div>
     );

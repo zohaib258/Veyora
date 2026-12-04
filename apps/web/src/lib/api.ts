@@ -72,7 +72,11 @@ interface RequestOptions {
 }
 
 async function rawRequest<T>(path: string, options: RequestOptions): Promise<T> {
-  if (!API_BASE_URL) throw new ApiError(0, 'The Veyora API is not configured.');
+  const base =
+    typeof window === 'undefined' && API_BASE_URL === '/api/v1' && process.env.VEYORA_API_ORIGIN
+      ? process.env.VEYORA_API_ORIGIN + API_BASE_URL
+      : API_BASE_URL;
+  if (!base) throw new ApiError(0, 'The Veyora API is not configured.');
   const headers: Record<string, string> = { accept: 'application/json' };
   if (options.method && options.method !== 'GET') {
     headers['content-type'] = options.imageBytes ? 'application/octet-stream' : 'application/json';
@@ -87,7 +91,7 @@ async function rawRequest<T>(path: string, options: RequestOptions): Promise<T> 
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    response = await fetch(`${base}${path}`, {
       method: options.method ?? 'GET',
       headers,
       credentials: 'include',
