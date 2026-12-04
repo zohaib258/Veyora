@@ -175,7 +175,9 @@ export default function SizeChartsPage() {
                       </Td>
                       <Td>{formatDateTime(chart.updatedAt)}</Td>
                       <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <Button size="sm" variant="ghost" onClick={() => setPreview(chart)}>Preview</Button>
+                        <Button size="sm" variant="ghost" onClick={() => setPreview(chart)}>
+                          Preview
+                        </Button>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -214,7 +216,11 @@ export default function SizeChartsPage() {
         )}
       </Card>
 
-      {preview && <Modal open title={preview.name} onClose={() => setPreview(null)}><SizeChartPreview chart={preview} /></Modal>}
+      {preview && (
+        <Modal open title={preview.name} onClose={() => setPreview(null)}>
+          <SizeChartPreview chart={preview} />
+        </Modal>
+      )}
       {(creating || editing) && data && (
         <SizeChartFormModal
           key={editing?.id ?? 'new'}

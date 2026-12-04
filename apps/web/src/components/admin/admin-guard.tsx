@@ -144,7 +144,13 @@ export function AdminGuard({ children }: { children: ReactNode }) {
   }
 
   if (user.mfaEnabled && !user.sessionMfaVerified) {
-    return <Card><h1>Sign in with MFA</h1><p>Your current session needs a verified authenticator code to access staff features.</p><Link href="/account">Open account to sign out and sign in again</Link></Card>;
+    return (
+      <Card>
+        <h1>Sign in with MFA</h1>
+        <p>Your current session needs a verified authenticator code to access staff features.</p>
+        <Link href="/account">Open account to sign out and sign in again</Link>
+      </Card>
+    );
   }
 
   if (!user.mfaEnabled) {

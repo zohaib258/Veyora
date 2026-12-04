@@ -200,7 +200,12 @@ export class AuthController {
       },
     });
     return createSuccessResponse(
-      { ...profile, roles: user.roles, sessionMfaVerified: user.sessionMfaVerified, permissions: await this.permissions(user.roles) },
+      {
+        ...profile,
+        roles: user.roles,
+        sessionMfaVerified: user.sessionMfaVerified,
+        permissions: await this.permissions(user.roles),
+      },
       'Current identity.',
     );
   }

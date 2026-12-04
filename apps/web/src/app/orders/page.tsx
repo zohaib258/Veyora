@@ -3,5 +3,5 @@ import { isMockMode } from '@/lib/mock-mode';
 import { LiveOrders } from '@/components/storefront/live-orders';
 
 export default function OrderHistory() {
-  return isMockMode()?<OrdersPage />:<LiveOrders/>;
+  return isMockMode() ? <OrdersPage /> : <LiveOrders />;
 }

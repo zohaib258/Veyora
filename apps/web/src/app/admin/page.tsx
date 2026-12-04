@@ -78,7 +78,14 @@ const WORKSTREAMS = [
 ];
 
 export default function AdminDashboardPage() {
-  return isMockMode() ? <PreviewDashboard /> : <><OrderOperations/><LiveInventory/></>;
+  return isMockMode() ? (
+    <PreviewDashboard />
+  ) : (
+    <>
+      <OrderOperations />
+      <LiveInventory />
+    </>
+  );
 }
 
 function PreviewDashboard() {

@@ -8,19 +8,80 @@ import campaignContent from '@/content/homepage.json';
 import { apiRequest } from '@/lib/api';
 import { useAsyncData } from '@/lib/use-async-data';
 
-function ConnectedHome(){
-  const {campaign,story,newArrivals}=campaignContent;
-  const items=useAsyncData(()=>apiRequest<{products:{id:string;slug:string;titleTranslations:{en:string};images:{url:string}[];variants:{images:{url:string}[]}[]}[]}>('/storefront/products?limit='+newArrivals.limit,{auth:false}),[]);
-  return <main><section className="editorial-hero">
-    <img src={campaign.image} alt={campaign.alt} fetchPriority="high" width={1536} height={1024}/>
-    <div className="editorial-copy"><p>{campaign.collection}</p><h1>{campaign.title}</h1><p>{campaign.description}</p><Link className="store-button" href={campaign.href}>{campaign.action}</Link></div>
-  </section><section className="store-container"><h2>{newArrivals.title}</h2>{items.error?<p role="alert">{items.error} <button onClick={items.reload}>Retry</button></p>:items.loading?<p>Loading arrivals…</p>:!items.data?.products.length?<p>The collection is being prepared.</p>:<div className="store-product-grid">{items.data.products.map(p=><article className="store-product-card" key={p.id}><Link href={'/shop/'+encodeURIComponent(p.slug)}><MediaImage src={p.images[0]?.url??p.variants[0]?.images[0]?.url} alt={p.titleTranslations.en} className="store-product-image"/><h3>{p.titleTranslations.en}</h3></Link></article>)}</div>}
-  <Link href="/shop">Shop the collection</Link></section><section className="store-container"><h2>{story.title}</h2><p>{story.description}</p><Link href={story.href}>{story.action}</Link></section></main>;
+function ConnectedHome() {
+  const { campaign, story, newArrivals } = campaignContent;
+  const items = useAsyncData(
+    () =>
+      apiRequest<{
+        products: {
+          id: string;
+          slug: string;
+          titleTranslations: { en: string };
+          images: { url: string }[];
+          variants: { images: { url: string }[] }[];
+        }[];
+      }>('/storefront/products?limit=' + newArrivals.limit, { auth: false }),
+    [],
+  );
+  return (
+    <main>
+      <section className="editorial-hero">
+        <img
+          src={campaign.image}
+          alt={campaign.alt}
+          fetchPriority="high"
+          width={1536}
+          height={1024}
+        />
+        <div className="editorial-copy">
+          <p>{campaign.collection}</p>
+          <h1>{campaign.title}</h1>
+          <p>{campaign.description}</p>
+          <Link className="store-button" href={campaign.href}>
+            {campaign.action}
+          </Link>
+        </div>
+      </section>
+      <section className="store-container">
+        <h2>{newArrivals.title}</h2>
+        {items.error ? (
+          <p role="alert">
+            {items.error} <button onClick={items.reload}>Retry</button>
+          </p>
+        ) : items.loading ? (
+          <p>Loading arrivals…</p>
+        ) : !items.data?.products.length ? (
+          <p>The collection is being prepared.</p>
+        ) : (
+          <div className="store-product-grid">
+            {items.data.products.map((p) => (
+              <article className="store-product-card" key={p.id}>
+                <Link href={'/shop/' + encodeURIComponent(p.slug)}>
+                  <MediaImage
+                    src={p.images[0]?.url ?? p.variants[0]?.images[0]?.url}
+                    alt={p.titleTranslations.en}
+                    className="store-product-image"
+                  />
+                  <h3>{p.titleTranslations.en}</h3>
+                </Link>
+              </article>
+            ))}
+          </div>
+        )}
+        <Link href="/shop">Shop the collection</Link>
+      </section>
+      <section className="store-container">
+        <h2>{story.title}</h2>
+        <p>{story.description}</p>
+        <Link href={story.href}>{story.action}</Link>
+      </section>
+    </main>
+  );
 }
 
 export default function HomePage() {
   const { data, preferences, mock } = useStore();
-  if(!mock)return <ConnectedHome/>;
+  if (!mock) return <ConnectedHome />;
   const categories = data?.categories.filter((item) => !item.parentId) ?? [];
   const featured =
     data?.products.filter((item) => item.variants.some((variant) => variant.price)).slice(0, 4) ??

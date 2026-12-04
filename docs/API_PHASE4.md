@@ -148,15 +148,15 @@ Phase 4 keeps the existing `ApiErrorResponse` envelope. `error` is the HTTP reas
 }
 ```
 
-| Status | Use in Phase 4                                                                  |
-| :----- | :------------------------------------------------------------------------------ |
-| `400`  | DTO validation, invalid state transition, category cycle, invalid price rule.   |
-| `401`  | Missing, invalid, expired, or revoked access token/session.                     |
-| `403`  | Missing permission, staff MFA not enrolled, self-suspend, or self-role change.  |
+| Status | Use in Phase 4                                                                              |
+| :----- | :------------------------------------------------------------------------------------------ |
+| `400`  | DTO validation, invalid state transition, category cycle, invalid price rule.               |
+| `401`  | Missing, invalid, expired, or revoked access token/session.                                 |
+| `403`  | Missing permission, staff MFA not enrolled, self-suspend, or self-role change.              |
 | `404`  | Resource, market, public product, variant, price list, or admin-route invitation not found. |
-| `409`  | Unique conflict, duplicate pending invitation, accepted invitation, last admin. |
-| `429`  | Rate limit exceeded.                                                            |
-| `500`  | Unexpected server failure; internals are never exposed.                         |
+| `409`  | Unique conflict, duplicate pending invitation, accepted invitation, last admin.             |
+| `429`  | Rate limit exceeded.                                                                        |
+| `500`  | Unexpected server failure; internals are never exposed.                                     |
 
 ### 1.7 Pagination response shape
 
@@ -1241,7 +1241,7 @@ The global filter supplies the HTTP status and reason phrase. Domain services sh
 | Invalid price string                       | `400` | `amountMinorUnits must be a non-negative integer string within BIGINT range.`       |
 | Compare-at below amount                    | `400` | `compareAtAmountMinorUnits must be greater than or equal to amountMinorUnits.`      |
 | Invalid staff role                         | `400` | `roleIds must contain only assignable staff roles.`                                 |
-| Empty staff role set                       | `400` | `roleIds must contain at least one assignable staff role.`                           |
+| Empty staff role set                       | `400` | `roleIds must contain at least one assignable staff role.`                          |
 | Category has children/products             | `409` | `The category is still in use and cannot be deactivated.`                           |
 | Duplicate category/product/brand slug      | `409` | `A resource with the same slug already exists.`                                     |
 | Duplicate SKU                              | `409` | `A variant with the same SKU already exists.`                                       |
@@ -1252,7 +1252,7 @@ The global filter supplies the HTTP status and reason phrase. Domain services sh
 | Pending invitation exists                  | `409` | `An active staff invitation already exists for this email.`                         |
 | Expired unrevoked invitation blocks create | `409` | `An expired invitation exists for this email; revoke it before creating a new one.` |
 | Invitation accepted                        | `409` | `This invitation has already been accepted.`                                        |
-| Invitation resend on non-pending row       | `409` | `This invitation is no longer pending.`                                              |
+| Invitation resend on non-pending row       | `409` | `This invitation is no longer pending.`                                             |
 | Invitation expired/revoked/unknown         | `409` | `This invitation is invalid or has expired.`                                        |
 | Existing account email                     | `409` | `An account with this email already exists.`                                        |
 | Self role change                           | `403` | `Administrators cannot change their own roles.`                                     |

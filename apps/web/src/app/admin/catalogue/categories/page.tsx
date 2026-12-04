@@ -45,13 +45,14 @@ export default function CategoriesPage() {
   const rows = useMemo(() => {
     const all = buildCategoryRows(data ?? []);
     const query = search.trim().toLowerCase();
-    return all.filter(({ category }) =>
-      (!status || category.isActive === (status === 'active')) &&
-      (!level || Boolean(category.parentId) === (level === 'child')) &&
-      (!query ||
-        category.nameTranslations.en.toLowerCase().includes(query) ||
-        (category.nameTranslations.ur ?? '').toLowerCase().includes(query) ||
-        category.slug.toLowerCase().includes(query)),
+    return all.filter(
+      ({ category }) =>
+        (!status || category.isActive === (status === 'active')) &&
+        (!level || Boolean(category.parentId) === (level === 'child')) &&
+        (!query ||
+          category.nameTranslations.en.toLowerCase().includes(query) ||
+          (category.nameTranslations.ur ?? '').toLowerCase().includes(query) ||
+          category.slug.toLowerCase().includes(query)),
     );
   }, [data, search, status, level]);
 
@@ -113,13 +114,25 @@ export default function CategoriesPage() {
             </Field>
           </div>
           <Field label="Status" htmlFor="category-status">
-            <Select id="category-status" value={status} onChange={(event) => setStatus(event.target.value)}>
-              <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+            <Select
+              id="category-status"
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </Field>
           <Field label="Level" htmlFor="category-level">
-            <Select id="category-level" value={level} onChange={(event) => setLevel(event.target.value)}>
-              <option value="">All levels</option><option value="root">Top-level</option><option value="child">Subcategory</option>
+            <Select
+              id="category-level"
+              value={level}
+              onChange={(event) => setLevel(event.target.value)}
+            >
+              <option value="">All levels</option>
+              <option value="root">Top-level</option>
+              <option value="child">Subcategory</option>
             </Select>
           </Field>
           <div style={{ fontSize: '0.8rem', color: colors.soft, paddingBottom: '0.9rem' }}>
