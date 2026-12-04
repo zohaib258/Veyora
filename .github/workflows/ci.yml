@@ -65,22 +65,19 @@ jobs:
       - name: Install Monorepo Dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate Prisma Client
-        run: pnpm --filter @veyora/database exec prisma generate
-
       - name: Verify Code Formatting
         run: pnpm format:check
 
       - name: Execute Monorepo ESLint
         run: pnpm lint
 
+      - name: Build Shared Workspace Packages
+        # Typechecking and tests resolve the built workspace package exports.
+        # The database build also generates the Prisma client.
+        run: pnpm --filter @veyora/types --filter @veyora/contracts --filter @veyora/database run build
+
       - name: Run TypeScript Strict Type Checking
         run: pnpm typecheck
-
-      - name: Build Shared Workspace Packages
-        # Integration tests boot the API from source, which imports the built
-        # @veyora/types, @veyora/contracts and @veyora/database packages.
-        run: pnpm --filter @veyora/types --filter @veyora/contracts --filter @veyora/database run build
 
       - name: Run Unit Test Suites
         run: pnpm test
