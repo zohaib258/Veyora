@@ -44,6 +44,29 @@ describe('EnvSchema / validateEnv', () => {
     ).toThrow(/EMAIL_PROVIDER/);
   });
 
+  it('requires a real mail relay and HTTPS links in production', () => {
+    const production = {
+      ...validEnv,
+      NODE_ENV: 'production',
+      CORS_ORIGINS: 'https://shop.example.test',
+    };
+    expect(() => validateEnv(production)).toThrow(/EMAIL_PROVIDER/);
+    const smtp = {
+      ...production,
+      EMAIL_PROVIDER: 'smtp',
+      WEB_BASE_URL: 'https://shop.example.test',
+      MAIL_FROM: 'Veyora <mail@example.test>',
+      SMTP_HOST: 'relay.example.test',
+      SMTP_USER: 'fixture-sender',
+      SMTP_PASSWORD: 'fixture-password',
+    };
+    expect(validateEnv(smtp).EMAIL_PROVIDER).toBe('smtp');
+    expect(() => validateEnv({ ...smtp, SMTP_PASSWORD: '' })).toThrow(/SMTP_PASSWORD/);
+    expect(() => validateEnv({ ...smtp, WEB_BASE_URL: 'http://localhost:3000' })).toThrow(
+      /WEB_BASE_URL/,
+    );
+  });
+
   it('rejects an environment without DATABASE_URL', () => {
     const invalid = { ...validEnv } as Record<string, unknown>;
     delete invalid['DATABASE_URL'];

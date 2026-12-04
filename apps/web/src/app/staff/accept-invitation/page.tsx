@@ -12,6 +12,7 @@ import {
   successStyle,
 } from '@/components/auth-shell';
 import { getErrorMessage } from '@/lib/errors';
+import { isMockMode } from '@/lib/mock-mode';
 import { acceptInvitation, type InvitationAcceptResult } from '@/lib/services/staff.service';
 
 export default function AcceptInvitationPage() {
@@ -52,10 +53,11 @@ function AcceptInvitationForm() {
   if (!token) {
     return (
       <AuthShell
+        portal="staff"
         title="Invitation link required"
         subtitle="Open the single-use link from your invitation email. If it has expired, ask an administrator to resend or replace the invitation."
         footer={
-          <Link href="/login" style={{ color: '#2b6cb0', fontWeight: 600 }}>
+          <Link href="/staff/sign-in" style={{ color: '#2b6cb0', fontWeight: 600 }}>
             Go to sign in
           </Link>
         }
@@ -68,13 +70,19 @@ function AcceptInvitationForm() {
   }
 
   if (result) {
+    const preview = isMockMode();
     return (
       <AuthShell
-        title="Demo invitation accepted"
-        subtitle="The mock staff record and its role assignments are available in admin preview."
+        portal="staff"
+        title={preview ? 'Demo invitation accepted' : 'Staff invitation accepted'}
+        subtitle={
+          preview
+            ? 'Your demo role assignments are available in admin preview.'
+            : 'Sign in to your staff account, open Account Security, and set up MFA to access the admin dashboard.'
+        }
       >
         <div style={successStyle}>
-          Development preview accepted the invitation for {result.email}.
+          {preview ? 'Demo account' : 'Staff account'} created for {result.email}.
         </div>
         <div style={{ marginTop: '0.75rem', display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
           {result.roles.map((role) => (
@@ -93,8 +101,11 @@ function AcceptInvitationForm() {
             </span>
           ))}
         </div>
-        <Link href="/admin/staff" style={{ ...buttonStyle, display: 'block', textAlign: 'center' }}>
-          Return to staff preview
+        <Link
+          href={preview ? '/admin/staff' : '/staff/sign-in'}
+          style={{ ...buttonStyle, display: 'block', textAlign: 'center' }}
+        >
+          {preview ? 'Return to staff preview' : 'Continue to staff sign-in'}
         </Link>
       </AuthShell>
     );
@@ -142,10 +153,11 @@ function AcceptInvitationForm() {
 
   return (
     <AuthShell
+      portal="staff"
       title="Accept staff invitation"
       subtitle="Create your staff account. The invitation email is authoritative and cannot be changed here."
       footer={
-        <Link href="/login" style={{ color: '#2b6cb0', fontWeight: 600 }}>
+        <Link href="/staff/sign-in" style={{ color: '#2b6cb0', fontWeight: 600 }}>
           Already accepted? Sign in
         </Link>
       }

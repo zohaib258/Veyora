@@ -26,7 +26,9 @@ export default function RegisterPage() {
     password: '',
   });
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [delivery, setDelivery] = useState<
+    'smtp-accepted' | 'local-mail-file' | 'retry-required' | null
+  >(null);
   const [busy, setBusy] = useState(false);
 
   function update(key: keyof typeof form, value: string) {
@@ -38,18 +40,21 @@ export default function RegisterPage() {
     setError(null);
     setBusy(true);
     try {
-      await apiRequest('/auth/register', {
-        method: 'POST',
-        auth: false,
-        body: {
-          firstName: form.firstName,
-          lastName: form.lastName,
-          email: form.email,
-          phoneNumber: form.phoneNumber || undefined,
-          password: form.password,
+      const result = await apiRequest<{ verificationDelivery: NonNullable<typeof delivery> }>(
+        '/auth/register',
+        {
+          method: 'POST',
+          auth: false,
+          body: {
+            firstName: form.firstName,
+            lastName: form.lastName,
+            email: form.email,
+            phoneNumber: form.phoneNumber || undefined,
+            password: form.password,
+          },
         },
-      });
-      setSuccess(true);
+      );
+      setDelivery(result.verificationDelivery);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registration failed. Please try again.');
     } finally {
@@ -57,15 +62,27 @@ export default function RegisterPage() {
     }
   }
 
-  if (success) {
+  if (delivery) {
     return (
-      <AuthShell title="Check your email" subtitle="Your account has been created.">
-        <div style={successStyle}>
-          We sent a verification link to <strong>{form.email}</strong>. In development the email is
-          written to the API dev sink (no real email is sent).
-        </div>
+      <AuthShell title="Verify your email" subtitle="Your account has been created.">
+        {delivery === 'smtp-accepted' ? (
+          <div role="status" style={successStyle}>
+            Check <strong>{form.email}</strong> for the verification link. If it takes a moment,
+            check your spam folder.
+          </div>
+        ) : delivery === 'local-mail-file' ? (
+          <div role="status" style={successStyle}>
+            Open the message for <strong>{form.email}</strong> in the local development mail file.
+          </div>
+        ) : (
+          <p role="alert" style={errorStyle}>
+            Email delivery failed. Request a new link to verify your account.
+          </p>
+        )}
         <p style={{ marginTop: '1.25rem' }}>
-          <a href="/login">Continue to sign in →</a>
+          <a href="/verify-email">Resend verification email</a>
+          {' · '}
+          <a href="/login">Sign in</a>
         </p>
       </AuthShell>
     );

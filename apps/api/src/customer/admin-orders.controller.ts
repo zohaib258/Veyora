@@ -1,10 +1,26 @@
-import { Controller, Get, NotFoundException, Param, ParseUUIDPipe, Query } from '@nestjs/common';
-import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  NotFoundException,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
+import { Transform, Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { createSuccessResponse } from '@veyora/contracts';
 import { Permission } from '@veyora/types';
+import type { Request } from 'express';
 import { PrismaService } from '../database/prisma.service';
 import { RequirePermissions } from '../iam/decorators/auth.decorators';
+import { BrowserWriteGuard } from '../iam/guards/browser-write.guard';
+import { OrdersService } from './orders.controller';
 
 class OrderPage {
   @Type(() => Number) @IsInt() @Min(1) @Max(10000) page = 1;
@@ -13,9 +29,18 @@ class OrderPage {
 class ReportingPeriod {
   @Type(() => Number) @IsInt() @Min(1) @Max(366) days = 30;
 }
+class CancelOrder {
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @Length(1, 300)
+  reason!: string;
+}
 @Controller({ path: 'admin', version: '1' })
 export class AdminOrdersController {
-  constructor(private readonly db: PrismaService) {}
+  constructor(
+    private readonly db: PrismaService,
+    private readonly orders: OrdersService,
+  ) {}
   @Get('orders')
   @RequirePermissions(Permission.ORDERS_READ)
   async list(@Query() q: OrderPage) {
@@ -82,6 +107,21 @@ export class AdminOrdersController {
       totalMinorUnits: order.totalMinorUnits.toString(),
       items: order.items.map((i) => ({ ...i, unitMinorUnits: i.unitMinorUnits.toString() })),
     });
+  }
+  @Post('orders/:id/cancel')
+  @HttpCode(200)
+  @UseGuards(BrowserWriteGuard)
+  @RequirePermissions(Permission.ORDERS_WRITE)
+  async cancel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: CancelOrder,
+    @Req() req: Request,
+  ) {
+    if (!req.user) throw new UnauthorizedException();
+    return createSuccessResponse(
+      await this.orders.cancelByStaff(id, req.user.id, body.reason, req.correlationId ?? id),
+      'Order cancelled.',
+    );
   }
   @Get('reports/sales')
   @RequirePermissions(Permission.REPORTS_READ)

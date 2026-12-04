@@ -41,6 +41,7 @@ function ConnectedHome() {
             {campaign.action}
           </Link>
         </div>
+        <span className="editorial-shard-light" aria-hidden="true" />
       </section>
       <section className="store-container">
         <h2>{newArrivals.title}</h2>
@@ -55,7 +56,7 @@ function ConnectedHome() {
         ) : (
           <div className="store-product-grid">
             {items.data.products.map((p) => (
-              <article className="store-product-card" key={p.id}>
+              <article className="store-product-card editorial-page-turn" key={p.id}>
                 <Link href={'/shop/' + encodeURIComponent(p.slug)}>
                   <MediaImage
                     src={p.images[0]?.url ?? p.variants[0]?.images[0]?.url}
@@ -70,7 +71,7 @@ function ConnectedHome() {
         )}
         <Link href="/shop">Shop the collection</Link>
       </section>
-      <section className="store-container">
+      <section className="store-container editorial-scroll">
         <h2>{story.title}</h2>
         <p>{story.description}</p>
         <Link href={story.href}>{story.action}</Link>

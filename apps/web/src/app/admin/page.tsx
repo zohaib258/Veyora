@@ -78,12 +78,41 @@ const WORKSTREAMS = [
 ];
 
 export default function AdminDashboardPage() {
-  return isMockMode() ? (
-    <PreviewDashboard />
-  ) : (
+  return isMockMode() ? <PreviewDashboard /> : <ConnectedDashboard />;
+}
+
+function ConnectedDashboard() {
+  const { can } = usePermissions();
+  const [revision, setRevision] = useState(0);
+  const shortcuts = [
+    { title: 'Products', href: '/admin/catalogue/products', permission: Permission.CATALOG_READ },
+    { title: 'Market pricing', href: '/admin/pricing', permission: Permission.CATALOG_READ },
+    { title: 'Team members', href: '/admin/staff', permission: Permission.USERS_MANAGE },
+    {
+      title: 'Invite staff',
+      href: '/admin/staff/invitations/new',
+      permission: Permission.USERS_MANAGE,
+    },
+  ].filter(({ permission }) => can(permission));
+  return (
     <>
-      <OrderOperations />
-      <LiveInventory />
+      <section className="admin-overview-banner" aria-labelledby="admin-overview-title">
+        <h1 id="admin-overview-title">Operations dashboard</h1>
+        {shortcuts.length ? (
+          <nav aria-label="Dashboard shortcuts">
+            {shortcuts.map(({ href, title }) => (
+              <Link key={href} href={href}>
+                {title}
+              </Link>
+            ))}
+          </nav>
+        ) : null}
+      </section>
+      <OrderOperations
+        revision={revision}
+        onOrderCancelled={() => setRevision((current) => current + 1)}
+      />
+      {can(Permission.INVENTORY_READ) && <LiveInventory revision={revision} />}
     </>
   );
 }

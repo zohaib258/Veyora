@@ -11,6 +11,7 @@ import {
   ConflictException,
   ForbiddenException,
 } from '@nestjs/common';
+import { isStaffRoleId } from '@veyora/types';
 import { PrismaService } from '../../database/prisma.service';
 import { RequestContextService } from '../context/request-context.service';
 import { AuditService } from './audit.service';
@@ -86,9 +87,11 @@ export class AuthService {
 
   // --- Registration ----------------------------------------------------------
 
-  async register(
-    input: RegisterInput,
-  ): Promise<{ userId: string; requiresEmailVerification: true }> {
+  async register(input: RegisterInput): Promise<{
+    userId: string;
+    requiresEmailVerification: true;
+    verificationDelivery: 'smtp-accepted' | 'local-mail-file' | 'retry-required';
+  }> {
     const email = input.email.trim().toLowerCase();
     const existing = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
     if (existing) {
@@ -107,7 +110,6 @@ export class AuthService {
       },
     });
 
-    await this.issueEmailVerification(user.id, user.email);
     await this.audit.record({
       actorType: 'USER',
       actorId: user.id,
@@ -117,12 +119,24 @@ export class AuthService {
       afterState: { email, roles: ['CUSTOMER'] },
     });
 
-    return { userId: user.id, requiresEmailVerification: true };
+    const registration = { userId: user.id, requiresEmailVerification: true as const };
+    const delivered = await this.issueEmailVerification(user.id, user.email);
+    if (!delivered) return { ...registration, verificationDelivery: 'retry-required' };
+    return {
+      ...registration,
+      verificationDelivery:
+        this.mailer.getAdapter().name === 'smtp' ? 'smtp-accepted' : 'local-mail-file',
+    };
   }
 
   // --- Login ------------------------------------------------------------------
 
-  async login(email: string, password: string, meta: LoginMeta): Promise<LoginResult> {
+  async login(
+    email: string,
+    password: string,
+    meta: LoginMeta,
+    audience: 'customer' | 'staff' = 'customer',
+  ): Promise<LoginResult> {
     const normalizedEmail = email.trim().toLowerCase();
     const record = await this.prisma.user.findUnique({
       where: { email: normalizedEmail },
@@ -163,6 +177,10 @@ export class AuthService {
       throw new ForbiddenException(
         'This account is temporarily locked due to repeated failed sign-in attempts.',
       );
+    }
+
+    if (audience === 'staff' && (!user.isEmailVerified || !user.roles.some(isStaffRoleId))) {
+      throw new ForbiddenException('A verified staff invitation or staff role is required.');
     }
 
     if (user.failedLoginAttempts > 0) {
@@ -295,13 +313,24 @@ export class AuthService {
 
   // --- Email verification ------------------------------------------------------
 
-  async issueEmailVerification(userId: string, email: string): Promise<void> {
+  async issueEmailVerification(userId: string, email: string): Promise<boolean> {
     const rawToken = await this.createOneTimeToken(
       userId,
       USER_TOKEN_TYPES.EMAIL_VERIFICATION,
       IAM_TOKEN_CONSTANTS.EMAIL_VERIFICATION_TTL_MS,
     );
-    await this.mailer.sendVerificationEmail(email, rawToken);
+    try {
+      await this.mailer.sendVerificationEmail(email, rawToken);
+      return true;
+    } catch {
+      await this.audit.record({
+        actorType: 'SYSTEM',
+        action: 'EMAIL_VERIFICATION_DELIVERY_FAILED',
+        resourceType: 'USER',
+        resourceId: userId,
+      });
+      return false;
+    }
   }
 
   async resendVerification(email: string): Promise<void> {
@@ -310,7 +339,7 @@ export class AuthService {
       where: { email: email.trim().toLowerCase() },
     });
     if (user && !user.deletedAt && user.isActive && !user.isEmailVerified) {
-      await this.issueEmailVerification(user.id, user.email);
+      if (!(await this.issueEmailVerification(user.id, user.email))) return;
       await this.audit.record({
         actorType: 'USER',
         actorId: user.id,
@@ -352,7 +381,17 @@ export class AuthService {
         USER_TOKEN_TYPES.PASSWORD_RESET,
         IAM_TOKEN_CONSTANTS.PASSWORD_RESET_TTL_MS,
       );
-      await this.mailer.sendPasswordResetEmail(user.email, rawToken);
+      try {
+        await this.mailer.sendPasswordResetEmail(user.email, rawToken);
+      } catch {
+        await this.audit.record({
+          actorType: 'SYSTEM',
+          action: 'PASSWORD_RESET_DELIVERY_FAILED',
+          resourceType: 'USER',
+          resourceId: user.id,
+        });
+        return;
+      }
       await this.audit.record({
         actorType: 'USER',
         actorId: user.id,

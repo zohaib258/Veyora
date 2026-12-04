@@ -64,12 +64,30 @@ describe('Phase 4 pricing and staff-invitation schema (integration)', () => {
       .auth(session.accessToken, admin)
       .send({ email: mail, roleIds: ['SUPER_ADMIN'] })
       .expect(400);
+    const priorInvitation = await prisma.staffInvitation.create({
+      data: {
+        email: mail,
+        invitedByUserId: inviter.id,
+        tokenHash: tokenHash(),
+        createdAt: new Date(Date.now() - 7200000),
+        expiresAt: new Date(Date.now() - 3600000),
+        roles: { create: [{ roleId: 'CATALOG_MANAGER' }] },
+      },
+    });
     const created = await send(invite)
       .auth(session.accessToken, admin)
       .send({ email: mail, roleIds: ['CATALOG_MANAGER'] })
       .expect(201);
     expect(created.body.data.emailDispatched).toBe(true);
     expect(created.body.data.tokenHash).toBeUndefined();
+    expect(
+      await prisma.staffInvitation.findUniqueOrThrow({ where: { id: priorInvitation.id } }),
+    ).toMatchObject({ revokedAt: expect.any(Date) });
+    expect(
+      await prisma.auditEvent.count({
+        where: { resourceId: priorInvitation.id, action: 'STAFF_INVITATION_RETIRED' },
+      }),
+    ).toBe(1);
     const entry = readFileSync(process.env.DEV_MAIL_SINK_PATH!, 'utf8')
       .trim()
       .split('\n')

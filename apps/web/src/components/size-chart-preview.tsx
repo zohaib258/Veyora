@@ -8,11 +8,9 @@ export function SizeChartPreview({
   const { columns, rows, notes } = chart.dimensionsMatrix;
   return (
     <>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-          <caption style={{ textAlign: 'left', paddingBlock: '0.5rem' }}>
-            {chart.audience.toLowerCase()} measurements
-          </caption>
+      <div className="veyora-size-chart" role="region" aria-label="Size measurements" tabIndex={0}>
+        <table>
+          <caption>{chart.audience.toLowerCase()} measurements</caption>
           <thead>
             <tr>
               <th scope="col">Size</th>
@@ -35,7 +33,7 @@ export function SizeChartPreview({
           </tbody>
         </table>
       </div>
-      {notes?.en && <p>{notes.en}</p>}
+      {notes?.en && <p className="veyora-size-chart-note">{notes.en}</p>}
     </>
   );
 }

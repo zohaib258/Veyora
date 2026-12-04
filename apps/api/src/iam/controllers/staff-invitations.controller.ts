@@ -174,34 +174,36 @@ export class StaffInvitationsController {
   async create(@Body() raw: unknown, @Req() req: Request) {
     const input = parse(invitation, raw);
     const token = this.crypto.generateOpaqueToken();
-    const row = await this.db.$transaction(async (tx) => {
-      const now = new Date();
-      if (await tx.user.findUnique({ where: { email: input.email }, select: { id: true } }))
-        throw new ConflictException('This email already belongs to an account.');
-      const expired = await tx.staffInvitation.findMany({
-        where: { email: input.email, acceptedAt: null, revokedAt: null, expiresAt: { lte: now } },
-        select: { id: true },
-      });
-      for (const old of expired) {
-        const change = await tx.staffInvitation.updateMany({
-          where: { id: old.id, acceptedAt: null, revokedAt: null, expiresAt: { lte: now } },
+    const row = await this.db.$transaction(
+      async (tx) => {
+        const now = new Date();
+        if (await tx.user.findUnique({ where: { email: input.email }, select: { id: true } }))
+          throw new ConflictException('This email already belongs to an account.');
+        const retired = await tx.staffInvitation.updateManyAndReturn({
+          where: { email: input.email, acceptedAt: null, revokedAt: null, expiresAt: { lte: now } },
           data: { revokedAt: now },
+          select: { id: true },
         });
-        if (change.count) await this.audit(tx, req, old.id, 'STAFF_INVITATION_RETIRED');
-      }
-      const created = await tx.staffInvitation.create({
-        data: {
-          email: input.email,
-          tokenHash: this.crypto.hashToken(token),
-          invitedByUserId: req.user!.id,
-          expiresAt: new Date(now.getTime() + input.expiresInHours * 3600000),
-          roles: { create: input.roleIds.map((roleId) => ({ roleId })) },
-        },
-        select: fields,
-      });
-      await this.audit(tx, req, created.id, 'STAFF_INVITATION_CREATED');
-      return created;
-    });
+        if (retired.length) {
+          await tx.auditEvent.createMany({
+            data: retired.map(({ id }) => this.auditFields(req, id, 'STAFF_INVITATION_RETIRED')),
+          });
+        }
+        const created = await tx.staffInvitation.create({
+          data: {
+            email: input.email,
+            tokenHash: this.crypto.hashToken(token),
+            invitedByUserId: req.user!.id,
+            expiresAt: new Date(now.getTime() + input.expiresInHours * 3600000),
+            roles: { create: input.roleIds.map((roleId) => ({ roleId })) },
+          },
+          select: fields,
+        });
+        await this.audit(tx, req, created.id, 'STAFF_INVITATION_CREATED');
+        return created;
+      },
+      { timeout: 10000 },
+    );
     return createSuccessResponse(
       { ...view(row), emailDispatched: await this.deliver(row.email, token) },
       'Invitation saved.',
@@ -311,16 +313,17 @@ export class StaffInvitationsController {
     action: string,
     actorId = req.user!.id,
   ) {
-    return tx.auditEvent.create({
-      data: {
-        actorId,
-        actorType: 'USER',
-        action,
-        resourceType: 'STAFF_INVITATION',
-        resourceId: id,
-        correlationId: req.correlationId ?? id,
-      },
-    });
+    return tx.auditEvent.create({ data: this.auditFields(req, id, action, actorId) });
+  }
+  private auditFields(req: Request, id: string, action: string, actorId = req.user!.id) {
+    return {
+      actorId,
+      actorType: 'USER',
+      action,
+      resourceType: 'STAFF_INVITATION',
+      resourceId: id,
+      correlationId: req.correlationId ?? id,
+    };
   }
   private async deliver(email: string, token: string) {
     try {

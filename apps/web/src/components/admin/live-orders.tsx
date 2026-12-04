@@ -1,11 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { MarketCode, Permission } from '@veyora/types';
 import { usePermissions } from '@/lib/permissions';
 import { useAsyncData } from '@/lib/use-async-data';
 import { apiRequest } from '@/lib/api';
 import { moneyInCurrency } from '@/lib/services/storefront.service';
-import { ErrorBanner, LoadingState, PageHeader } from './ui';
+import { Button, ErrorBanner, LoadingState, PageHeader } from './ui';
 
 interface Order {
   id: string;
@@ -17,6 +17,7 @@ interface Order {
   createdAt: string;
 }
 interface Detail extends Order {
+  paymentMethod: string;
   shippingAddress: { recipient: string; street: string; city: string; country: string };
   items: { sku: string; quantity: number; title: string; unitMinorUnits: string }[];
 }
@@ -29,21 +30,28 @@ interface Sales {
   revenue: string;
   unpaidTotal: string;
 }
-export function OrderOperations() {
+export function OrderOperations({
+  revision,
+  onOrderCancelled,
+}: {
+  revision: number;
+  onOrderCancelled: () => void;
+}) {
   const { can } = usePermissions();
+  if (!can(Permission.REPORTS_READ) && !can(Permission.ORDERS_READ)) return null;
   return (
     <>
       <PageHeader title="Orders and sales" />
-      {can(Permission.REPORTS_READ) && <SalesReport />}
-      {can(Permission.ORDERS_READ) && <OrdersTable />}
+      {can(Permission.REPORTS_READ) && <SalesReport revision={revision} />}
+      {can(Permission.ORDERS_READ) && <OrdersTable onOrderCancelled={onOrderCancelled} />}
     </>
   );
 }
-function SalesReport() {
+function SalesReport({ revision }: { revision: number }) {
   const [days, setDays] = useState(30);
   const state = useAsyncData(
     () => apiRequest<{ rows: Sales[] }>('/admin/reports/sales?days=' + days),
-    [days],
+    [days, revision],
   );
   return (
     <section>
@@ -103,7 +111,8 @@ function SalesReport() {
     </section>
   );
 }
-function OrdersTable() {
+function OrdersTable({ onOrderCancelled }: { onOrderCancelled: () => void }) {
+  const { can } = usePermissions();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [id, setId] = useState('');
@@ -118,9 +127,12 @@ function OrdersTable() {
     () => (id ? apiRequest<Detail>('/admin/orders/' + id) : Promise.resolve(null)),
     [id],
   );
+  const [notice, setNotice] = useState('');
+  const selected = detail.data?.id === id ? detail.data : null;
   return (
     <section>
       <h2>Recent orders</h2>
+      {notice && <p role="status">{notice}</p>}
       <label>
         Status{' '}
         <select
@@ -169,18 +181,33 @@ function OrdersTable() {
               {detail.error} <button onClick={detail.reload}>Retry</button>
             </ErrorBanner>
           ) : (
-            detail.data && (
+            selected && (
               <>
                 <p>
-                  {detail.data.shippingAddress.recipient} · {detail.data.shippingAddress.street} ·{' '}
-                  {detail.data.shippingAddress.city}
+                  {selected.shippingAddress.recipient} · {selected.shippingAddress.street} ·{' '}
+                  {selected.shippingAddress.city}
                 </p>
-                {detail.data.items.map((i) => (
+                {selected.items.map((i) => (
                   <p key={i.sku}>
                     {i.quantity} × {i.title} · {i.sku} ·{' '}
-                    {moneyInCurrency(i.unitMinorUnits, detail.data!.currencyCode)}
+                    {moneyInCurrency(i.unitMinorUnits, selected.currencyCode)}
                   </p>
                 ))}
+                {can(Permission.ORDERS_WRITE) &&
+                  selected.status === 'CONFIRMED' &&
+                  selected.paymentStatus === 'UNPAID' &&
+                  selected.paymentMethod === 'DEVELOPMENT_COD' && (
+                    <CancelOrder
+                      key={selected.id}
+                      orderId={selected.id}
+                      onCancelled={() => {
+                        setNotice('Order cancelled. Reserved stock was released.');
+                        detail.reload();
+                        state.reload();
+                        onOrderCancelled();
+                      }}
+                    />
+                  )}
               </>
             )
           )}
@@ -188,5 +215,49 @@ function OrdersTable() {
         </article>
       )}
     </section>
+  );
+}
+
+function CancelOrder({ orderId, onCancelled }: { orderId: string; onCancelled: () => void }) {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending) return;
+    const reason = String(new FormData(event.currentTarget).get('reason') ?? '').trim();
+    if (!reason) {
+      setError('Enter a cancellation reason.');
+      return;
+    }
+    setSending(true);
+    setError('');
+    try {
+      await apiRequest('/admin/orders/' + orderId + '/cancel', {
+        method: 'POST',
+        body: { reason },
+      });
+      onCancelled();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not cancel the order.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <details className="admin-order-cancel">
+      <summary>Cancel unpaid order</summary>
+      <form onSubmit={submit}>
+        <p>Cancelling this order releases its reserved stock and records your reason.</p>
+        <label>
+          Cancellation reason <input name="reason" maxLength={300} required />
+        </label>
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+        <Button type="submit" variant="danger" disabled={sending}>
+          {sending ? 'Cancelling…' : 'Confirm cancellation'}
+        </Button>
+      </form>
+    </details>
   );
 }

@@ -475,6 +475,28 @@ describe('Public catalogue', () => {
         where: { resourceId: balance.id, action: 'INVENTORY_ADJUSTED' },
       }),
     ).toBe(1);
+    const movements = '/api/v1/admin/inventory/' + balance.id + '/movements';
+    await request(server).get(movements).expect(401);
+    await request(server).get(movements).auth(initial.accessToken, { type: 'bearer' }).expect(403);
+    const history = await request(server)
+      .get(movements)
+      .auth(session.accessToken, { type: 'bearer' })
+      .expect(200);
+    expect(history.body.data).toMatchObject({ page: 1, limit: 25 });
+    expect(history.body.data.rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          quantityDelta: 4,
+          balanceAfter: 12,
+          referenceId: body.requestId,
+          performedByUserId: manager.id,
+        }),
+      ]),
+    );
+    await request(server)
+      .get(movements + '?page=0')
+      .auth(session.accessToken, { type: 'bearer' })
+      .expect(400);
   });
   it('retries an unpaid checkout once, snapshots PKR prices and releases reservations on cancellation', async () => {
     const sku = await db.productVariant.findUniqueOrThrow({ where: { sku: 'TEST-COTTON-NAVY-M' } });
@@ -524,5 +546,80 @@ describe('Public catalogue', () => {
       }),
     ).toBe(1);
     expect((await agent.get('/api/v1/guest/orders/' + id)).body.data.status).toBe('CANCELLED');
+  });
+
+  it('lets authorized staff cancel an unpaid development order and releases its reservation once', async () => {
+    const server = app.getHttpServer();
+    const guest = request.agent(server);
+    const origin = 'http://localhost:3000';
+    const variant = await db.productVariant.findUniqueOrThrow({
+      where: { sku: 'TEST-COTTON-NAVY-M' },
+    });
+    const bag = await guest
+      .put('/api/v1/guest/bag/' + variant.id)
+      .set('origin', origin)
+      .send({ market: 'PK', quantity: 1 })
+      .expect(200);
+    const order = await guest
+      .post('/api/v1/guest/orders')
+      .set('origin', origin)
+      .send({
+        requestId: randomUUID(),
+        revision: bag.body.data.revision,
+        market: 'PK',
+        recipient: 'Fixture',
+        phone: '+923001234567',
+        street: 'Unit 2',
+        city: 'Lahore',
+      })
+      .expect(201);
+    const id = order.body.data.id;
+    const path = '/api/v1/admin/orders/' + id + '/cancel';
+    const cancel = (reason = 'Duplicate order') =>
+      request(server).post(path).set('origin', origin).send({ reason });
+    await cancel().expect(401);
+
+    const customer = await createTestUser(app);
+    const manager = await createTestUser(app, { roles: ['ORDER_MANAGER'] });
+    const auth = app.get(AuthService);
+    for (const account of [customer, manager]) {
+      const login = await auth.login(account.email, account.password, {});
+      if (login.outcome !== 'authenticated') throw Error('Expected password-only login');
+      await cancel().auth(login.accessToken, { type: 'bearer' }).expect(403);
+    }
+
+    const mfa = app.get(MfaService);
+    const enrollment = await mfa.beginEnrollment(manager);
+    const secret = new URL(enrollment.otpauthUrl).searchParams.get('secret')!;
+    const code = generateSync({ secret });
+    await mfa.completeEnrollment(manager.id, code);
+    const challenge = await auth.login(manager.email, manager.password, {});
+    if (challenge.outcome !== 'mfa_required') throw Error('Expected MFA challenge');
+    const login = await auth.completeMfaLogin(challenge.challengeToken, code, {});
+    if (login.outcome !== 'authenticated') throw Error('Expected MFA login');
+    const authorize = (operation: ReturnType<typeof cancel>) =>
+      operation.auth(login.accessToken, { type: 'bearer' });
+    await authorize(cancel(' ')).expect(400);
+    await authorize(cancel()).set('origin', 'http://localhost:3999').expect(403);
+    await db.commerceOrder.update({ where: { id }, data: { paymentStatus: 'PAID' } });
+    await authorize(cancel()).expect(409);
+    expect(await db.stockReservation.count({ where: { orderId: id, status: 'CONFIRMED' } })).toBe(
+      1,
+    );
+    await db.commerceOrder.update({ where: { id }, data: { paymentStatus: 'UNPAID' } });
+    const results = await Promise.all([
+      authorize(cancel()).expect(200),
+      authorize(cancel()).expect(200),
+    ]);
+    for (const result of results) expect(result.body.data).toEqual({ id, status: 'CANCELLED' });
+    expect(await db.stockReservation.count({ where: { orderId: id, status: 'RELEASED' } })).toBe(1);
+    const events = await db.auditEvent.findMany({
+      where: { resourceId: id, action: 'DEVELOPMENT_ORDER_CANCELLED' },
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      actorId: manager.id,
+      afterState: { status: 'CANCELLED', source: 'STAFF', reason: 'Duplicate order' },
+    });
   });
 });

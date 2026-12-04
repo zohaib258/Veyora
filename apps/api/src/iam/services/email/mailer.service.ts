@@ -45,7 +45,7 @@ export class DevSinkEmailAdapter implements EmailPort {
       mkdirSync(resolve(process.cwd()), { recursive: true });
       appendFileSync(this.sinkPath, `${JSON.stringify(entry)}\n`);
     } catch {
-      // File sink is best-effort; console always works.
+      throw new Error('Could not write to the local mail file.');
     }
     this.logger.warn(
       `DEV SINK — no real email sent. Subject="${message.subject}" To=${message.to}`,
@@ -61,7 +61,8 @@ export class SmtpEmailAdapter implements EmailPort {
   private async transport() {
     const { default: nodemailer } = await import('nodemailer');
     const host = process.env['SMTP_HOST'];
-    const port = Number(process.env['SMTP_PORT'] || 587);
+    const secure = process.env['SMTP_SECURE'] === 'true';
+    const port = Number(process.env['SMTP_PORT'] || (secure ? 465 : 587));
     const user = process.env['SMTP_USER'];
     const pass = process.env['SMTP_PASSWORD'];
     if (!host) {
@@ -70,20 +71,29 @@ export class SmtpEmailAdapter implements EmailPort {
     return nodemailer.createTransport({
       host,
       port,
-      secure: process.env['SMTP_SECURE'] === 'true',
+      secure,
+      requireTLS: !secure,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 12000,
       auth: user ? { user, pass } : undefined,
     });
   }
 
   async send(message: EmailMessage): Promise<void> {
-    const transporter = await this.transport();
-    await transporter.sendMail({
-      from: process.env['MAIL_FROM'] || 'Veyora <no-reply@veyora.pk>',
-      to: message.to,
-      subject: message.subject,
-      text: message.textBody,
-    });
-    this.logger.log(`Email queued via SMTP: ${message.templateId}`);
+    try {
+      const transporter = await this.transport();
+      const result = await transporter.sendMail({
+        from: process.env['MAIL_FROM'] || 'Veyora <no-reply@veyora.pk>',
+        to: message.to,
+        subject: message.subject,
+        text: message.textBody,
+      });
+      if (!result.accepted.length) throw new Error('No accepted recipients.');
+    } catch {
+      throw new Error('The SMTP relay did not accept the email.');
+    }
+    this.logger.log(`SMTP relay accepted template ${message.templateId}`);
   }
 }
 
@@ -115,7 +125,7 @@ export class MailerService {
   }
 
   async sendVerificationEmail(to: string, rawToken: string): Promise<void> {
-    const baseUrl = process.env['WEB_BASE_URL'] || 'http://localhost:3000';
+    const baseUrl = (process.env['WEB_BASE_URL'] || 'http://localhost:3000').replace(/\/+$/, '');
     await this.getAdapter().send({
       to,
       subject: 'Verify your Veyora email address',
@@ -133,7 +143,7 @@ export class MailerService {
   }
 
   async sendPasswordResetEmail(to: string, rawToken: string): Promise<void> {
-    const baseUrl = process.env['WEB_BASE_URL'] || 'http://localhost:3000';
+    const baseUrl = (process.env['WEB_BASE_URL'] || 'http://localhost:3000').replace(/\/+$/, '');
     await this.getAdapter().send({
       to,
       subject: 'Reset your Veyora password',

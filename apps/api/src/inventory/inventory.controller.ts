@@ -30,9 +30,11 @@ import { PrismaService } from '../database/prisma.service';
 import { RequirePermissions } from '../iam/decorators/auth.decorators';
 import { BrowserWriteGuard } from '../iam/guards/browser-write.guard';
 
-class StockQuery {
-  @IsOptional() @IsString() @MaxLength(64) sku?: string;
+class InventoryPage {
   @Type(() => Number) @IsInt() @Min(1) @Max(10000) page = 1;
+}
+class StockQuery extends InventoryPage {
+  @IsOptional() @IsString() @MaxLength(64) sku?: string;
 }
 class Adjustment {
   @IsUUID() requestId!: string;
@@ -93,6 +95,42 @@ export class InventoryController {
       { isolationLevel: 'RepeatableRead' },
     );
     return createSuccessResponse({ rows, total, page: query.page, limit: 25 });
+  }
+
+  @Get(':id/movements')
+  @RequirePermissions(Permission.INVENTORY_READ)
+  async movements(@Param('id', ParseUUIDPipe) id: string, @Query() query: InventoryPage) {
+    const limit = 25;
+    const data = await this.db.$transaction(
+      async (tx) => {
+        const where = await tx.inventoryBalance.findUnique({
+          where: { id },
+          select: { warehouseId: true, variantId: true },
+        });
+        if (!where) throw new NotFoundException('Inventory balance unavailable.');
+        const total = await tx.stockMovement.count({ where });
+        const rows = await tx.stockMovement.findMany({
+          where,
+          skip: (query.page - 1) * limit,
+          take: limit,
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: {
+            id: true,
+            movementType: true,
+            quantityDelta: true,
+            balanceAfter: true,
+            referenceType: true,
+            referenceId: true,
+            performedByUserId: true,
+            notes: true,
+            createdAt: true,
+          },
+        });
+        return { rows, total, page: query.page, limit };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+    return createSuccessResponse(data);
   }
 
   @Post(':id/adjustments')
