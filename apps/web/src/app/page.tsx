@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { MediaImage } from '@/components/admin/media-image';
 import { ProductGrid, StoreAvailability } from '@/components/storefront/catalogue';
 import { CampaignSlider } from '@/components/storefront/campaign-slider';
@@ -8,10 +9,11 @@ import { useStore } from '@/components/storefront/store-provider';
 import campaignContent from '@/content/homepage.json';
 import { apiRequest } from '@/lib/api';
 import { useAsyncData } from '@/lib/use-async-data';
+import { catalogueAssetUrl } from '@/lib/services/catalogue.service';
 
 function ConnectedHome() {
   const { campaigns, story, newArrivals } = campaignContent;
-  const [firstCampaign, ...otherCampaigns] = campaigns;
+  const { market } = useStore();
   const items = useAsyncData(
     () =>
       apiRequest<{
@@ -19,12 +21,46 @@ function ConnectedHome() {
           id: string;
           slug: string;
           titleTranslations: { en: string };
-          images: { url: string }[];
-          variants: { images: { url: string }[] }[];
+          descriptionTranslations?: { en: string };
+          collection?: string | null;
+          brand: { name: string };
+          images: { url: string; altText?: string }[];
+          variants: { images: { url: string; altText?: string }[] }[];
         }[];
-      }>('/storefront/products?limit=' + newArrivals.limit, { auth: false }),
-    [],
+      }>('/storefront/products?' + new URLSearchParams({ market, limit: '8' }), { auth: false }),
+    [market],
   );
+  const refresh = items.reload;
+  useEffect(() => {
+    const update = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    const interval = window.setInterval(update, 60000);
+    window.addEventListener('focus', update);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', update);
+    };
+  }, [refresh]);
+  const latest =
+    items.data?.products.flatMap((product) => {
+      const media =
+        product.images[0] ?? product.variants.find((variant) => variant.images.length)?.images[0];
+      const image = media && catalogueAssetUrl(media.url);
+      if (!image) return [];
+      return [
+        {
+          collection: product.collection || product.brand.name,
+          title: product.titleTranslations.en,
+          description: product.descriptionTranslations?.en ?? '',
+          image,
+          alt: media.altText || product.titleTranslations.en,
+          action: 'View product',
+          href: '/shop/' + encodeURIComponent(product.slug) + '?' + new URLSearchParams({ market }),
+        },
+      ];
+    }) ?? [];
+  const [firstCampaign, ...otherCampaigns] = latest.length ? latest : campaigns;
   return (
     <main>
       {firstCampaign && <CampaignSlider campaigns={[firstCampaign, ...otherCampaigns]} />}

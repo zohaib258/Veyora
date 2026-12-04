@@ -175,29 +175,6 @@
   text-align: center;
   font-size: 0.69rem;
 }
-.store-season-menu {
-  position: relative;
-}
-.store-season-menu summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  cursor: pointer;
-}
-.store-season-menu summary::after {
-  content: '⌄';
-  margin-inline-start: 0.3rem;
-}
-.store-season-menu > div {
-  position: absolute;
-  inset-inline-end: 0;
-  z-index: 4;
-  display: grid;
-  min-width: 8rem;
-  padding: 0.3rem 0.65rem;
-  border: 1px solid var(--store-border);
-  background: var(--store-paper);
-}
 .veyora-password-field {
   display: block;
   position: relative;
@@ -652,6 +629,7 @@
   background: #e9dfd4;
   color: var(--store-ink);
   overflow: hidden;
+  position: relative;
 }
 .editorial-slide {
   display: grid;
@@ -684,15 +662,11 @@
   height: 100%;
   object-fit: contain;
 }
-.editorial-slider-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  padding: 0.55rem 1rem;
-  border-top: 1px solid var(--store-border);
-}
-.editorial-slider-controls button {
+.editorial-slider-toggle {
+  position: absolute;
+  inset-block-start: 0.8rem;
+  inset-inline-end: 0.8rem;
+  z-index: 2;
   min-width: 44px;
   min-height: 44px;
   border: 1px solid #a89784;
@@ -700,10 +674,6 @@
   background: var(--store-paper);
   color: var(--store-ink);
   cursor: pointer;
-}
-.editorial-slider-controls span {
-  padding-inline: 0.45rem;
-  font-variant-numeric: tabular-nums;
 }
 @media (max-width: 640px) {
   .editorial-slide {
@@ -729,8 +699,134 @@
 @supports (backdrop-filter: blur(12px)) {
   .editorial-slide-copy .store-button {
     background: #fcfaf7d9;
+    color: var(--store-ink);
     backdrop-filter: blur(12px) saturate(125%);
     border: 1px solid #fff9;
+  }
+}
+
+.store-container .store-button-outline,
+.store-button-outline {
+  background: var(--store-paper);
+  border-color: var(--store-border);
+  color: var(--store-ink);
+}
+.store-container .store-button-outline:hover,
+.store-button-outline:hover {
+  background: #e9dfd4;
+  color: var(--store-ink);
+}
+.store-purchase-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.store-purchase-actions > * {
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 0.5rem 0.25rem;
+  font-size: 0.85rem;
+}
+.store-buy-controls input {
+  display: block;
+  width: 100%;
+}
+.store-product-information {
+  border-top: 1px solid var(--store-border);
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+}
+.store-product-information h2 {
+  margin-top: 0;
+}
+.store-saved-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 300px));
+  margin-bottom: 1.5rem;
+}
+.store-saved-grid article {
+  min-width: 0;
+}
+.store-saved-grid h2 {
+  font-size: 1.2rem;
+  color: var(--store-ink);
+}
+.store-bag-line-actions {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.store-bag-line-actions input {
+  display: block;
+  width: 5rem;
+}
+.store-lifestyle-heading {
+  margin-bottom: 1.5rem;
+}
+.store-lifestyle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.85rem, 3vw, 2rem);
+}
+.store-lifestyle-grid a {
+  display: block;
+  background: var(--store-paper);
+  text-decoration: none;
+}
+.store-lifestyle-grid img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.store-lifestyle-grid a > div {
+  padding: clamp(0.9rem, 3vw, 1.6rem);
+}
+.store-lifestyle-grid h2 {
+  margin: 0;
+  font-size: clamp(1.45rem, 3.5vw, 2.4rem);
+}
+.veyora-auth-layout[data-portal='account'] {
+  align-items: start;
+  background: var(--store-paper);
+}
+.veyora-auth-layout[data-portal='account'] .veyora-auth-art {
+  display: block;
+  aspect-ratio: 3 / 2;
+  background-image: url('/images/campaigns/veyora-account-editorial.webp');
+  background-position: center;
+}
+.store-account-summary {
+  display: grid;
+  gap: 0.3rem;
+  padding-block: 1rem;
+}
+.store-account-summary span {
+  color: var(--store-muted);
+}
+.store-account-section {
+  border-top: 1px solid var(--store-border);
+  padding: 0.9rem 0;
+}
+.store-account-section summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding-block: 0.35rem;
+}
+.store-account-section summary span {
+  float: inline-end;
+  font-weight: 400;
+  color: var(--store-muted);
+}
+.store-account-section[open] summary {
+  margin-bottom: 0.8rem;
+}
+@media (max-width: 560px) {
+  .store-lifestyle-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

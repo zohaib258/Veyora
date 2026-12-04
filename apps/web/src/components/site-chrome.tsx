@@ -100,13 +100,7 @@ function StoreChrome({ children }: { children: ReactNode }) {
               {label}
             </Link>
           ))}
-          <details className="store-season-menu">
-            <summary>Lifestyle</summary>
-            <div>
-              <Link href="/shop?category=lifestyle&season=Winter">Winter</Link>
-              <Link href="/shop?category=lifestyle&season=Summer">Summer</Link>
-            </div>
-          </details>
+          <Link href="/lifestyle">Lifestyle</Link>
         </nav>
       </header>
       {children}

@@ -54,7 +54,13 @@ Use separate Vercel projects linked to this repository with roots `apps/web` (Ne
 
 Add credentials in Vercel's environment settings. Apply the existing migrations and reference data through the reviewed database release procedure. A local administrator is a record in the local database. A fresh hosted database needs a reviewed first-admin provisioning procedure before staff onboarding.
 
-In preview, register a test account and confirm the message reaches its inbox, open the verification link, refresh the session, then accept and test a staff invitation across MFA enrollment and sign-in. Verify browser cookies through the storefront origin. Production checkout, payment verification, courier fulfillment, and refunds are still release gates.
+In preview, register a test account and confirm the message reaches its inbox, open the verification link, refresh the session, then accept and test a staff invitation across MFA enrollment and sign-in. Verify browser cookies through the storefront origin.
+
+### Pay at pickup
+
+The API can accept Pakistan pickup orders when both `CHECKOUT_PICKUP_ADDRESS` and `CHECKOUT_PICKUP_WAREHOUSE_CODE` are configured. Use the real customer-facing collection address and an active warehouse that can hand over the items. Checkout reserves only that warehouse's stock. The customer pays at the location. Staff use **Complete pickup** to confirm payment and handover, which records the sale and decrements stock in one transaction.
+
+Leave both variables unset until staff can handle pickup orders. Preview acceptance should include an order, cancellation, payment and handover, and inventory reconciliation. Online payment verification, courier fulfillment, and refunds remain separate launch gates.
 
 | Environment           | Branch            | Vercel Deployment Target                    | Database Instance                 | Payment Mode                   |
 | :-------------------- | :---------------- | :------------------------------------------ | :-------------------------------- | :----------------------------- |

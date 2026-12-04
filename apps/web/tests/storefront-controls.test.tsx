@@ -62,7 +62,9 @@ it('moves the hero copy, product link and photo together with reduced motion ena
   expect(element.querySelector('img')?.getAttribute('src')).toBe(first!.image);
   expect(element.querySelector('a')?.getAttribute('href')).toBe(first!.href);
   await act(async () =>
-    element.querySelector<HTMLButtonElement>('[aria-label="Next collection"]')!.click(),
+    element
+      .querySelector('section')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })),
   );
   expect(element.textContent).toContain(second!.title);
   expect(element.querySelector('img')?.getAttribute('src')).toBe(second!.image);

@@ -52,6 +52,11 @@ export function CampaignSlider({ campaigns }: { campaigns: [Campaign, ...Campaig
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocusInside(false);
       }}
+      onKeyDown={(event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        go(event.key === 'ArrowRight' ? 1 : -1);
+      }}
     >
       <div key={campaign.href} className="editorial-slide">
         <div className="editorial-slide-copy">
@@ -71,23 +76,15 @@ export function CampaignSlider({ campaigns }: { campaigns: [Campaign, ...Campaig
           <span className="editorial-shard-light" aria-hidden="true" />
         </div>
       </div>
-      {total > 1 && (
-        <div className="editorial-slider-controls">
-          <button type="button" aria-label="Previous collection" onClick={() => go(-1)}>
-            ←
-          </button>
-          <span role={rotation && motionAllowed ? undefined : 'status'}>
-            {active + 1} / {total}
-          </span>
-          <button type="button" aria-label="Next collection" onClick={() => go(1)}>
-            →
-          </button>
-          {motionAllowed && (
-            <button type="button" onClick={() => setRotation((current) => !current)}>
-              {rotation ? 'Pause' : 'Play'}
-            </button>
-          )}
-        </div>
+      {total > 1 && motionAllowed && (
+        <button
+          type="button"
+          aria-label={rotation ? 'Pause arrivals' : 'Play arrivals'}
+          className="editorial-slider-toggle"
+          onClick={() => setRotation((current) => !current)}
+        >
+          <span aria-hidden="true">{rotation ? 'Ⅱ' : '▷'}</span>
+        </button>
       )}
     </section>
   );

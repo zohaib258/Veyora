@@ -12,6 +12,9 @@
 
 Connected checkout and cancellation cover local unpaid development orders. Provider payment verification, courier fulfillment and refunds remain open.
 
+- `GET /api/v1/storefront/checkout-options?market=PK` advertises pay-at-pickup when a real location and an active warehouse are configured. The normal order-create endpoint reserves stock at that warehouse and leaves the order unpaid.
+- `POST /api/v1/admin/orders/:id/complete-pickup` requires `orders:write` and staff MFA. It accepts the received amount in minor units and atomically records payment, fulfillment, and stock movement. Successful retries return the completed state.
+
 - `POST /api/v1/auth/staff/login` shares the customer login rate limit and accepts a verified account with an assigned staff role. New invitees can enroll MFA in Account Security. Privileged APIs require MFA on the current session.
 - Registration reports whether the verification message reached the local mail file, was accepted by the SMTP relay, or needs a delivery retry. A retry uses `POST /api/v1/auth/resend-verification`.
 

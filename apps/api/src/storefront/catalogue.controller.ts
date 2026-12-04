@@ -6,10 +6,21 @@ import { Prisma } from '@veyora/database';
 import { MarketCode } from '@veyora/types';
 import { PrismaService } from '../database/prisma.service';
 import { RequirePublic, RateLimit } from '../iam/decorators/auth.decorators';
+import { checkoutMode } from '../customer/checkout-mode';
 
 class MarketQuery {
   @IsEnum(MarketCode) market: MarketCode = MarketCode.PK;
 }
+
+const garmentCategories = {
+  suits: ['suits', 'blazers'],
+  shirts: ['shirts', 'tops', 'blouses'],
+  pants: ['pants', 'trousers', 'chinos', 'joggers'],
+  jeans: ['jeans'],
+  shorts: ['shorts'],
+  dresses: ['dresses', 'skirts'],
+  layers: ['jackets', 'coats', 'knitwear', 'sweatshirts', 'layers'],
+};
 
 class BrowseQuery extends MarketQuery {
   @Type(() => Number) @IsInt() @Min(1) @Max(10000) page = 1;
@@ -21,6 +32,7 @@ class BrowseQuery extends MarketQuery {
   @IsOptional() @IsIn(['Winter', 'Summer']) season?: 'Winter' | 'Summer';
   @IsOptional() @IsIn(['Formal', 'Smart casual', 'Casual']) occasion?:
     'Formal' | 'Smart casual' | 'Casual';
+  @IsOptional() @IsIn(Object.keys(garmentCategories)) family?: keyof typeof garmentCategories;
 }
 
 @Controller({ path: 'storefront', version: '1' })
@@ -47,6 +59,21 @@ export class StorefrontController {
   @Get('products')
   async products(@Query() query: BrowseQuery) {
     return createSuccessResponse(await this.browse(query));
+  }
+
+  @Get('checkout-options')
+  async checkoutOptions(@Query() query: MarketQuery) {
+    const option = checkoutMode(query.market);
+    if (option.mode !== 'pay-at-pickup') return createSuccessResponse({ mode: option.mode });
+    const warehouse = await this.db.warehouse.findFirst({
+      where: { code: option.warehouseCode, isActive: true },
+      select: { id: true },
+    });
+    return createSuccessResponse(
+      warehouse
+        ? { mode: option.mode, pickupAddress: option.pickupAddress }
+        : { mode: 'unavailable' },
+    );
   }
 
   @Get('products/:slug')
@@ -76,15 +103,22 @@ export class StorefrontController {
           validFrom: { lte: now },
           OR: [{ validTo: null }, { validTo: { gt: now } }],
         };
-        const categories = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
-        WITH RECURSIVE visible(id, matched) AS (
-          SELECT id, (slug = ${query.category ?? ''} OR
+        const categories = await tx.$queryRaw<{ id: string; slug: string }[]>(Prisma.sql`
+        WITH RECURSIVE visible(id, slug, matched) AS (
+          SELECT id, slug, (slug = ${query.category ?? ''} OR
             (${query.category === 'accessories'} AND slug IN ('bags', 'footwear')))
           FROM categories WHERE parent_id IS NULL AND is_active
-          UNION ALL SELECT c.id, v.matched OR c.slug = ${query.category ?? ''} FROM categories c
+          UNION ALL SELECT c.id, c.slug, v.matched OR c.slug = ${query.category ?? ''} FROM categories c
           JOIN visible v ON c.parent_id = v.id WHERE c.is_active
-        ) SELECT id FROM visible WHERE ${!query.category} OR matched
+        ) SELECT id, slug FROM visible WHERE ${!query.category} OR matched
       `);
+        const family = query.family ? garmentCategories[query.family] : undefined;
+        const categoryIds = categories
+          .filter(
+            ({ slug: category }) =>
+              !family || family.some((part) => category === part || category.endsWith('-' + part)),
+          )
+          .map(({ id }) => id);
         const variant = {
           isActive: true,
           colorName: query.color,
@@ -96,7 +130,7 @@ export class StorefrontController {
           status: 'ACTIVE',
           archivedAt: null,
           brand: { isActive: true },
-          categoryId: { in: categories.map((c) => c.id) },
+          categoryId: { in: categoryIds },
           ...(query.season ? { season: { contains: query.season, mode: 'insensitive' } } : {}),
           ...(query.occasion
             ? {
