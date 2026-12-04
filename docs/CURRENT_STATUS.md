@@ -1,5 +1,11 @@
 # Local development status
 
+## Backend workflow follow-up
+
+- The first local Super Admin completed setup. A read-only database check confirmed the role grant, the provisioning audit event and an active MFA session.
+- The staff API can cancel unpaid development orders and release their reservations in one audited transaction. Inventory staff can read paginated stock movements by warehouse and SKU. See [connected API status](API_STATUS.md).
+- Payment verification, shipment and fulfillment workflows, refunds, and production checkout remain open.
+
 ## Public baseline and operator setup on 4 December 2026
 
 - The reviewed development baseline is on public GitHub at [zohaib258/Veyora](https://github.com/zohaib258/Veyora).

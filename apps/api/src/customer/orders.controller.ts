@@ -154,13 +154,33 @@ export class OrdersService {
     return this.detail(owner, id);
   }
   async cancel(owner: Owner, id: string) {
+    await this.cancelOrder(id, 'userId' in owner ? owner.userId : null, owner);
+    return this.detail(owner, id);
+  }
+
+  async cancelByStaff(id: string, actorId: string, reason: string, correlationId: string) {
+    await this.cancelOrder(id, actorId, undefined, { reason, correlationId });
+    return { id, status: 'CANCELLED' as const };
+  }
+
+  private async cancelOrder(
+    id: string,
+    actorId: string | null,
+    owner?: Owner,
+    staffRequest?: { reason: string; correlationId: string },
+  ) {
     await this.db.$transaction(async (tx) => {
       const order = await tx.commerceOrder.findFirst({ where: { id, bag: owner } });
       if (!order) throw new NotFoundException('Order unavailable.');
       if (order.paymentMethod !== 'DEVELOPMENT_COD' || order.paymentStatus !== 'UNPAID')
         throw new ConflictException('This order needs staff review.');
       const updated = await tx.commerceOrder.updateMany({
-        where: { id, status: 'CONFIRMED', paymentStatus: 'UNPAID' },
+        where: {
+          id,
+          status: 'CONFIRMED',
+          paymentStatus: 'UNPAID',
+          paymentMethod: 'DEVELOPMENT_COD',
+        },
         data: { status: 'CANCELLED' },
       });
       if (!updated.count) {
@@ -186,16 +206,18 @@ export class OrdersService {
       }
       await tx.auditEvent.create({
         data: {
-          actorType: 'userId' in owner ? 'USER' : 'SYSTEM',
-          actorId: 'userId' in owner ? owner.userId : null,
+          actorType: actorId ? 'USER' : 'SYSTEM',
+          actorId,
           action: 'DEVELOPMENT_ORDER_CANCELLED',
           resourceType: 'ORDER',
           resourceId: id,
-          correlationId: id,
+          correlationId: staffRequest?.correlationId ?? id,
+          afterState: staffRequest
+            ? { status: 'CANCELLED', source: 'STAFF', reason: staffRequest.reason }
+            : undefined,
         },
       });
     });
-    return this.detail(owner, id);
   }
   async history(owner: Owner) {
     const rows = await this.db.commerceOrder.findMany({
