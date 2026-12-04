@@ -185,8 +185,12 @@ export function CategoryForm({
               onChange={(event) => setDisplayOrder(event.target.value)}
             />
           </Field>
-        
-          <Field label="Category image URL" htmlFor="category-image-url" hint="Optional image used by storefront/category cards.">
+
+          <Field
+            label="Category image URL"
+            htmlFor="category-image-url"
+            hint="Optional image used by storefront/category cards."
+          >
             <TextInput
               id="category-image-url"
               value={imageUrl}

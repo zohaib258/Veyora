@@ -52,7 +52,13 @@ export default function BrandsPage() {
   const [busy, setBusy] = useState(false);
 
   const { data, loading, error, reload } = useAsyncData(
-    () => getBrands({ page, limit: PAGE_SIZE, search, isActive: status ? status === 'active' : undefined }),
+    () =>
+      getBrands({
+        page,
+        limit: PAGE_SIZE,
+        search,
+        isActive: status ? status === 'active' : undefined,
+      }),
     [page, search, status],
   );
 
@@ -154,8 +160,17 @@ export default function BrandsPage() {
 
         <div style={{ maxWidth: '220px' }}>
           <Field label="Status" htmlFor="brand-status">
-            <Select id="brand-status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }}>
-              <option value="">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+            <Select
+              id="brand-status"
+              value={status}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">All statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </Select>
           </Field>
         </div>
@@ -234,7 +249,9 @@ export default function BrandsPage() {
                     </Td>
                     <Td>{formatDateTime(brand.updatedAt)}</Td>
                     <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <Button size="sm" variant="ghost" onClick={() => setDetails(brand)}>Details</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setDetails(brand)}>
+                        Details
+                      </Button>
                       <Button
                         size="sm"
                         variant="ghost"
@@ -284,11 +301,25 @@ export default function BrandsPage() {
         )}
       </Card>
 
-      {details && <Modal open title={details.name} onClose={() => setDetails(null)}>
-        <MediaImage key={details.logoUrl} src={details.logoUrl} alt={details.name + ' logo'} style={{ width: '150px', height: '125px' }} />
-        <p>{details.description || 'No description provided.'}</p>
-        <dl><dt>Slug</dt><dd>{details.slug}</dd><dt>Status</dt><dd>{details.isActive ? 'Active' : 'Inactive'}</dd><dt>Updated</dt><dd>{formatDateTime(details.updatedAt)}</dd></dl>
-      </Modal>}
+      {details && (
+        <Modal open title={details.name} onClose={() => setDetails(null)}>
+          <MediaImage
+            key={details.logoUrl}
+            src={details.logoUrl}
+            alt={details.name + ' logo'}
+            style={{ width: '150px', height: '125px' }}
+          />
+          <p>{details.description || 'No description provided.'}</p>
+          <dl>
+            <dt>Slug</dt>
+            <dd>{details.slug}</dd>
+            <dt>Status</dt>
+            <dd>{details.isActive ? 'Active' : 'Inactive'}</dd>
+            <dt>Updated</dt>
+            <dd>{formatDateTime(details.updatedAt)}</dd>
+          </dl>
+        </Modal>
+      )}
       {(creating || editing) && (
         <BrandFormModal
           key={editing?.id ?? 'new'}

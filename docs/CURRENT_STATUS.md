@@ -1,5 +1,12 @@
 # Local development status
 
+## Public baseline and operator setup on 4 December 2026
+
+- The reviewed development baseline is on public GitHub at [zohaib258/Veyora](https://github.com/zohaib258/Veyora).
+- The local browser setup at `/account/initial-admin` accepts only a configured operator account with verified email, a session authenticated by MFA, and a one-time setup key. Assignment revokes existing sessions and shares the operator CLI’s lock and permanent audit gate. See [local setup](LOCAL_SETUP.md).
+- The shared authentication layout now uses the Veyora campaign photograph and responsive account panels. Sign-in includes an MFA restart control and validates local return destinations.
+- Browser acceptance of the setup flow, production checkout and shipping, and 991 additional catalogue products remain open.
+
 ## Staff and catalogue follow-up on 3 December 2026
 
 - Manifest v3 adds the Ridge Raglan Crewneck and Morning Band Collar Shirt with independently generated front and back views per colour, six sizes and six fixed market prices each. The local database has nine products, 82 SKUs, 36 distinct image files and 492 prices. Physical balances and the append-only stock ledger both total 1,226 units. The 1,000-style target remains 991 styles away.
@@ -7,7 +14,7 @@
 - The local database has neither an existing Super Admin nor a verified MFA-enrolled account eligible for initial assignment. The operator CLI accepts an email address or account UUID after email verification and MFA setup.
 - Connected catalogue images accept known local asset paths and content-addressed media. Storefront action controls have visible boundaries and keyboard focus.
 - The follow-up passed 69 unit tests and 50 disposable-database integration tests. The new integration case covers first-admin bootstrap, invitation acceptance, replay rejection and role updates. Connected HTTP checks rendered both crewneck colour galleries and verified that anonymous staff requests return 401. All 36 catalogue JPEGs decoded.
-- Public GitHub publication, Figma design matching and a complete browser control audit remain open.
+- Figma design matching and a complete browser control audit remain open.
 
 ## Baseline on 2 December 2026
 

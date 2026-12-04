@@ -9,20 +9,20 @@ import { Suspense, useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
+import { loginDestination } from '@/lib/login-destination';
 import {
   AuthShell,
   buttonStyle,
   errorStyle,
   fieldStyle,
   labelStyle,
+  secondaryButtonStyle,
 } from '@/components/auth-shell';
 
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextParam = searchParams.get('next') || '/account';
-  // Only allow same-site relative paths (avoid open redirects).
-  const next = nextParam.startsWith('/') && !nextParam.startsWith('//') ? nextParam : '/account';
+  const next = loginDestination(searchParams.get('next'));
   const { login, completeMfa } = useAuth();
 
   const [email, setEmail] = useState('');
@@ -55,7 +55,7 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit}>
       <label style={labelStyle}>
         Email
         <input
@@ -105,11 +105,30 @@ function LoginForm() {
         </label>
       ) : null}
 
-      {error ? <div style={errorStyle}>{error}</div> : null}
+      {error ? (
+        <div role="alert" style={errorStyle}>
+          {error}
+        </div>
+      ) : null}
 
       <button type="submit" style={buttonStyle} disabled={busy}>
         {busy ? 'Signing in…' : challengeToken ? 'Verify code' : 'Sign in'}
       </button>
+      {challengeToken ? (
+        <button
+          type="button"
+          style={secondaryButtonStyle}
+          disabled={busy}
+          onClick={() => {
+            setChallengeToken(null);
+            setPassword('');
+            setCode('');
+            setError(null);
+          }}
+        >
+          Use another sign-in
+        </button>
+      ) : null}
     </form>
   );
 }

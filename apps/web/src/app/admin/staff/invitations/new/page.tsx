@@ -82,8 +82,9 @@ export default function NewInvitationPage() {
       ) : (
         <form onSubmit={onSubmit}>
           <InfoBanner>
-            Development mode simulates email delivery. One pending-or-expired unrevoked invitation is allowed per email. If an expired
-            invitation exists, revoke it before creating a replacement.
+            Development mode simulates email delivery. One pending-or-expired unrevoked invitation
+            is allowed per email. If an expired invitation exists, revoke it before creating a
+            replacement.
           </InfoBanner>
           <Card>
             <SectionTitle

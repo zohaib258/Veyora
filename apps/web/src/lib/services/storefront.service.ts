@@ -39,7 +39,7 @@ export function storeMoney(amount: string, market: MarketCode): string {
   return moneyInCurrency(amount, MARKET_CURRENCIES[market]);
 }
 
-export function moneyInCurrency(amount:string,code:string):string {
+export function moneyInCurrency(amount: string, code: string): string {
   const currency = currencyByCode(code);
   return currency ? formatMoney(amount, currency) : amount + ' ' + code;
 }

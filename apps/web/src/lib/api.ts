@@ -91,7 +91,9 @@ async function rawRequest<T>(path: string, options: RequestOptions): Promise<T> 
       method: options.method ?? 'GET',
       headers,
       credentials: 'include',
-      body: options.imageBytes ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
+      body:
+        options.imageBytes ??
+        (options.body !== undefined ? JSON.stringify(options.body) : undefined),
       cache: 'no-store',
     });
   } catch {

@@ -10,7 +10,9 @@ export function isCatalogueImageUrl(value: string): boolean {
   if (/^\/images\/[a-z0-9/_-]+\.(avif|gif|jpe?g|png|webp)$/i.test(value)) return true;
   try {
     const url = new URL(value);
-    return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password;
+    return (
+      (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password
+    );
   } catch {
     return false;
   }

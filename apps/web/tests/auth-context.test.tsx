@@ -36,11 +36,13 @@ function jsonResponse<T>(data: T, status = 200): Response {
 
 function Probe() {
   const { status, user, enterAdminPreview, exitAdminPreview } = useAuth();
-  return <div>
-    <span data-testid="status">{`${status}:${user?.email ?? ''}`}</span>
-    <button aria-label="Enter preview" onClick={enterAdminPreview} />
-    <button aria-label="Exit preview" onClick={exitAdminPreview} />
-  </div>;
+  return (
+    <div>
+      <span data-testid="status">{`${status}:${user?.email ?? ''}`}</span>
+      <button aria-label="Enter preview" onClick={enterAdminPreview} />
+      <button aria-label="Exit preview" onClick={exitAdminPreview} />
+    </div>
+  );
 }
 
 let container: HTMLDivElement;
@@ -100,10 +102,14 @@ describe('Admin preview lifecycle', () => {
     vi.stubGlobal('fetch', fetchMock);
     await renderProvider();
     await waitForText('anonymous:');
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Enter preview"]')?.click());
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Enter preview"]')?.click(),
+    );
     await waitForText('authenticated:preview.admin@veyora.local');
     expect(window.sessionStorage.length).toBe(1);
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Exit preview"]')?.click());
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Exit preview"]')?.click(),
+    );
     await waitForText('anonymous:');
     expect(window.sessionStorage.length).toBe(0);
     expect(fetchMock).not.toHaveBeenCalled();
@@ -117,7 +123,9 @@ describe('Admin preview lifecycle', () => {
     vi.stubGlobal('fetch', fetchMock);
     await renderProvider();
     await waitForText('anonymous:');
-    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Enter preview"]')?.click());
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[aria-label="Enter preview"]')?.click(),
+    );
     await waitForText('anonymous:');
     expect(fetchMock).not.toHaveBeenCalled();
   });

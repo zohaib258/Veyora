@@ -13,7 +13,9 @@ export const ADMIN_PREVIEW_STORAGE_KEY = 'veyora_admin_preview_v1';
 
 /** Compile-time and runtime gate: production bundles cannot activate preview. */
 export function isAdminPreviewAllowed(): boolean {
-  return process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_VEYORA_PREVIEW !== 'false';
+  return (
+    process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_VEYORA_PREVIEW !== 'false'
+  );
 }
 
 export const ADMIN_PREVIEW_USER: AuthUser = {

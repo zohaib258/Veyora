@@ -93,7 +93,9 @@ const PUBLIC_PATHS = new Set([
 ]);
 
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.has(pathname) || pathname.startsWith('/shop/') || pathname.startsWith('/orders/');
+  return (
+    PUBLIC_PATHS.has(pathname) || pathname.startsWith('/shop/') || pathname.startsWith('/orders/')
+  );
 }
 
 /** Non-secret marker set by the API with the refresh cookie (no token material). */

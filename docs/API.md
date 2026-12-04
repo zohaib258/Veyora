@@ -120,7 +120,7 @@ All API endpoints return predictable response structures:
 | Cookie               | Flags                                                                     | Purpose                                  |
 | :------------------- | :------------------------------------------------------------------------ | :--------------------------------------- |
 | `veyora_refresh`     | `HttpOnly; Secure (prod); SameSite=Strict; Path=/api/v1/auth; Max-Age=7d` | Refresh token (opaque).                  |
-| `veyora_csrf_v2`        | `Secure (prod); SameSite=Strict; Path=/; Max-Age=7d`           | Non-HttpOnly CSRF marker cookie.         |
+| `veyora_csrf_v2`     | `Secure (prod); SameSite=Strict; Path=/; Max-Age=7d`                      | Non-HttpOnly CSRF marker cookie.         |
 | `veyora_has_session` | `Secure (prod); SameSite=Strict; Path=/; Max-Age=7d`                      | Non-secret session hint (no token data). |
 
 Credentialed CORS uses exact configured storefront origins. Production startup requires an explicit HTTPS origin list. Development and test default to http://localhost:3000. Authenticated identity, login and refresh responses include the caller's current role grants in `permissions`.

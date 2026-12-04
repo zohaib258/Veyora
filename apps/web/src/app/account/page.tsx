@@ -200,19 +200,27 @@ export default function AccountPage() {
     );
   }
 
-  if (isAdminPreview) return (
-    <AuthShell title="Account security">
-      <p>Exit development admin preview to open a real account session.</p>
-      <Link href="/admin">Return to admin</Link>
-    </AuthShell>
-  );
+  if (isAdminPreview)
+    return (
+      <AuthShell title="Account security">
+        <p>Exit development admin preview to open a real account session.</p>
+        <Link href="/admin">Return to admin</Link>
+      </AuthShell>
+    );
 
   return (
     <AuthShell title={`Hello, ${user.firstName}`} subtitle={`Signed in as ${user.email}`}>
       {notice ? <div style={successStyle}>{notice}</div> : null}
       {error ? <div style={errorStyle}>{error}</div> : null}
 
-      {user.roles.includes(Role.CUSTOMER) && <nav aria-label="Shopping account" className="store-actions"><Link href="/account/profile">Shopping profile</Link><Link href="/account/addresses">Addresses</Link><Link href="/orders">Orders</Link><Link href="/wishlist">Wishlist</Link></nav>}
+      {user.roles.includes(Role.CUSTOMER) && (
+        <nav aria-label="Shopping account" className="store-actions">
+          <Link href="/account/profile">Shopping profile</Link>
+          <Link href="/account/addresses">Addresses</Link>
+          <Link href="/orders">Orders</Link>
+          <Link href="/wishlist">Wishlist</Link>
+        </nav>
+      )}
       <section style={{ marginTop: '1.5rem' }}>
         <h2 style={{ fontSize: '1.15rem' }}>Profile</h2>
         <p style={{ color: '#4a5568', lineHeight: 1.7 }}>
