@@ -13,6 +13,8 @@ export const fieldStyle: CSSProperties = {
   minHeight: '2.75rem',
   padding: '0.65rem 0.8rem',
   marginTop: '0.35rem',
+  background: 'var(--store-control)',
+  color: 'var(--store-ink)',
   border: '1px solid #9a8d82',
   borderRadius: '6px',
   fontSize: '1rem',
@@ -31,7 +33,7 @@ export const buttonStyle: CSSProperties = {
   marginTop: '1rem',
   minHeight: '2.75rem',
   background: 'var(--store-ink)',
-  color: '#fff',
+  color: 'var(--store-button-ink)',
   border: '1px solid var(--store-ink)',
   borderRadius: '6px',
   fontSize: '1rem',
@@ -41,8 +43,8 @@ export const buttonStyle: CSSProperties = {
 
 export const secondaryButtonStyle: CSSProperties = {
   ...buttonStyle,
-  background: '#fff',
-  color: '#1a202c',
+  background: 'var(--store-control)',
+  color: 'var(--store-ink)',
   border: '1px solid #9a8d82',
   marginTop: '0.5rem',
 };

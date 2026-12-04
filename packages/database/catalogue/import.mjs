@@ -126,6 +126,8 @@ function validate(p) {
     'seoDescription',
   ])
     assert(p[field]?.trim());
+  assert(p.fit.length <= 50, 'Fit exceeds the 50-character catalogue limit');
+  assert(p.fabric.length <= 200, 'Fabric exceeds the 200-character catalogue limit');
   measurements(p);
   attributes(p);
   assert.deepEqual(Object.keys(p.prices).sort(), Object.keys(markets).sort());
@@ -219,7 +221,7 @@ async function importProduct(tx, p, checksum, version) {
       audience: p.audience,
       collection: p.collection,
       season: p.season,
-      fabricComposition: p.fabricComposition,
+      fabricComposition: p.fabric,
       fitType: p.fit,
       careInstructions: p.care,
       status: 'ACTIVE',

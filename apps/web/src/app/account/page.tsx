@@ -9,6 +9,7 @@
  */
 
 import { PasswordInput } from '@/components/password-input';
+import { AccountDialog } from '@/components/storefront/account-dialog';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -40,6 +41,13 @@ interface MfaSetup {
   qrDataUrl: string;
 }
 
+const accountDialogs = {
+  sessions: 'Active sessions',
+  password: 'Change password',
+  mfa: 'Two-factor authentication',
+  signout: 'Sign out?',
+} as const;
+
 function formatDate(value: string | null): string {
   if (!value) return '—';
   return new Date(value).toLocaleString();
@@ -57,6 +65,9 @@ export default function AccountPage() {
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<keyof typeof accountDialogs | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -73,24 +84,53 @@ export default function AccountPage() {
   }, [status, router]);
 
   const loadSessions = useCallback(async () => {
+    setSessionsLoading(true);
     try {
       const data = await apiRequest<SessionInfo[]>('/auth/sessions');
       setSessions(data);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) return; // handled globally
       setError(err instanceof ApiError ? err.message : 'Could not load sessions.');
+    } finally {
+      setSessionsLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    if (status === 'authenticated' && !isAdminPreview) {
+    if (dialog === 'sessions' && status === 'authenticated' && !isAdminPreview) {
       void loadSessions();
     }
-  }, [status, isAdminPreview, loadSessions]);
+  }, [dialog, status, isAdminPreview, loadSessions]);
 
   async function handleLogout() {
-    await logout();
-    router.push('/login');
+    setSigningOut(true);
+    try {
+      await logout();
+      router.push('/login');
+    } catch {
+      setError('Could not contact the server to revoke this session. Check your connection.');
+    } finally {
+      setSigningOut(false);
+    }
+  }
+
+  function openDialog(next: keyof typeof accountDialogs) {
+    setError(null);
+    setNotice(null);
+    setDialog(next);
+  }
+
+  function dismissDialog() {
+    if (signingOut) return;
+    setDialog(null);
+    setError(null);
+    setNotice(null);
+    setCurrentPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setMfaSetup(null);
+    setMfaCode('');
+    setDisableCode('');
   }
 
   async function revokeSession(id: string) {
@@ -141,7 +181,6 @@ export default function AccountPage() {
       setNewPassword('');
       setConfirmPassword('');
       setNotice('Password changed. All other sessions were signed out.');
-      await loadSessions();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not change the password.');
     }
@@ -210,184 +249,262 @@ export default function AccountPage() {
     );
 
   return (
-    <AuthShell portal="account" title="My account" subtitle={`Signed in as ${user.email}`}>
-      {notice ? <div style={successStyle}>{notice}</div> : null}
-      {error ? <div style={errorStyle}>{error}</div> : null}
+    <main className="store-account-backdrop">
+      <div className="store-account-card">
+        <h1>My account</h1>
+        <section className="store-account-summary" aria-label="Account details">
+          <strong>
+            {user.firstName} {user.lastName}
+          </strong>
+          <span>{user.email}</span>
+          <span>{user.isEmailVerified ? 'Email verified' : 'Email verification required'}</span>
+          {!user.isEmailVerified ? (
+            <p style={{ fontSize: '0.9rem' }}>
+              <Link href="/verify-email">Verify your email address →</Link>
+            </p>
+          ) : null}
+        </section>
 
-      {user.roles.includes(Role.CUSTOMER) && (
-        <nav aria-label="Shopping account" className="store-actions">
-          <Link href="/account/profile">Shopping profile</Link>
-          <Link href="/account/addresses">Addresses</Link>
-          <Link href="/orders">Orders</Link>
-          <Link href="/wishlist">Wishlist</Link>
-        </nav>
-      )}
-      <section className="store-account-summary" aria-label="Account details">
-        <strong>
-          {user.firstName} {user.lastName}
-        </strong>
-        <span>{user.isEmailVerified ? 'Email verified' : 'Email verification required'}</span>
-        {!user.isEmailVerified ? (
-          <p style={{ fontSize: '0.9rem' }}>
-            <a href="/verify-email">Verify your email address →</a>
-          </p>
-        ) : null}
-      </section>
-
-      <details className="store-account-section">
-        <summary>Active sessions</summary>
-        {sessions.length === 0 ? (
-          <p style={{ color: '#4a5568' }}>No active sessions found.</p>
-        ) : null}
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-          {sessions.map((session) => (
-            <li
-              key={session.id}
-              style={{
-                border: '1px solid #e2e8f0',
-                borderRadius: '8px',
-                padding: '0.85rem 1rem',
-                marginBottom: '0.75rem',
-              }}
+        {user.roles.includes(Role.CUSTOMER) && (
+          <nav aria-label="Shopping account" className="store-account-actions">
+            <Link className="store-button store-button-outline" href="/shop">
+              Shopping
+            </Link>
+            <Link className="store-button store-button-outline" href="/account/profile">
+              Profile
+            </Link>
+            <Link className="store-button store-button-outline" href="/wishlist">
+              Wishlist
+            </Link>
+            <Link className="store-button store-button-outline" href="/orders">
+              Orders
+            </Link>
+            <Link className="store-button store-button-outline" href="/account/addresses">
+              Addresses
+            </Link>
+          </nav>
+        )}
+        <section className="store-account-security" aria-labelledby="account-security-heading">
+          <h2 id="account-security-heading">Security</h2>
+          <div className="store-account-actions">
+            <button
+              type="button"
+              className="store-button store-button-outline"
+              onClick={() => openDialog('password')}
             >
-              <div style={{ fontWeight: 600 }}>
-                {session.isCurrent ? 'This device' : shortAgent(session.userAgent)}
-              </div>
-              <div style={{ color: '#4a5568', fontSize: '0.85rem', marginTop: '0.3rem' }}>
-                IP: {session.ipAddress ?? 'unknown'} · Started: {formatDate(session.createdAt)} ·
-                Last used: {formatDate(session.lastUsedAt)}
-              </div>
-              {!session.isCurrent ? (
-                <button
-                  type="button"
-                  style={{ ...secondaryButtonStyle, width: 'auto', marginTop: '0.6rem' }}
-                  onClick={() => void revokeSession(session.id)}
-                >
-                  Revoke session
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+              Change password
+            </button>
+            <button
+              type="button"
+              className="store-button store-button-outline"
+              onClick={() => openDialog('sessions')}
+            >
+              Active sessions
+            </button>
+            <button
+              type="button"
+              className="store-button store-button-outline"
+              onClick={() => openDialog('mfa')}
+            >
+              Two-factor authentication
+            </button>
+          </div>
+        </section>
         <button
           type="button"
-          disabled={!sessions.some((session) => !session.isCurrent)}
-          style={secondaryButtonStyle}
-          onClick={() => void revokeAll()}
+          className="store-button store-account-signout"
+          onClick={() => openDialog('signout')}
         >
-          Sign out all other sessions
-        </button>
-      </details>
-
-      <details className="store-account-section">
-        <summary>Change password</summary>
-        <form onSubmit={changePassword} noValidate>
-          <label style={labelStyle}>
-            Current password
-            <PasswordInput
-              autoComplete="current-password"
-              required
-              style={fieldStyle}
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-            />
-          </label>
-          <label style={{ ...labelStyle, marginTop: '0.75rem' }}>
-            New password
-            <PasswordInput
-              autoComplete="new-password"
-              required
-              minLength={10}
-              style={fieldStyle}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-            />
-          </label>
-          <label style={{ ...labelStyle, marginTop: '0.75rem' }}>
-            Confirm new password
-            <PasswordInput
-              autoComplete="new-password"
-              required
-              minLength={10}
-              style={fieldStyle}
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-          </label>
-          <button type="submit" style={buttonStyle}>
-            Update password
-          </button>
-        </form>
-      </details>
-
-      <details className="store-account-section">
-        <summary>
-          Two-factor authentication <span>{user.mfaEnabled ? 'Enabled' : 'Off'}</span>
-        </summary>
-        {user.mfaEnabled ? (
-          <form onSubmit={disableMfa}>
-            <p style={{ color: '#4a5568', fontSize: '0.9rem' }}>
-              Enter a current authenticator code to disable MFA.
-            </p>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              required
-              style={fieldStyle}
-              value={disableCode}
-              onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ''))}
-            />
-            <button type="submit" style={secondaryButtonStyle}>
-              Disable MFA
-            </button>
-          </form>
-        ) : mfaSetup ? (
-          <form onSubmit={confirmMfa}>
-            <p style={{ color: '#4a5568', fontSize: '0.9rem' }}>
-              Scan this QR code with Google Authenticator, 1Password, Authy or a similar app, then
-              enter the 6-digit code.
-            </p>
-            <img
-              src={mfaSetup.qrDataUrl}
-              alt="MFA QR code"
-              width={200}
-              height={200}
-              style={{ display: 'block', margin: '0.75rem 0' }}
-            />
-            <p style={{ fontSize: '0.8rem', color: '#718096', wordBreak: 'break-all' }}>
-              {mfaSetup.otpauthUrl}
-            </p>
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              required
-              style={fieldStyle}
-              value={mfaCode}
-              onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
-            />
-            <button type="submit" style={buttonStyle}>
-              Verify and enable
-            </button>
-          </form>
-        ) : (
-          <>
-            <p style={{ color: '#4a5568', fontSize: '0.9rem' }}>
-              Protect your account with a time-based one-time code.
-            </p>
-            <button type="button" style={buttonStyle} onClick={() => void beginMfa()}>
-              Set up MFA
-            </button>
-          </>
-        )}
-      </details>
-
-      <section style={{ marginTop: '2rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
-        <button type="button" style={secondaryButtonStyle} onClick={() => void handleLogout()}>
           Sign out
         </button>
-      </section>
-    </AuthShell>
+      </div>
+
+      {dialog && (
+        <AccountDialog title={accountDialogs[dialog]} onDismiss={dismissDialog}>
+          {notice && (
+            <p role="status" style={successStyle}>
+              {notice}
+            </p>
+          )}
+          {error && (
+            <p role="alert" style={errorStyle}>
+              {error}
+            </p>
+          )}
+          {dialog === 'sessions' && (
+            <div>
+              {sessionsLoading ? (
+                <p role="status">Loading sessions…</p>
+              ) : sessions.length === 0 && !error ? (
+                <p className="store-account-help">No active sessions found.</p>
+              ) : null}
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                {sessions.map((session) => (
+                  <li key={session.id} data-session>
+                    <div style={{ fontWeight: 600 }}>
+                      {session.isCurrent ? 'This device' : shortAgent(session.userAgent)}
+                    </div>
+                    <div className="store-account-help">
+                      IP: {session.ipAddress ?? 'unknown'} · Started:{' '}
+                      {formatDate(session.createdAt)} · Last used: {formatDate(session.lastUsedAt)}
+                    </div>
+                    {!session.isCurrent ? (
+                      <button
+                        type="button"
+                        style={{ ...secondaryButtonStyle, width: 'auto', marginTop: '0.6rem' }}
+                        onClick={() => void revokeSession(session.id)}
+                      >
+                        Revoke session
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                disabled={sessionsLoading || !sessions.some((session) => !session.isCurrent)}
+                style={secondaryButtonStyle}
+                onClick={() => void revokeAll()}
+              >
+                Sign out all other sessions
+              </button>
+            </div>
+          )}
+
+          {dialog === 'password' && (
+            <form onSubmit={changePassword} className="store-account-form">
+              <label style={labelStyle}>
+                Current password
+                <PasswordInput
+                  autoComplete="current-password"
+                  required
+                  style={fieldStyle}
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                />
+              </label>
+              <label style={{ ...labelStyle, marginTop: '0.75rem' }}>
+                New password
+                <PasswordInput
+                  autoComplete="new-password"
+                  required
+                  minLength={10}
+                  style={fieldStyle}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                />
+              </label>
+              <label style={{ ...labelStyle, marginTop: '0.75rem' }}>
+                Confirm new password
+                <PasswordInput
+                  autoComplete="new-password"
+                  required
+                  minLength={10}
+                  style={fieldStyle}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                />
+              </label>
+              <button type="submit" style={buttonStyle}>
+                Update password
+              </button>
+            </form>
+          )}
+
+          {dialog === 'mfa' && (
+            <div className="store-account-form">
+              <p>Status: {user.mfaEnabled ? 'Enabled' : 'Off'}</p>
+              {user.mfaEnabled ? (
+                <form onSubmit={disableMfa}>
+                  <p className="store-account-help">
+                    Enter a current authenticator code to disable MFA.
+                  </p>
+                  <input
+                    type="text"
+                    aria-label="Current authenticator code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    style={fieldStyle}
+                    value={disableCode}
+                    onChange={(e) => setDisableCode(e.target.value.replace(/\D/g, ''))}
+                  />
+                  <button type="submit" style={secondaryButtonStyle}>
+                    Disable MFA
+                  </button>
+                </form>
+              ) : mfaSetup ? (
+                <form onSubmit={confirmMfa}>
+                  <p className="store-account-help">
+                    Scan this QR code with Google Authenticator, 1Password, Authy or a similar app,
+                    then enter the 6-digit code.
+                  </p>
+                  <img
+                    src={mfaSetup.qrDataUrl}
+                    alt="MFA QR code"
+                    width={200}
+                    height={200}
+                    style={{ display: 'block', margin: '0.75rem 0' }}
+                  />
+                  <p className="store-account-help" style={{ overflowWrap: 'anywhere' }}>
+                    {mfaSetup.otpauthUrl}
+                  </p>
+                  <input
+                    type="text"
+                    aria-label="Authenticator verification code"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    required
+                    style={fieldStyle}
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
+                  />
+                  <button type="submit" style={buttonStyle}>
+                    Verify and enable
+                  </button>
+                </form>
+              ) : (
+                <>
+                  <p className="store-account-help">
+                    Protect your account with a time-based one-time code.
+                  </p>
+                  <button type="button" style={buttonStyle} onClick={() => void beginMfa()}>
+                    Set up MFA
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {dialog === 'signout' && (
+            <>
+              <p>Are you sure you want to sign out of this device?</p>
+              <div className="store-account-actions">
+                <button
+                  type="button"
+                  className="store-button store-button-outline"
+                  disabled={signingOut}
+                  onClick={dismissDialog}
+                >
+                  Stay signed in
+                </button>
+                <button
+                  type="button"
+                  className="store-button"
+                  disabled={signingOut}
+                  onClick={() => void handleLogout()}
+                >
+                  {signingOut ? 'Signing out…' : 'Sign out'}
+                </button>
+              </div>
+            </>
+          )}
+        </AccountDialog>
+      )}
+    </main>
   );
 }
