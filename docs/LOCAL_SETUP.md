@@ -23,7 +23,30 @@ pnpm.cmd catalogue:check
 pnpm.cmd catalogue:import
 ```
 
-For the first local administrator, register a development-only account, verify it through the local email sink and enroll MFA from Account. Pass its UUID to the operator command, then sign in again with TOTP. The audit ledger permanently closes the bootstrap after a successful assignment.
+## Set up the first Super Admin in the browser
+
+1. Register a local operator account. Verify its email using the local mail sink, enable two-factor authentication at `/account`, then sign out.
+2. In the PowerShell window you use to start Veyora, set the verified operator email and generate a fresh setup key. The last command places the key on your clipboard without printing it.
+
+```powershell
+$env:VEYORA_INITIAL_ADMIN_EMAIL = 'your-verified-account@example.test'
+$env:VEYORA_INITIAL_ADMIN_SETUP_KEY = (node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")
+Set-Clipboard -Value $env:VEYORA_INITIAL_ADMIN_SETUP_KEY
+pnpm.cmd local:dev
+```
+
+3. Sign in with your authenticator code. Open [Set up the first Super Admin](http://localhost:3000/account/initial-admin), paste the setup key and select **Assign Super Admin**.
+4. Sign in again with MFA. Open **Admin → Staff → Invitations** to add team members and assign their roles.
+
+After setup, stop the local app, clear the clipboard, remove the two environment variables and restart. The audit event permanently closes initial setup, including the operator CLI. The browser flow is enabled only in development with both database URLs set to the approved local target.
+
+```powershell
+Set-Clipboard -Value ''
+Remove-Item Env:VEYORA_INITIAL_ADMIN_EMAIL, Env:VEYORA_INITIAL_ADMIN_SETUP_KEY
+pnpm.cmd local:dev
+```
+
+The first local administrator can also be assigned through the operator CLI. The account must already be active, verified and enrolled in MFA.
 
 ```powershell
 node apps/api/scripts/bootstrap-admin.mjs <verified-account-uuid>

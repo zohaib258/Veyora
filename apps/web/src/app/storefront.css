@@ -6,6 +6,73 @@
   --store-accent: #663c2d;
 }
 
+.veyora-auth-layout {
+  width: min(100% - 2rem, 66rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: clamp(1.25rem, 5vw, 4.5rem) auto;
+  border: 1px solid var(--store-border);
+  background: var(--store-paper);
+  color: var(--store-ink);
+}
+
+.veyora-auth-art {
+  display: none;
+  background: #d7c6b5 url('/images/campaigns/everyday-form-lahore.jpg') 47% center / cover;
+}
+
+.veyora-auth-panel {
+  min-width: 0;
+  padding: clamp(1.125rem, 5vw, 3.25rem);
+  overflow-wrap: anywhere;
+}
+
+.veyora-auth-panel h1 {
+  margin: 1.25rem 0 0.65rem;
+  font-family: Georgia, serif;
+  font-size: clamp(2rem, 4vw, 3.2rem);
+  line-height: 1.08;
+  font-weight: 400;
+}
+
+.veyora-auth-panel a {
+  color: var(--store-accent);
+  text-underline-offset: 0.2em;
+}
+
+.veyora-auth-home {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+}
+
+.veyora-auth-subtitle,
+.veyora-auth-footer {
+  color: var(--store-muted);
+}
+
+.veyora-auth-footer {
+  margin-top: 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--store-border);
+}
+
+.veyora-auth-panel button:disabled {
+  opacity: 0.72;
+  cursor: not-allowed !important;
+}
+
+@media (min-width: 768px) {
+  .veyora-auth-layout {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+    min-height: 31rem;
+  }
+
+  .veyora-auth-art {
+    display: block;
+  }
+}
+
 .store-announcement {
   padding: 0.5rem 1rem;
   background: var(--store-ink);

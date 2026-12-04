@@ -3,15 +3,17 @@
  * pages, styled inline to match the existing storefront baseline pages.
  */
 
+import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 
 export const fieldStyle: CSSProperties = {
   display: 'block',
   width: '100%',
   boxSizing: 'border-box',
+  minHeight: '2.75rem',
   padding: '0.65rem 0.8rem',
   marginTop: '0.35rem',
-  border: '1px solid #cbd5e0',
+  border: '1px solid #9a8d82',
   borderRadius: '6px',
   fontSize: '1rem',
 };
@@ -20,16 +22,17 @@ export const labelStyle: CSSProperties = {
   display: 'block',
   fontSize: '0.9rem',
   fontWeight: 600,
-  color: '#2d3748',
+  color: 'var(--store-ink)',
 };
 
 export const buttonStyle: CSSProperties = {
   width: '100%',
   padding: '0.7rem 1rem',
   marginTop: '1rem',
-  background: '#1a202c',
+  minHeight: '2.75rem',
+  background: 'var(--store-ink)',
   color: '#fff',
-  border: 'none',
+  border: '1px solid var(--store-ink)',
   borderRadius: '6px',
   fontSize: '1rem',
   fontWeight: 600,
@@ -40,7 +43,7 @@ export const secondaryButtonStyle: CSSProperties = {
   ...buttonStyle,
   background: '#fff',
   color: '#1a202c',
-  border: '1px solid #cbd5e0',
+  border: '1px solid #9a8d82',
   marginTop: '0.5rem',
 };
 
@@ -73,29 +76,17 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <main style={{ padding: '3rem 1.5rem', maxWidth: '560px', margin: '0 auto' }}>
-      <p style={{ margin: '0 0 2rem' }}>
-        <a href="/" style={{ color: '#1a202c', textDecoration: 'none', fontWeight: 700 }}>
-          ← VEYORA
-        </a>
-      </p>
-      <section
-        style={{
-          border: '1px solid #e2e8f0',
-          borderRadius: '10px',
-          padding: '2rem',
-          background: '#fff',
-        }}
-      >
-        <h1 style={{ marginTop: 0, fontSize: '1.6rem', letterSpacing: '-0.01em' }}>{title}</h1>
-        {subtitle ? (
-          <p style={{ color: '#4a5568', marginTop: '-0.25rem', lineHeight: 1.5 }}>{subtitle}</p>
-        ) : null}
+    <main className="veyora-auth-layout">
+      <div className="veyora-auth-art" aria-hidden="true" />
+      <section className="veyora-auth-panel" aria-labelledby="veyora-auth-title">
+        <Link href="/" className="veyora-auth-home">
+          Back to Veyora
+        </Link>
+        <h1 id="veyora-auth-title">{title}</h1>
+        {subtitle ? <p className="veyora-auth-subtitle">{subtitle}</p> : null}
         {children}
+        {footer ? <div className="veyora-auth-footer">{footer}</div> : null}
       </section>
-      {footer ? (
-        <p style={{ marginTop: '1.5rem', color: '#4a5568', fontSize: '0.95rem' }}>{footer}</p>
-      ) : null}
     </main>
   );
 }

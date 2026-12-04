@@ -5,6 +5,7 @@ import { Client } from 'pg';
 import { generateSync } from 'otplib';
 import { assignInitialAdmin } from '../../scripts/assign-initial-admin.mjs';
 import { MfaService } from '../../src/iam/services/mfa.service';
+import { InitialAdminService } from '../../src/iam/services/initial-admin.service';
 /**
  * Phase 4 Schema & Constraint Integration Tests
  *
@@ -117,23 +118,60 @@ describe('Phase 4 pricing and staff-invitation schema (integration)', () => {
     const secret = new URL(enrollment.otpauthUrl).searchParams.get('secret')!;
     adminTotpSecret = secret;
     await mfa.completeEnrollment(inviter.id, generateSync({ secret }));
-    const clients = [
-      new Client({ connectionString: process.env['DATABASE_URL'] }),
-      new Client({ connectionString: process.env['DATABASE_URL'] }),
-    ];
+    const auth = app.get(AuthService);
+    const challenge = await auth.login(inviter.email, inviter.password, {});
+    if (challenge.outcome !== 'mfa_required') throw Error('Expected MFA challenge.');
+    const login = await auth.completeMfaLogin(
+      challenge.challengeToken,
+      generateSync({ secret }),
+      {},
+    );
+    if (login.outcome !== 'authenticated') throw Error('Expected MFA login.');
+    const bootstrapPath = '/api/v1/auth/initial-admin';
+    const server = app.getHttpServer();
+    await request(server).get(bootstrapPath).expect(401);
+    await request(server)
+      .get(bootstrapPath)
+      .auth(login.accessToken, { type: 'bearer' })
+      .expect(404);
+    await request(server)
+      .post(bootstrapPath)
+      .auth(login.accessToken, { type: 'bearer' })
+      .set('origin', 'http://localhost:3000')
+      .send({ key: tokenHash() })
+      .expect(404);
+
+    const activeSession = await prisma.userSession.findFirstOrThrow({
+      where: { userId: inviter.id, revokedAt: null, mfaVerifiedAt: { not: null } },
+      select: { id: true },
+    });
+    const setup = app.get(InitialAdminService);
+    await expect(setup.assign({ ...inviter, sessionId: randomUUID() })).rejects.toThrow(
+      'Sign in again with two-factor authentication.',
+    );
+    const results = await Promise.allSettled(
+      Array.from({ length: 2 }, () => setup.assign({ ...inviter, sessionId: activeSession.id })),
+    );
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(await prisma.userSession.count({ where: { userId: inviter.id, revokedAt: null } })).toBe(
+      0,
+    );
+    const client = new Client({ connectionString: process.env['DATABASE_URL'] });
     try {
-      await Promise.all(clients.map((client) => client.connect()));
-      const results = await Promise.allSettled(
-        clients.map((client) => assignInitialAdmin(client, inviter.id)),
+      await client.connect();
+      await expect(assignInitialAdmin(client, inviter.id)).rejects.toThrow(
+        'bootstrap already used or administrator already assigned',
       );
-      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-      expect(
-        await prisma.auditEvent.count({
-          where: { action: 'INITIAL_ADMIN_PROVISIONED', resourceId: inviter.id },
-        }),
-      ).toBe(1);
+      const history = await prisma.auditEvent.findMany({
+        where: { action: 'INITIAL_ADMIN_PROVISIONED', resourceId: inviter.id },
+      });
+      expect(history).toHaveLength(1);
+      expect(history[0]).toMatchObject({
+        actorId: inviter.id,
+        afterState: { role: 'SUPER_ADMIN', source: 'local-operator-browser' },
+      });
     } finally {
-      await Promise.all(clients.map((client) => client.end()));
+      await client.end();
     }
 
     // Isolated reference data keeps this suite independent of pricing fixtures

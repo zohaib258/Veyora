@@ -11,12 +11,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { DatabaseModule } from '../database/database.module';
 import { RedisModule } from '../redis/redis.module';
 import { AuthController } from './controllers/auth.controller';
+import { InitialAdminController } from './controllers/initial-admin.controller';
 import { SessionsController } from './controllers/sessions.controller';
 import { RequestContextService } from './context/request-context.service';
 import { JwtAuthGuard, PermissionsGuard, RateLimitGuard } from './guards/auth.guards';
 import { AuditService } from './services/audit.service';
 import { AuthService } from './services/auth.service';
 import { IamCryptoService } from './services/crypto.service';
+import { InitialAdminService } from './services/initial-admin.service';
 import { MailerService } from './services/email/mailer.service';
 import { MfaService } from './services/mfa.service';
 import { PasswordService } from './services/password.service';
@@ -31,7 +33,13 @@ import { TokenService } from './services/token.service';
     // from the environment at signing/verification time (TokenService).
     JwtModule.register({}),
   ],
-  controllers: [AuthController, SessionsController, StaffInvitationsController, StaffController],
+  controllers: [
+    AuthController,
+    SessionsController,
+    StaffInvitationsController,
+    StaffController,
+    InitialAdminController,
+  ],
   providers: [
     RequestContextService,
     IamCryptoService,
@@ -39,6 +47,7 @@ import { TokenService } from './services/token.service';
     TokenService,
     SessionService,
     AuthService,
+    InitialAdminService,
     MfaService,
     AuditService,
     MailerService,
