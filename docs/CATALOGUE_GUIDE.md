@@ -4,7 +4,7 @@ The first manifest contains the Pocket Oxford Button-Down, a cotton Oxford shirt
 
 The studio photos and Lahore campaign were created with built-in ImageGen for this project. The studio prompt requested four equal panels showing one pocket Oxford laid flat on ivory, with navy and ecru front and back views. The campaign prompt requested an editorial portrait of a model wearing the navy Oxford in a sunlit Lahore sandstone courtyard. Both prompts specified unbranded garments. The saved assets are in `apps/web/public/images/catalogue/oxford-pocket/` and `apps/web/public/images/campaigns/everyday-form-lahore.jpg`.
 
-Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Seven distinct products are complete. The publication target of 1,000 remains open.
+Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Eleven distinct products are complete. The publication target of 1,000 remains open.
 
 Create or edit variants while a product is in draft. A SKU stays fixed once created. New variants start with zero on-hand stock at active warehouses. Record any quantity change from Inventory so it has a movement and audit event.
 
@@ -24,3 +24,11 @@ node packages/database/catalogue/import.mjs --apply --start-after=veranda-fringe
 ```
 
 The last command resumes after a known successful slug. Each product is one transaction and the immutable import audit checksum allows repeat runs to skip previously imported records.
+
+## Veyora branding review
+
+Manifest v4 adds the Atelier Indigo Canvas Jacket and Lounge Quarter-Zip Fleece. The front images show a readable VEYORA chest label or embroidery. The matching rear images preserve each garment's cut, colour, and fabric. The four catalogue images and the separate staff atelier photo were generated with ImageGen. Product photography is stored under each product's local catalogue folder. The staff image is an editorial asset and is excluded from the product galleries.
+
+- The canvas jacket prompt specified a straight-on front view of deep indigo canvas with cream contrast stitching, five buttons, three patch pockets and a woven VEYORA chest label against pale sandstone. Its rear reference prompt kept the same canvas, stitching and scale while showing the plain back and upper yoke.
+- The fleece prompt specified a front view of a charcoal quarter-zip with dropped shoulders, balloon sleeves, ribbed trim and cream VEYORA embroidery on a pale stone backdrop. Its rear reference prompt retained the cut, fleece and ribbing with a plain back.
+- The staff image prompt specified a portrait of a quiet Lahore atelier with a branded indigo jacket against warm stone and a neutral garment rail. Find it in `apps/web/public/images/campaigns/veyora-staff-atelier.webp`.

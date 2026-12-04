@@ -1,0 +1,112 @@
+{
+  "version": 4,
+  "products": [
+    {
+      "slug": "atelier-indigo-canvas-jacket",
+      "title": "Atelier Indigo Canvas Jacket",
+      "description": "Dense indigo canvas gives this straight-cut chore jacket its structure. Cream stitching traces the collar, cuffs and three patch pockets. A woven VEYORA label sits at the top of the chest pocket.",
+      "short": "A five-button canvas jacket with contrast stitching and a woven VEYORA chest label.",
+      "audience": "MEN",
+      "department": "men",
+      "category": "canvas-jackets",
+      "type": "Canvas chore jacket",
+      "collection": "Veyora Atelier",
+      "season": "Autumn and spring",
+      "fabric": "100% cotton canvas",
+      "fit": "Straight fit with room for a shirt underneath",
+      "care": "Wash inside out on a cold gentle cycle with dark colours. Hang dry in shade.",
+      "seoTitle": "Atelier Indigo Canvas Jacket | Veyora",
+      "seoDescription": "A straight-fit indigo canvas jacket with contrast stitching, three patch pockets and a woven VEYORA chest label.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1299000,
+        "GBP": 8900,
+        "USD": 10900,
+        "AED": 39900,
+        "SAR": 40900,
+        "EUR": 9900
+      },
+      "skuPrefix": "VY-AIC01",
+      "attributes": {
+        "Closure": "Five-button front",
+        "Pocket layout": "Three patch pockets",
+        "Brand detail": "Woven VEYORA chest label"
+      },
+      "measurements": {
+        "instructions": "Button the jacket and lay it flat. Double the underarm width for the chest circumference. Measure back length from the base of the collar to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [102, 108, 114, 120, 126, 132]
+          },
+          { "key": "length", "label": "Back length", "values": [64, 65, 67, 69, 71, 73] },
+          { "key": "sleeve", "label": "Sleeve length", "values": [59, 60, 61, 62, 63, 64] }
+        ]
+      },
+      "assetFolder": "atelier-indigo-canvas-jacket",
+      "colors": [
+        {
+          "name": "Deep Indigo",
+          "hex": "#242737",
+          "code": "DI",
+          "photos": ["indigo-front", "indigo-back"],
+          "stock": [2, 6, 13, 12, 5, 1]
+        }
+      ]
+    },
+    {
+      "slug": "lounge-quarter-zip-fleece",
+      "title": "Lounge Quarter-Zip Fleece",
+      "description": "This brushed cotton-blend fleece has dropped shoulders and full sleeves that narrow into ribbed cuffs. The stand collar opens with a short metal-pull zipper. Cream VEYORA embroidery sits on the left chest.",
+      "short": "A charcoal quarter-zip with ribbed cuffs, dropped shoulders and cream VEYORA embroidery.",
+      "audience": "WOMEN",
+      "department": "women",
+      "category": "quarter-zip-sweatshirts",
+      "type": "Quarter-zip fleece sweatshirt",
+      "collection": "Veyora Lounge",
+      "season": "Autumn and winter",
+      "fabric": "80% cotton, 20% recycled polyester fleece",
+      "fit": "Relaxed body with a ribbed waistband",
+      "care": "Close the zip, wash inside out in cold water and dry flat. Avoid ironing the embroidery.",
+      "seoTitle": "Lounge Quarter-Zip Fleece | Veyora",
+      "seoDescription": "A charcoal fleece quarter-zip with a relaxed shape, ribbed trim and cream VEYORA chest embroidery.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 749000,
+        "GBP": 5200,
+        "USD": 6500,
+        "AED": 23900,
+        "SAR": 24500,
+        "EUR": 5900
+      },
+      "skuPrefix": "VY-LQF01",
+      "attributes": {
+        "Collar": "Stand collar",
+        "Closure": "Quarter zip",
+        "Brand detail": "Cream VEYORA embroidery"
+      },
+      "measurements": {
+        "instructions": "Lay the sweatshirt flat with the zip closed. Double the underarm width for the chest circumference. Measure length from the back neckline to the ribbed hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [100, 106, 112, 118, 124, 130]
+          },
+          { "key": "length", "label": "Back length", "values": [57, 59, 61, 63, 65, 67] }
+        ]
+      },
+      "assetFolder": "lounge-quarter-zip-fleece",
+      "colors": [
+        {
+          "name": "Charcoal",
+          "hex": "#393939",
+          "code": "CH",
+          "photos": ["charcoal-front", "charcoal-back"],
+          "stock": [3, 7, 14, 11, 5, 0]
+        }
+      ]
+    }
+  ]
+}
