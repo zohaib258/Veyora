@@ -75,7 +75,7 @@ export function AuthShell({
   subtitle?: string;
   children: ReactNode;
   footer?: ReactNode;
-  portal?: 'storefront' | 'staff';
+  portal?: 'storefront' | 'staff' | 'account';
 }) {
   return (
     <main className="veyora-auth-layout" data-portal={portal}>

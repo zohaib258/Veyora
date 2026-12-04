@@ -6,6 +6,7 @@
  * user that all sessions were revoked (ADR-024).
  */
 
+import { PasswordInput } from '@/components/password-input';
 import { Suspense, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ApiError, apiRequest } from '@/lib/api';
@@ -71,8 +72,7 @@ function ResetPasswordInner() {
     <form onSubmit={handleSubmit} noValidate>
       <label style={labelStyle}>
         New password
-        <input
-          type="password"
+        <PasswordInput
           autoComplete="new-password"
           required
           minLength={10}
@@ -83,8 +83,7 @@ function ResetPasswordInner() {
       </label>
       <label style={{ ...labelStyle, marginTop: '1rem' }}>
         Confirm new password
-        <input
-          type="password"
+        <PasswordInput
           autoComplete="new-password"
           required
           minLength={10}

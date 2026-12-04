@@ -86,6 +86,7 @@ const PUBLIC_PATHS = new Set([
   '/shipping-returns',
   '/privacy',
   '/shop',
+  '/lifestyle',
   '/cart',
   '/checkout',
   '/wishlist',

@@ -18,7 +18,14 @@ interface Order {
 }
 interface Detail extends Order {
   paymentMethod: string;
-  shippingAddress: { recipient: string; street: string; city: string; country: string };
+  shippingAddress: {
+    recipient: string;
+    street: string;
+    street2?: string;
+    city: string;
+    postalCode?: string;
+    country: string;
+  };
   items: { sku: string; quantity: number; title: string; unitMinorUnits: string }[];
 }
 interface Sales {
@@ -146,6 +153,7 @@ function OrdersTable({ onOrderCancelled }: { onOrderCancelled: () => void }) {
           <option value="">All</option>
           <option>CONFIRMED</option>
           <option>CANCELLED</option>
+          <option>FULFILLED</option>
         </select>
       </label>
       {state.loading ? (
@@ -184,8 +192,16 @@ function OrdersTable({ onOrderCancelled }: { onOrderCancelled: () => void }) {
             selected && (
               <>
                 <p>
-                  {selected.shippingAddress.recipient} · {selected.shippingAddress.street} ·{' '}
-                  {selected.shippingAddress.city}
+                  {[
+                    selected.shippingAddress.recipient,
+                    selected.shippingAddress.street,
+                    selected.shippingAddress.street2,
+                    selected.shippingAddress.city,
+                    selected.shippingAddress.postalCode,
+                    selected.shippingAddress.country,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </p>
                 {selected.items.map((i) => (
                   <p key={i.sku}>
@@ -196,12 +212,27 @@ function OrdersTable({ onOrderCancelled }: { onOrderCancelled: () => void }) {
                 {can(Permission.ORDERS_WRITE) &&
                   selected.status === 'CONFIRMED' &&
                   selected.paymentStatus === 'UNPAID' &&
-                  selected.paymentMethod === 'DEVELOPMENT_COD' && (
+                  ['DEVELOPMENT_COD', 'PAY_AT_PICKUP'].includes(selected.paymentMethod) && (
                     <CancelOrder
                       key={selected.id}
                       orderId={selected.id}
                       onCancelled={() => {
                         setNotice('Order cancelled. Reserved stock was released.');
+                        detail.reload();
+                        state.reload();
+                        onOrderCancelled();
+                      }}
+                    />
+                  )}
+                {can(Permission.ORDERS_WRITE) &&
+                  selected.status === 'CONFIRMED' &&
+                  selected.paymentStatus === 'UNPAID' &&
+                  selected.paymentMethod === 'PAY_AT_PICKUP' && (
+                    <CompletePickup
+                      key={selected.id}
+                      order={selected}
+                      onCompleted={() => {
+                        setNotice('Pickup payment and handover recorded.');
                         detail.reload();
                         state.reload();
                         onOrderCancelled();
@@ -215,6 +246,46 @@ function OrdersTable({ onOrderCancelled }: { onOrderCancelled: () => void }) {
         </article>
       )}
     </section>
+  );
+}
+
+function CompletePickup({ order, onCompleted }: { order: Detail; onCompleted: () => void }) {
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (sending || !new FormData(event.currentTarget).has('received')) return;
+    setSending(true);
+    setError('');
+    try {
+      await apiRequest('/admin/orders/' + order.id + '/complete-pickup', {
+        method: 'POST',
+        body: { paidMinorUnits: order.totalMinorUnits },
+      });
+      onCompleted();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not record the pickup.');
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <details className="admin-order-cancel">
+      <summary>Complete pickup</summary>
+      <form onSubmit={submit}>
+        <p>Record this after the customer has paid and collected the items.</p>
+        <label>
+          <input type="checkbox" name="received" required /> I received{' '}
+          {moneyInCurrency(order.totalMinorUnits, order.currencyCode)} and handed over the order.
+        </label>
+        {error && <ErrorBanner>{error}</ErrorBanner>}
+        <Button type="submit" disabled={sending}>
+          {sending ? 'Recording…' : 'Record payment and handover'}
+        </Button>
+      </form>
+    </details>
   );
 }
 

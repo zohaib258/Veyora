@@ -1,5 +1,6 @@
 'use client';
 
+import { PasswordInput } from '@/components/password-input';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useSyncExternalStore, useState, type FormEvent } from 'react';
@@ -211,10 +212,9 @@ function AcceptInvitationForm() {
           <label htmlFor="accept-password" style={labelStyle}>
             Password
           </label>
-          <input
+          <PasswordInput
             id="accept-password"
             style={fieldStyle}
-            type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             minLength={10}
@@ -230,10 +230,9 @@ function AcceptInvitationForm() {
           <label htmlFor="accept-confirm" style={labelStyle}>
             Confirm password
           </label>
-          <input
+          <PasswordInput
             id="accept-confirm"
             style={fieldStyle}
-            type="password"
             value={confirmPassword}
             onChange={(event) => setConfirmPassword(event.target.value)}
             minLength={10}

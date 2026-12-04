@@ -48,13 +48,21 @@ export class CustomerController {
   @RequirePermissions(Permission.PROFILE_READ_OWN)
   async wishlist(@Req() req: Request) {
     return createSuccessResponse(
-      await this.db.$queryRaw<{ id: string; slug: string; title: string }[]>`
+      await this.db.$queryRaw<
+        { id: string; slug: string; title: string; brand: string; imageUrl: string | null }[]
+      >`
       WITH RECURSIVE visible AS (
         SELECT id FROM categories WHERE parent_id IS NULL AND is_active
         UNION ALL SELECT c.id FROM categories c JOIN visible v ON v.id=c.parent_id WHERE c.is_active
       )
-      SELECT p.id,p.slug,p.title_translations->>'en' AS title FROM wishlist_items w
+      SELECT p.id,p.slug,p.title_translations->>'en' AS title,b.name AS brand,photo.url AS "imageUrl" FROM wishlist_items w
       JOIN products p ON p.id=w.product_id JOIN visible c ON c.id=p.category_id JOIN brands b ON b.id=p.brand_id AND b.is_active
+      LEFT JOIN LATERAL (
+        SELECT i.url FROM product_images i
+        LEFT JOIN product_variants v ON v.id=i.variant_id
+        WHERE i.product_id=p.id AND i.retired_at IS NULL AND (i.variant_id IS NULL OR v.is_active)
+        ORDER BY (i.variant_id IS NULL) DESC,i.is_primary DESC,i.sort_order,i.id LIMIT 1
+      ) photo ON true
       WHERE w.user_id=${req.user!.id}::uuid AND p.status='ACTIVE' AND p.archived_at IS NULL ORDER BY w.created_at DESC,p.id
     `,
     );

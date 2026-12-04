@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { PrismaService } from '../../src/database/prisma.service';
@@ -14,6 +14,7 @@ describe('Public catalogue', () => {
   let db: PrismaService;
   let parentId: string;
   const slug = 'test-brushed-cotton-shirt';
+  const fixturePhoto = '/images/catalogue/oxford-pocket/navy-front.jpg';
   it('publishes a complete draft and archives it through the protected catalogue API', async () => {
     const server = app.getHttpServer();
     const path = '/api/v1/admin/catalog/products';
@@ -293,6 +294,8 @@ describe('Public catalogue', () => {
         audience: 'MEN',
         titleTranslations: { en: 'Brushed Cotton Shirt' },
         descriptionTranslations: { en: 'A brushed cotton shirt.' },
+        season: 'Autumn and winter',
+        attributes: { create: { name: 'Occasion', value: 'Smart casual', sortOrder: 0 } },
         variants: {
           create: {
             sku: 'TEST-COTTON-NAVY-M',
@@ -310,6 +313,12 @@ describe('Public catalogue', () => {
           },
         },
       },
+    });
+    const photoVariant = await db.productVariant.findUniqueOrThrow({
+      where: { sku: 'TEST-COTTON-NAVY-M' },
+    });
+    await db.productImage.create({
+      data: { productId: photoVariant.productId, variantId: photoVariant.id, url: fixturePhoto },
     });
   });
   afterAll(async () => {
@@ -334,6 +343,21 @@ describe('Public catalogue', () => {
       currency: 'PKR',
       products: [{ slug, variants: [{ inStock: true, amountMinorUnits: '790000' }] }],
     });
+    const winter = await request(server)
+      .get('/api/v1/storefront/products')
+      .query({ category: 'test-men', season: 'Winter', occasion: 'Smart casual' })
+      .expect(200);
+    expect(winter.body.data).toMatchObject({ total: 1, products: [{ slug }] });
+    const shirts = await request(server)
+      .get('/api/v1/storefront/products')
+      .query({ category: 'test-men', family: 'shirts' })
+      .expect(200);
+    expect(shirts.body.data).toMatchObject({ total: 1, products: [{ slug }] });
+    const summer = await request(server)
+      .get('/api/v1/storefront/products')
+      .query({ category: 'test-men', season: 'Summer' })
+      .expect(200);
+    expect(summer.body.data.total).toBe(0);
     await request(server).get('/api/v1/storefront/products').query({ market: 'GB' }).expect(404);
     await request(server).get('/api/v1/storefront/products').query({ limit: 1000 }).expect(400);
     await request(server)
@@ -388,6 +412,13 @@ describe('Public catalogue', () => {
       .auth(outsider.accessToken, { type: 'bearer' })
       .expect(200);
     expect(otherList.body.data).toEqual([]);
+    const ownerList = await request(server)
+      .get('/api/v1/customer/wishlist')
+      .auth(owner.accessToken, { type: 'bearer' })
+      .expect(200);
+    expect(ownerList.body.data).toEqual([
+      expect.objectContaining({ id: sku.productId, imageUrl: fixturePhoto }),
+    ]);
     const agent = request.agent(server);
     await agent
       .put('/api/v1/guest/bag/' + sku.id)
@@ -397,7 +428,7 @@ describe('Public catalogue', () => {
     const guest = await agent.get('/api/v1/guest/bag').expect(200);
     expect(guest.body.data).toMatchObject({
       subtotal: '1580000',
-      lines: [{ quantity: 2, sku: sku.sku }],
+      lines: [{ quantity: 2, sku: sku.sku, imageUrl: fixturePhoto }],
     });
     await agent
       .put('/api/v1/guest/bag/' + sku.id)
@@ -514,7 +545,9 @@ describe('Public catalogue', () => {
       recipient: 'Fixture',
       phone: '+923001234567',
       street: 'Unit 2',
+      street2: 'Second floor',
       city: 'Lahore',
+      postalCode: '54000',
     };
     const checkout = (input: typeof data) =>
       agent.post('/api/v1/guest/orders').set('origin', origin).send(input);
@@ -526,6 +559,7 @@ describe('Public catalogue', () => {
       paymentStatus: 'UNPAID',
       totalMinorUnits: '1580000',
       currencyCode: 'PKR',
+      shippingAddress: { street2: 'Second floor', postalCode: '54000' },
       items: [{ quantity: 2, unitMinorUnits: '790000' }],
     });
     const id = first.body.data.id;
@@ -621,5 +655,76 @@ describe('Public catalogue', () => {
       actorId: manager.id,
       afterState: { status: 'CANCELLED', source: 'STAFF', reason: 'Duplicate order' },
     });
+    const warehouse = await db.warehouse.findFirstOrThrow({ where: { isActive: true } });
+    vi.stubEnv('CHECKOUT_PICKUP_ADDRESS', 'Fixture pickup counter');
+    vi.stubEnv('CHECKOUT_PICKUP_WAREHOUSE_CODE', warehouse.code);
+    try {
+      const options = await request(server)
+        .get('/api/v1/storefront/checkout-options?market=PK')
+        .expect(200);
+      expect(options.body.data).toEqual({
+        mode: 'pay-at-pickup',
+        pickupAddress: 'Fixture pickup counter',
+      });
+      const before = await db.inventoryBalance.findFirstOrThrow({
+        where: { variantId: variant.id, warehouseId: warehouse.id },
+      });
+      const quote = await guest
+        .put('/api/v1/guest/bag/' + variant.id)
+        .set('origin', origin)
+        .send({ market: 'PK', quantity: 1 })
+        .expect(200);
+      const pickup = await guest
+        .post('/api/v1/guest/orders')
+        .set('origin', origin)
+        .send({
+          requestId: randomUUID(),
+          revision: quote.body.data.revision,
+          market: 'PK',
+          recipient: 'Fixture',
+          phone: '+923001234567',
+        })
+        .expect(201);
+      expect(pickup.body.data).toMatchObject({
+        paymentStatus: 'UNPAID',
+        paymentMethod: 'PAY_AT_PICKUP',
+        deliveryMethod: 'STORE_PICKUP',
+        shippingAddress: { street: 'Fixture pickup counter' },
+      });
+      const pickupId = pickup.body.data.id;
+      const complete = (amount: string) =>
+        request(server)
+          .post('/api/v1/admin/orders/' + pickupId + '/complete-pickup')
+          .set('origin', origin)
+          .send({ paidMinorUnits: amount });
+      await complete('790000').expect(401);
+      await authorize(complete('1')).expect(409);
+      const confirmed = await Promise.all([
+        authorize(complete('790000')).expect(200),
+        authorize(complete('790000')).expect(200),
+      ]);
+      for (const result of confirmed)
+        expect(result.body.data).toEqual({
+          id: pickupId,
+          status: 'FULFILLED',
+          paymentStatus: 'PAID',
+        });
+      const movements = await db.stockMovement.findMany({ where: { referenceId: pickupId } });
+      expect(movements).toHaveLength(1);
+      expect(movements[0]).toMatchObject({ quantityDelta: -1, performedByUserId: manager.id });
+      expect(
+        await db.inventoryBalance.findUniqueOrThrow({ where: { id: before.id } }),
+      ).toMatchObject({
+        onHandQuantity: before.onHandQuantity - 1,
+        reservedQuantity: before.reservedQuantity,
+      });
+      expect(
+        await db.auditEvent.count({
+          where: { resourceId: pickupId, action: 'PICKUP_ORDER_FULFILLED' },
+        }),
+      ).toBe(1);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

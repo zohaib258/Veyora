@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from './errors';
 
 export interface AsyncState<T> {
@@ -23,6 +23,7 @@ export function useAsyncData<T>(loader: () => Promise<T>, deps: readonly unknown
     error: null,
   });
   const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((value) => value + 1), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,7 +49,7 @@ export function useAsyncData<T>(loader: () => Promise<T>, deps: readonly unknown
 
   return {
     ...state,
-    reload: () => setVersion((value) => value + 1),
+    reload,
     setData: (data: T) => setState({ data, loading: false, error: null }),
   };
 }

@@ -1,11 +1,13 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { MarketCode } from '@veyora/types';
 import { apiRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useAsyncData } from '@/lib/use-async-data';
 import { storeMoney } from '@/lib/services/storefront.service';
+import { MediaImage } from '@/components/admin/media-image';
+import { getCheckoutOptions } from './live-orders';
 
 interface Line {
   variantId: string;
@@ -17,6 +19,8 @@ interface Line {
   quantity: number;
   available: number;
   amount: string | null;
+  imageUrl: string | null;
+  brand: string;
 }
 interface Bag {
   lines: Line[];
@@ -27,6 +31,8 @@ interface Saved {
   id: string;
   title: string;
   slug: string;
+  imageUrl: string | null;
+  brand: string;
 }
 const bagPath = (account: boolean) => (account ? '/customer/bag' : '/guest/bag');
 const getBag = (account: boolean, market: MarketCode) =>
@@ -50,7 +56,8 @@ export function BuyControls({
   available: boolean;
 }) {
   const { user, status } = useAuth();
-  const [quantity, setQuantityInput] = useState(1);
+  const [quantity, setQuantityInput] = useState('1');
+  const formId = useId();
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,14 +74,15 @@ export function BuyControls({
     }
   }
   return (
-    <div>
+    <div className="store-buy-controls">
       <form
+        id={formId}
         onSubmit={(e) => {
           e.preventDefault();
           void run(async () => {
             const bag = await getBag(Boolean(user), market);
             const count = bag.lines.find((l) => l.variantId === variantId)?.quantity ?? 0;
-            await setQuantity(Boolean(user), market, variantId, count + quantity);
+            await setQuantity(Boolean(user), market, variantId, count + Number(quantity));
             setNotice('Added to your bag.');
           });
         }}
@@ -86,32 +94,47 @@ export function BuyControls({
             min={1}
             max={99}
             value={quantity}
-            onChange={(e) => setQuantityInput(e.target.valueAsNumber)}
+            onChange={(e) => setQuantityInput(e.target.value)}
             required
             disabled={!available}
           />
         </label>
-        <button disabled={!available || busy || status === 'loading'}>Add to bag</button>{' '}
-        <Link href={'/cart?market=' + market}>View bag</Link>
       </form>
-      {user ? (
+      <div className="store-purchase-actions">
         <button
-          disabled={busy}
-          onClick={() =>
-            void run(async () => {
-              await apiRequest('/customer/wishlist/' + id, {
-                method: 'PUT',
-                body: { saved: true },
-              });
-              setNotice('Saved to your wishlist.');
-            })
-          }
+          type="submit"
+          form={formId}
+          className="store-button"
+          disabled={!available || busy || status === 'loading'}
         >
-          Save to wishlist
+          Add to bag
         </button>
-      ) : (
-        <Link href="/login">Sign in to save to wishlist</Link>
-      )}
+        {user ? (
+          <button
+            type="button"
+            className="store-button store-button-outline"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await apiRequest('/customer/wishlist/' + id, {
+                  method: 'PUT',
+                  body: { saved: true },
+                });
+                setNotice('Saved to your wishlist.');
+              })
+            }
+          >
+            Save to wishlist
+          </button>
+        ) : (
+          <Link href="/login" className="store-button store-button-outline">
+            Sign in to save
+          </Link>
+        )}
+        <Link href={'/cart?market=' + market} className="store-button store-button-outline">
+          View bag
+        </Link>
+      </div>
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
     </div>
@@ -127,6 +150,7 @@ export function LiveBag({ market }: { market: MarketCode }) {
 }
 function BagContents({ account, market }: { account: boolean; market: MarketCode }) {
   const state = useAsyncData(() => getBag(account, market), [account, market]);
+  const checkout = useAsyncData(() => getCheckoutOptions(market), [market]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function change(id: string, quantity: number) {
@@ -152,53 +176,75 @@ function BagContents({ account, market }: { account: boolean; market: MarketCode
       ) : (
         <>
           {!state.data?.lines.length && <p>Your bag is empty.</p>}
-          {state.data?.lines.map((l) => (
-            <article key={l.variantId}>
-              <h2>
-                <Link
-                  href={
-                    '/shop/' +
-                    encodeURIComponent(l.slug) +
-                    '?' +
-                    new URLSearchParams({ market, sku: l.sku })
-                  }
-                >
-                  {l.title}
-                </Link>
-              </h2>
-              <p>
-                {l.color} · {l.size} ·{' '}
-                {l.amount === null ? 'Unavailable' : storeMoney(l.amount, market)}
-              </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void change(l.variantId, Number(new FormData(e.currentTarget).get('qty')));
-                }}
-              >
-                <label>
-                  Quantity{' '}
-                  <input
-                    key={l.quantity}
-                    name="qty"
-                    type="number"
-                    min={1}
-                    max={Math.min(l.available, 99)}
-                    required
-                    defaultValue={l.quantity}
-                  />
-                </label>
-                <button disabled={busy}>Update</button>{' '}
-                <button type="button" disabled={busy} onClick={() => void change(l.variantId, 0)}>
-                  Remove
-                </button>
-              </form>
-            </article>
-          ))}
-          {process.env.NODE_ENV !== 'production' &&
+          <div className="store-product-grid store-saved-grid">
+            {state.data?.lines.map((l) => {
+              const href =
+                '/shop/' +
+                encodeURIComponent(l.slug) +
+                '?' +
+                new URLSearchParams({ market, sku: l.sku });
+              return (
+                <article key={l.variantId} className="store-product-card">
+                  <Link href={href}>
+                    <MediaImage
+                      src={l.imageUrl}
+                      alt={l.title + ' in ' + l.color}
+                      className="store-product-image"
+                    />
+                    <h2>{l.title}</h2>
+                  </Link>
+                  <p>
+                    {l.brand} · {l.color} · {l.size} ·{' '}
+                    {l.amount === null ? 'Unavailable' : storeMoney(l.amount, market)}
+                  </p>
+                  <form
+                    className="store-bag-line-actions"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void change(l.variantId, Number(new FormData(e.currentTarget).get('qty')));
+                    }}
+                  >
+                    <label>
+                      Quantity{' '}
+                      <input
+                        key={l.quantity}
+                        name="qty"
+                        type="number"
+                        min={1}
+                        max={Math.min(l.available, 99)}
+                        required
+                        defaultValue={l.quantity}
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      className="store-button"
+                      disabled={busy || l.available < 1}
+                    >
+                      Update
+                    </button>
+                    <button
+                      type="button"
+                      className="store-button store-button-outline"
+                      disabled={busy}
+                      onClick={() => void change(l.variantId, 0)}
+                    >
+                      Remove
+                    </button>
+                  </form>
+                </article>
+              );
+            })}
+          </div>
+          {checkout.data &&
+            checkout.data.mode !== 'unavailable' &&
             Boolean(state.data?.lines.length) &&
             state.data?.subtotal != null && (
-              <Link href={'/checkout?market=' + market}>Development checkout</Link>
+              <Link className="store-button" href={'/checkout?market=' + market}>
+                {checkout.data.mode === 'pay-at-pickup'
+                  ? 'Continue to pickup checkout'
+                  : 'Development checkout'}
+              </Link>
             )}
           {Boolean(state.data?.lines.length) && (
             <p>
@@ -242,27 +288,35 @@ function SavedItems() {
       ) : !state.data?.length ? (
         <p>Your wishlist is empty.</p>
       ) : (
-        state.data.map((item) => (
-          <article key={item.id}>
-            <Link href={'/shop/' + encodeURIComponent(item.slug)}>{item.title}</Link>{' '}
-            <button
-              onClick={async () => {
-                try {
-                  await apiRequest('/customer/wishlist/' + item.id, {
-                    method: 'PUT',
-                    body: { saved: false },
-                  });
-                  setError('');
-                  state.reload();
-                } catch (e) {
-                  setError(e instanceof Error ? e.message : 'Unable to update wishlist.');
-                }
-              }}
-            >
-              Remove
-            </button>
-          </article>
-        ))
+        <div className="store-product-grid store-saved-grid">
+          {state.data.map((item) => (
+            <article key={item.id} className="store-product-card">
+              <Link href={'/shop/' + encodeURIComponent(item.slug)}>
+                <MediaImage src={item.imageUrl} alt={item.title} className="store-product-image" />
+                <h2>{item.title}</h2>
+              </Link>
+              <p>{item.brand}</p>
+              <button
+                type="button"
+                className="store-button store-button-outline"
+                onClick={async () => {
+                  try {
+                    await apiRequest('/customer/wishlist/' + item.id, {
+                      method: 'PUT',
+                      body: { saved: false },
+                    });
+                    setError('');
+                    state.reload();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : 'Unable to update wishlist.');
+                  }
+                }}
+              >
+                Remove
+              </button>
+            </article>
+          ))}
+        </div>
       )}
       {error && <p role="alert">{error}</p>}
       <Link href="/shop">Browse the collection</Link>

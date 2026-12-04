@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -15,13 +16,14 @@ import {
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { IsEnum, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
+import { IsEnum, IsOptional, IsString, IsUUID, Matches, MaxLength } from 'class-validator';
 import { createSuccessResponse } from '@veyora/contracts';
 import { MarketCode, Permission } from '@veyora/types';
 import { PrismaService } from '../database/prisma.service';
 import { RateLimit, RequirePermissions, RequirePublic } from '../iam/decorators/auth.decorators';
 import { BrowserWriteGuard } from '../iam/guards/browser-write.guard';
 import { BagService, guest, type Owner } from './bag.controller';
+import { checkoutMode } from './checkout-mode';
 
 class Checkout {
   @IsUUID() requestId!: string;
@@ -29,8 +31,10 @@ class Checkout {
   @IsEnum(MarketCode) market!: MarketCode;
   @IsString() @Matches(/\S/) @MaxLength(200) recipient!: string;
   @IsString() @Matches(/^\+?[0-9 ()-]{7,29}$/) phone!: string;
-  @IsString() @Matches(/\S/) @MaxLength(255) street!: string;
-  @IsString() @Matches(/\S/) @MaxLength(100) city!: string;
+  @IsOptional() @IsString() @Matches(/\S/) @MaxLength(255) street?: string;
+  @IsOptional() @IsString() @MaxLength(255) street2?: string;
+  @IsOptional() @IsString() @MaxLength(20) postalCode?: string;
+  @IsOptional() @IsString() @Matches(/\S/) @MaxLength(100) city?: string;
 }
 @Injectable()
 export class OrdersService {
@@ -39,15 +43,28 @@ export class OrdersService {
     private readonly bags: BagService,
   ) {}
   async checkout(owner: Owner, input: Checkout) {
-    if (process.env.NODE_ENV === 'production')
-      throw new ServiceUnavailableException('Development checkout is disabled.');
-    const address = {
+    const option = checkoutMode(input.market);
+    if (option.mode === 'unavailable')
+      throw new ServiceUnavailableException('Checkout is unavailable in this market.');
+    const pickup = option.mode === 'pay-at-pickup' ? option : null;
+    if (!pickup && (!input.street?.trim() || !input.city?.trim()))
+      throw new BadRequestException('Enter a street and city for this checkout method.');
+    const contact = {
       recipient: input.recipient.trim(),
       phone: input.phone.trim(),
-      street: input.street.trim(),
-      city: input.city.trim(),
       country: input.market,
     };
+    const address = pickup
+      ? { ...contact, street: pickup.pickupAddress, city: '' }
+      : {
+          recipient: contact.recipient,
+          phone: contact.phone,
+          street: input.street!.trim(),
+          city: input.city!.trim(),
+          country: input.market,
+          ...(input.street2?.trim() ? { street2: input.street2.trim() } : {}),
+          ...(input.postalCode?.trim() ? { postalCode: input.postalCode.trim() } : {}),
+        };
     const hash = createHash('sha256')
       .update(JSON.stringify([input.market, input.revision, address]))
       .digest('hex');
@@ -81,8 +98,8 @@ export class OrdersService {
             currencyCode: quote.currency,
             totalMinorUnits: BigInt(quote.subtotal),
             shippingAddress: address,
-            deliveryMethod: 'DEVELOPMENT_PICKUP',
-            paymentMethod: 'DEVELOPMENT_COD',
+            deliveryMethod: pickup ? 'STORE_PICKUP' : 'DEVELOPMENT_PICKUP',
+            paymentMethod: pickup ? 'PAY_AT_PICKUP' : 'DEVELOPMENT_COD',
             paymentStatus: 'UNPAID',
             status: 'CONFIRMED',
             items: {
@@ -106,6 +123,7 @@ export class OrdersService {
           >`
           SELECT ib.id,warehouse_id,on_hand_quantity-reserved_quantity AS available FROM inventory_balances ib
           JOIN warehouses w ON w.id=ib.warehouse_id AND w.is_active WHERE variant_id=${line.variantId}::uuid
+          AND (${!pickup} OR w.code=${pickup?.warehouseCode ?? ''})
           ORDER BY warehouse_id FOR UPDATE OF ib
         `;
           let remaining = line.quantity;
@@ -129,14 +147,19 @@ export class OrdersService {
             remaining -= quantity;
             if (!remaining) break;
           }
-          if (remaining) throw new ConflictException('Stock changed. Review your bag.');
+          if (remaining)
+            throw new ConflictException(
+              pickup
+                ? 'One or more items are unavailable at the pickup location. Review your bag.'
+                : 'Stock changed. Review your bag.',
+            );
         }
         await tx.shoppingBagItem.deleteMany({ where: { bagId: bag.id } });
         await tx.auditEvent.create({
           data: {
             actorType: 'userId' in owner ? 'USER' : 'SYSTEM',
             actorId: 'userId' in owner ? owner.userId : null,
-            action: 'DEVELOPMENT_ORDER_CONFIRMED',
+            action: pickup ? 'PICKUP_ORDER_CONFIRMED' : 'DEVELOPMENT_ORDER_CONFIRMED',
             resourceType: 'ORDER',
             resourceId: order.id,
             correlationId: input.requestId,
@@ -163,6 +186,101 @@ export class OrdersService {
     return { id, status: 'CANCELLED' as const };
   }
 
+  async completePickup(id: string, actorId: string, paidMinorUnits: string, correlationId: string) {
+    await this.db.$transaction(
+      async (tx) => {
+        const order = await tx.commerceOrder.findUnique({
+          where: { id },
+          include: { items: { select: { variantId: true, quantity: true } } },
+        });
+        if (!order) throw new NotFoundException('Order unavailable.');
+        if (order.paymentMethod !== 'PAY_AT_PICKUP' || order.deliveryMethod !== 'STORE_PICKUP')
+          throw new ConflictException('This order does not use pay-at-pickup.');
+        if (order.totalMinorUnits.toString() !== paidMinorUnits)
+          throw new ConflictException('Amount received does not equal the order total.');
+        const changed = await tx.commerceOrder.updateMany({
+          where: { id, status: 'CONFIRMED', paymentStatus: 'UNPAID' },
+          data: { status: 'FULFILLED', paymentStatus: 'PAID' },
+        });
+        if (!changed.count) {
+          const current = await tx.commerceOrder.findUniqueOrThrow({ where: { id } });
+          if (current.status === 'FULFILLED' && current.paymentStatus === 'PAID') return;
+          throw new ConflictException('This order is no longer awaiting pickup.');
+        }
+        const reservations = await tx.stockReservation.findMany({
+          where: { orderId: id, status: 'CONFIRMED' },
+          orderBy: [{ variantId: 'asc' }, { warehouseId: 'asc' }],
+        });
+        const outstanding = new Map(
+          order.items.map(({ variantId, quantity }) => [variantId, quantity]),
+        );
+        for (const reservation of reservations) {
+          outstanding.set(
+            reservation.variantId,
+            (outstanding.get(reservation.variantId) ?? 0) - reservation.quantity,
+          );
+        }
+        if (
+          !reservations.length ||
+          Array.from(outstanding.values()).some((quantity) => quantity !== 0)
+        )
+          throw new ConflictException('Stock reservations require reconciliation.');
+        for (const reservation of reservations) {
+          const { warehouseId, variantId, quantity } = reservation;
+          const changedBalances = await tx.inventoryBalance.updateManyAndReturn({
+            where: {
+              warehouseId,
+              variantId,
+              onHandQuantity: { gte: quantity },
+              reservedQuantity: { gte: quantity },
+            },
+            data: {
+              onHandQuantity: { decrement: quantity },
+              reservedQuantity: { decrement: quantity },
+            },
+            select: { onHandQuantity: true },
+          });
+          if (changedBalances.length !== 1)
+            throw new ConflictException('Stock reconciliation required.');
+          await tx.stockReservation.update({
+            where: { id: reservation.id },
+            data: { status: 'FULFILLED' },
+          });
+          await tx.stockMovement.create({
+            data: {
+              warehouseId,
+              variantId,
+              movementType: 'SALE',
+              quantityDelta: -quantity,
+              balanceAfter: changedBalances[0]!.onHandQuantity,
+              referenceType: 'ORDER',
+              referenceId: id,
+              performedByUserId: actorId,
+            },
+          });
+        }
+        await tx.auditEvent.create({
+          data: {
+            actorId,
+            actorType: 'USER',
+            action: 'PICKUP_ORDER_FULFILLED',
+            resourceType: 'ORDER',
+            resourceId: id,
+            correlationId,
+            afterState: {
+              status: 'FULFILLED',
+              paymentStatus: 'PAID',
+              paidMinorUnits,
+              currency: order.currencyCode,
+            },
+          },
+        });
+      },
+      { timeout: 15000 },
+    );
+    return { id, status: 'FULFILLED', paymentStatus: 'PAID' };
+  }
+
   private async cancelOrder(
     id: string,
     actorId: string | null,
@@ -172,14 +290,17 @@ export class OrdersService {
     await this.db.$transaction(async (tx) => {
       const order = await tx.commerceOrder.findFirst({ where: { id, bag: owner } });
       if (!order) throw new NotFoundException('Order unavailable.');
-      if (order.paymentMethod !== 'DEVELOPMENT_COD' || order.paymentStatus !== 'UNPAID')
+      if (
+        !['DEVELOPMENT_COD', 'PAY_AT_PICKUP'].includes(order.paymentMethod) ||
+        order.paymentStatus !== 'UNPAID'
+      )
         throw new ConflictException('This order needs staff review.');
       const updated = await tx.commerceOrder.updateMany({
         where: {
           id,
           status: 'CONFIRMED',
           paymentStatus: 'UNPAID',
-          paymentMethod: 'DEVELOPMENT_COD',
+          paymentMethod: order.paymentMethod,
         },
         data: { status: 'CANCELLED' },
       });
@@ -208,7 +329,10 @@ export class OrdersService {
         data: {
           actorType: actorId ? 'USER' : 'SYSTEM',
           actorId,
-          action: 'DEVELOPMENT_ORDER_CANCELLED',
+          action:
+            order.paymentMethod === 'PAY_AT_PICKUP'
+              ? 'PICKUP_ORDER_CANCELLED'
+              : 'DEVELOPMENT_ORDER_CANCELLED',
           resourceType: 'ORDER',
           resourceId: id,
           correlationId: staffRequest?.correlationId ?? id,

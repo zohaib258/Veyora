@@ -4,7 +4,7 @@ The first manifest contains the Pocket Oxford Button-Down, a cotton Oxford shirt
 
 The studio photos and Lahore campaign were created with built-in ImageGen for this project. The studio prompt requested four equal panels showing one pocket Oxford laid flat on ivory, with navy and ecru front and back views. The campaign prompt requested an editorial portrait of a model wearing the navy Oxford in a sunlit Lahore sandstone courtyard. Both prompts specified unbranded garments. The saved assets are in `apps/web/public/images/catalogue/oxford-pocket/` and `apps/web/public/images/campaigns/everyday-form-lahore.jpg`.
 
-Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Eleven distinct products are complete. The publication target of 1,000 remains open.
+Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Manifest v6 brings the catalogue to 16 products, 124 SKUs and 50 distinct image files. The publication target of 1,000 remains open.
 
 Create or edit variants while a product is in draft. A SKU stays fixed once created. New variants start with zero on-hand stock at active warehouses. Record any quantity change from Inventory so it has a movement and audit event.
 
@@ -26,6 +26,14 @@ node packages/database/catalogue/import.mjs --apply --start-after=veranda-fringe
 The last command resumes after a known successful slug. Each product is one transaction and the immutable import audit checksum allows repeat runs to skip previously imported records.
 
 ## Veyora branding review
+
+Manifest v6 adds a children's sky-blue poplin shirt with a woven chest tab and tobacco twill chinos with a cream waistband label. The built-in ImageGen prompts specified the full front of each labelled garment and a matching rear view under the same studio lighting. Catalogue JPEGs are under each product's directory. Separate WebP campaign art shows a model in the winter fleece, a model in the summer resort shirt, and a seated model in a landscape-format account portrait. Those three images are in `apps/web/public/images/campaigns/`.
+
+Manifest v5 adds three photographed styles. Each has a readable VEYORA chest mark, a matching rear view, six sizes, six market prices and its own category. The Lifestyle menu links to seasonal selections, while the catalogue exposes Formal, Smart casual and Casual filters for products with an Occasion attribute.
+
+- Winter Pine Pile Half-Zip in Forest Green. The ImageGen prompt specified dense pile, an ivory zipper and chest embroidery. The companion image shows the plain back in the same studio.
+- Summer Ivory Resort Shirt. The prompts specified a lightweight flax shirt with an open camp collar, brown buttons, a visible woven VEYORA chest label and a matching rear view.
+- Formal Charcoal Notch Blazer. The prompts specified shaped charcoal tailoring with notch lapels and a VEYORA welt tab, with a matching rear view and centre vent.
 
 Manifest v4 adds the Atelier Indigo Canvas Jacket and Lounge Quarter-Zip Fleece. The front images show a readable VEYORA chest label or embroidery. The matching rear images preserve each garment's cut, colour, and fabric. The four catalogue images and the separate staff atelier photo were generated with ImageGen. Product photography is stored under each product's local catalogue folder. The staff image is an editorial asset and is excluded from the product galleries.
 

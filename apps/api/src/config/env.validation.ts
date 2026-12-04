@@ -71,6 +71,8 @@ export const EnvSchema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().default('Veyora <no-reply@veyora.pk>'),
+  CHECKOUT_PICKUP_ADDRESS: z.string().trim().min(5).max(300).optional(),
+  CHECKOUT_PICKUP_WAREHOUSE_CODE: z.string().trim().min(1).max(30).optional(),
 
   CORS_ORIGINS: z.string().optional(),
 });
@@ -88,6 +90,9 @@ export function validateEnv(rawEnv: Record<string, unknown>): Env {
   }
   const env = result.data;
   const production = env.NODE_ENV === 'production';
+  if (Boolean(env.CHECKOUT_PICKUP_ADDRESS) !== Boolean(env.CHECKOUT_PICKUP_WAREHOUSE_CODE)) {
+    throw new Error('Configure both pickup address and warehouse code to enable pickup checkout.');
+  }
   storefrontOrigins(env.CORS_ORIGINS, production);
   if (production && env.EMAIL_PROVIDER !== 'smtp') {
     throw new Error('EMAIL_PROVIDER must be smtp in production.');

@@ -8,6 +8,7 @@
  * rotation signs the user out and returns them to /login.
  */
 
+import { PasswordInput } from '@/components/password-input';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -204,12 +205,12 @@ export default function AccountPage() {
     return (
       <AuthShell title="Account security">
         <p>Exit development admin preview to open a real account session.</p>
-        <Link href="/admin">Return to admin</Link>
+        <Link href="/">Return to the storefront</Link>
       </AuthShell>
     );
 
   return (
-    <AuthShell title={`Hello, ${user.firstName}`} subtitle={`Signed in as ${user.email}`}>
+    <AuthShell portal="account" title="My account" subtitle={`Signed in as ${user.email}`}>
       {notice ? <div style={successStyle}>{notice}</div> : null}
       {error ? <div style={errorStyle}>{error}</div> : null}
 
@@ -221,17 +222,11 @@ export default function AccountPage() {
           <Link href="/wishlist">Wishlist</Link>
         </nav>
       )}
-      <section style={{ marginTop: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.15rem' }}>Profile</h2>
-        <p style={{ color: '#4a5568', lineHeight: 1.7 }}>
+      <section className="store-account-summary" aria-label="Account details">
+        <strong>
           {user.firstName} {user.lastName}
-          <br />
-          Email: {user.email} {user.isEmailVerified ? '✅ verified' : '⚠️ not verified'}
-          <br />
-          Roles: {user.roles.join(', ') || '—'}
-          <br />
-          Two-factor authentication: {user.mfaEnabled ? 'enabled' : 'disabled'}
-        </p>
+        </strong>
+        <span>{user.isEmailVerified ? 'Email verified' : 'Email verification required'}</span>
         {!user.isEmailVerified ? (
           <p style={{ fontSize: '0.9rem' }}>
             <a href="/verify-email">Verify your email address →</a>
@@ -239,8 +234,8 @@ export default function AccountPage() {
         ) : null}
       </section>
 
-      <section style={{ marginTop: '2rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.15rem' }}>Active sessions</h2>
+      <details className="store-account-section">
+        <summary>Active sessions</summary>
         {sessions.length === 0 ? (
           <p style={{ color: '#4a5568' }}>No active sessions found.</p>
         ) : null}
@@ -274,18 +269,22 @@ export default function AccountPage() {
             </li>
           ))}
         </ul>
-        <button type="button" style={secondaryButtonStyle} onClick={() => void revokeAll()}>
+        <button
+          type="button"
+          disabled={!sessions.some((session) => !session.isCurrent)}
+          style={secondaryButtonStyle}
+          onClick={() => void revokeAll()}
+        >
           Sign out all other sessions
         </button>
-      </section>
+      </details>
 
-      <section style={{ marginTop: '2rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.15rem' }}>Change password</h2>
+      <details className="store-account-section">
+        <summary>Change password</summary>
         <form onSubmit={changePassword} noValidate>
           <label style={labelStyle}>
             Current password
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="current-password"
               required
               style={fieldStyle}
@@ -295,8 +294,7 @@ export default function AccountPage() {
           </label>
           <label style={{ ...labelStyle, marginTop: '0.75rem' }}>
             New password
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="new-password"
               required
               minLength={10}
@@ -307,8 +305,7 @@ export default function AccountPage() {
           </label>
           <label style={{ ...labelStyle, marginTop: '0.75rem' }}>
             Confirm new password
-            <input
-              type="password"
+            <PasswordInput
               autoComplete="new-password"
               required
               minLength={10}
@@ -321,10 +318,12 @@ export default function AccountPage() {
             Update password
           </button>
         </form>
-      </section>
+      </details>
 
-      <section style={{ marginTop: '2rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.15rem' }}>Two-factor authentication</h2>
+      <details className="store-account-section">
+        <summary>
+          Two-factor authentication <span>{user.mfaEnabled ? 'Enabled' : 'Off'}</span>
+        </summary>
         {user.mfaEnabled ? (
           <form onSubmit={disableMfa}>
             <p style={{ color: '#4a5568', fontSize: '0.9rem' }}>
@@ -382,7 +381,7 @@ export default function AccountPage() {
             </button>
           </>
         )}
-      </section>
+      </details>
 
       <section style={{ marginTop: '2rem', borderTop: '1px solid #e2e8f0', paddingTop: '1.5rem' }}>
         <button type="button" style={secondaryButtonStyle} onClick={() => void handleLogout()}>

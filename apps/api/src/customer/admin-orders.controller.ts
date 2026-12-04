@@ -13,7 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Transform, Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, Length, Matches, Max, Min } from 'class-validator';
 import { createSuccessResponse } from '@veyora/contracts';
 import { Permission } from '@veyora/types';
 import type { Request } from 'express';
@@ -24,7 +24,7 @@ import { OrdersService } from './orders.controller';
 
 class OrderPage {
   @Type(() => Number) @IsInt() @Min(1) @Max(10000) page = 1;
-  @IsOptional() @IsIn(['CONFIRMED', 'CANCELLED']) status?: string;
+  @IsOptional() @IsIn(['CONFIRMED', 'CANCELLED', 'FULFILLED']) status?: string;
 }
 class ReportingPeriod {
   @Type(() => Number) @IsInt() @Min(1) @Max(366) days = 30;
@@ -34,6 +34,9 @@ class CancelOrder {
   @IsString()
   @Length(1, 300)
   reason!: string;
+}
+class PickupPayment {
+  @Matches(/^(0|[1-9][0-9]{0,18})$/) paidMinorUnits!: string;
 }
 @Controller({ path: 'admin', version: '1' })
 export class AdminOrdersController {
@@ -123,6 +126,27 @@ export class AdminOrdersController {
       'Order cancelled.',
     );
   }
+  @Post('orders/:id/complete-pickup')
+  @HttpCode(200)
+  @UseGuards(BrowserWriteGuard)
+  @RequirePermissions(Permission.ORDERS_WRITE)
+  async completePickup(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: PickupPayment,
+    @Req() req: Request,
+  ) {
+    if (!req.user) throw new UnauthorizedException();
+    return createSuccessResponse(
+      await this.orders.completePickup(
+        id,
+        req.user.id,
+        body.paidMinorUnits,
+        req.correlationId ?? id,
+      ),
+      'Pickup recorded and stock updated.',
+    );
+  }
+
   @Get('reports/sales')
   @RequirePermissions(Permission.REPORTS_READ)
   async sales(@Query() q: ReportingPeriod) {

@@ -41,6 +41,8 @@ interface QuoteRow {
   available: number;
   amount: string | null;
   quantity: number;
+  imageUrl: string | null;
+  brand: string;
 }
 const guestCookie = 'veyora_guest_bag';
 export function guest(req: Request, res: Response): Owner {
@@ -86,11 +88,20 @@ export class BagService {
         UNION ALL SELECT c.id FROM categories c JOIN visible v ON v.id=c.parent_id WHERE c.is_active
       ), requested (id,quantity) AS (VALUES ${Prisma.join(items.map((i) => Prisma.sql`(${i.variantId}::uuid,${i.quantity}::int)`))})
       SELECT v.id AS "variantId",v.sku,p.slug,p.title_translations->>'en' AS title,v.color_name AS color,v.size_label AS size,r.quantity,
+        b.name AS brand, photo.url AS "imageUrl",
         CASE WHEN v.is_active AND p.status='ACTIVE' AND p.archived_at IS NULL AND b.is_active AND visible.id IS NOT NULL
           THEN pi.amount_minor_units::text END AS amount,
         COALESCE((SELECT sum(ib.on_hand_quantity-ib.reserved_quantity) FROM inventory_balances ib
           JOIN warehouses w ON w.id=ib.warehouse_id AND w.is_active WHERE ib.variant_id=v.id),0)::float8 AS available
       FROM requested r JOIN product_variants v ON v.id=r.id JOIN products p ON p.id=v.product_id JOIN brands b ON b.id=p.brand_id
+      LEFT JOIN LATERAL (
+        SELECT i.url FROM product_images i
+        LEFT JOIN product_variants iv ON iv.id=i.variant_id
+        WHERE i.product_id=p.id AND i.retired_at IS NULL
+          AND (i.variant_id=v.id OR i.variant_id IS NULL OR (iv.is_active AND iv.color_name=v.color_name))
+        ORDER BY CASE WHEN i.variant_id=v.id THEN 0 WHEN iv.color_name=v.color_name THEN 1 ELSE 2 END,
+          i.is_primary DESC,i.sort_order,i.id LIMIT 1
+      ) photo ON true
       LEFT JOIN visible ON visible.id=p.category_id
       LEFT JOIN price_lists pl ON pl.market_code=${market} AND pl.currency_code=${currency} AND pl.is_active AND pl.valid_from<=now() AND (pl.valid_to IS NULL OR pl.valid_to>now())
       LEFT JOIN price_list_items pi ON pi.price_list_id=pl.id AND pi.variant_id=v.id ORDER BY v.sku

@@ -31,6 +31,10 @@ interface Product {
   descriptionTranslations: { en: string };
   sizeChart: Pick<SizeChart, 'audience' | 'dimensionsMatrix'> | null;
   brand: { name: string };
+  category: { slug: string; nameTranslations: { en: string } };
+  season: string | null;
+  collection: string | null;
+  attributes: { name: string; value: string }[];
   fabricComposition: string | null;
   careInstructions: string | null;
   images: Media[];
@@ -43,7 +47,17 @@ function param(search: Search, key: string) {
 }
 function queryString(search: Search) {
   const query = new URLSearchParams();
-  for (const key of ['q', 'category', 'size', 'color', 'market', 'page']) {
+  for (const key of [
+    'q',
+    'category',
+    'family',
+    'size',
+    'color',
+    'season',
+    'occasion',
+    'market',
+    'page',
+  ]) {
     const value = param(search, key);
     if (value) query.set(key, value);
   }
@@ -71,19 +85,90 @@ export async function LiveCollection({ search }: { search: Search }) {
     next.set('page', String(page));
     return '/shop?' + next;
   }
+  const category = param(search, 'category');
+  const title = category
+    ? category.replaceAll('-', ' ').replace(/^./, (letter) => letter.toUpperCase())
+    : 'Shop all';
+  const season = param(search, 'season');
+  const family = param(search, 'family');
+  const department = ['men', 'women', 'kids'].includes(category);
+  const categories = [
+    ['Suits & tailoring', 'suits'],
+    ['Shirts & tops', 'shirts'],
+    ['Pants', 'pants'],
+    ['Jeans', 'jeans'],
+    ['Shorts', 'shorts'],
+    ['Dresses & skirts', 'dresses'],
+    ['Layers', 'layers'],
+  ] as const;
+  function categoryLink(nextFamily = '', formal = false) {
+    const next = new URLSearchParams(query);
+    next.delete('page');
+    if (nextFamily) next.set('family', nextFamily);
+    else next.delete('family');
+    if (formal) next.set('occasion', 'Formal');
+    else next.delete('occasion');
+    return '/shop?' + next;
+  }
   return (
     <main className="store-container">
       <nav aria-label="Breadcrumb">
         <Link href="/">Home</Link> / Shop
       </nav>
-      <h1>{param(search, 'category') || 'Shop all'}</h1>
+      <h1>{season ? `${title} · ${season}` : title}</h1>
+      {department && (
+        <nav
+          className="product-options store-category-shortcuts"
+          aria-label={title + ' categories'}
+        >
+          <Link
+            href={categoryLink()}
+            aria-current={!family && param(search, 'occasion') !== 'Formal' ? 'page' : undefined}
+          >
+            All
+          </Link>
+          {categories.map(([label, key]) => (
+            <Link
+              key={key}
+              href={categoryLink(key)}
+              aria-current={family === key ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+          <Link
+            href={categoryLink('', true)}
+            aria-current={param(search, 'occasion') === 'Formal' && !family ? 'page' : undefined}
+          >
+            Formal
+          </Link>
+        </nav>
+      )}
       <form method="get" action="/shop" className="store-filters">
+        {family && <input type="hidden" name="family" value={family} />}
         {(['q', 'category', 'size', 'color'] as const).map((key) => (
           <label key={key}>
             {{ q: 'Search', category: 'Category', size: 'Size', color: 'Colour' }[key]}
             <input name={key} defaultValue={param(search, key)} />
           </label>
         ))}
+        <label>
+          Season
+          <select name="season" defaultValue={param(search, 'season')}>
+            <option value="">All seasons</option>
+            <option>Winter</option>
+            <option>Summer</option>
+          </select>
+        </label>
+        <label>
+          Occasion
+          <select name="occasion" defaultValue={param(search, 'occasion')}>
+            <option value="">All occasions</option>
+            <option>Formal</option>
+            <option>Smart casual</option>
+            <option>Casual</option>
+          </select>
+        </label>
         <label>
           Shopping market
           <select name="market" defaultValue={result.market}>
@@ -122,6 +207,9 @@ export async function LiveCollection({ search }: { search: Search }) {
                 />
                 <h2>{p.titleTranslations.en}</h2>
               </Link>
+              <p>
+                {p.brand.name} · {p.category.nameTranslations.en}
+              </p>
               {price !== undefined && <p>From {storeMoney(price, result.market)}</p>}
             </article>
           );
@@ -156,7 +244,16 @@ export async function LiveProduct({ slug, search }: { slug: string; search: Sear
     p.variants[0];
   if (!selected) notFound();
   const colours = [...new Set(p.variants.map((v) => v.colorName))];
-  const sizes = p.variants.filter((v) => v.colorName === selected.colorName);
+  const sizeOrder = new Map(
+    p.sizeChart?.dimensionsMatrix.rows.map(({ size }, index) => [size, index]),
+  );
+  const sizes = p.variants
+    .filter((v) => v.colorName === selected.colorName)
+    .sort(
+      (a, b) =>
+        (sizeOrder.get(a.sizeLabel) ?? Infinity) - (sizeOrder.get(b.sizeLabel) ?? Infinity) ||
+        a.sizeLabel.localeCompare(b.sizeLabel, undefined, { numeric: true }),
+    );
   const galleryByUrl = new Map<string, Media>();
   for (const image of sizes
     .flatMap((variant) => variant.images)
@@ -170,7 +267,10 @@ export async function LiveProduct({ slug, search }: { slug: string; search: Sear
     <main className="store-container">
       <nav aria-label="Breadcrumb">
         <Link href={'/shop?market=' + encodeURIComponent(market)}>Shop</Link> /{' '}
-        {p.titleTranslations.en}
+        <Link href={{ pathname: '/shop', query: { market, category: p.category.slug } }}>
+          {p.category.nameTranslations.en}
+        </Link>{' '}
+        / {p.titleTranslations.en}
       </nav>
       <div className="live-product-layout">
         <section className="live-product-gallery" aria-label={selected.colorName + ' gallery'}>
@@ -238,15 +338,35 @@ export async function LiveProduct({ slug, search }: { slug: string; search: Sear
             market={result.market}
             available={selected.inStock}
           />
-          <p>{p.descriptionTranslations.en}</p>
-          {p.fabricComposition && <p>Materials · {p.fabricComposition}</p>}
-          {p.careInstructions && <p>Care · {p.careInstructions}</p>}
-          {p.sizeChart && (
-            <details>
-              <summary>Size guide and measurements</summary>
-              <SizeChartPreview chart={p.sizeChart} />
-            </details>
-          )}
+          <section
+            className="store-product-information"
+            aria-labelledby="product-information-title"
+          >
+            <h2 id="product-information-title">Product details</h2>
+            <p>{p.descriptionTranslations.en}</p>
+            {p.collection && <p>Collection · {p.collection}</p>}
+            {p.season && <p>Season · {p.season}</p>}
+            {p.attributes.some(({ name }) => name.toLowerCase() !== 'short description') && (
+              <dl className="store-product-specifications">
+                {p.attributes
+                  .filter(({ name }) => name.toLowerCase() !== 'short description')
+                  .map(({ name, value }) => (
+                    <div key={name}>
+                      <dt>{name}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+              </dl>
+            )}
+            {p.fabricComposition && <p>Materials · {p.fabricComposition}</p>}
+            {p.careInstructions && <p>Care · {p.careInstructions}</p>}
+            {p.sizeChart && (
+              <details>
+                <summary>Size guide and measurements</summary>
+                <SizeChartPreview chart={p.sizeChart} />
+              </details>
+            )}
+          </section>
         </div>
       </div>
     </main>

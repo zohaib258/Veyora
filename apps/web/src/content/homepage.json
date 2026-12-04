@@ -1,14 +1,37 @@
 {
-  "campaign": {
-    "collection": "Everyday Form",
-    "title": "The Oxford, in soft focus.",
-    "description": "Cotton Oxford cloth, an easy fit and two considered colours.",
-    "image": "/images/campaigns/everyday-form-lahore.jpg",
-    "alt": "Model wearing a navy shirt and ecru trousers in a sunlit courtyard",
-    "action": "Explore the Oxford",
-    "href": "/shop/pocket-oxford-button-down"
+  "campaigns": [
+    {
+      "collection": "Veyora Winter",
+      "title": "Winter Pine Pile Half-Zip",
+      "description": "Deep forest fleece, an ivory half-zip and embroidered VEYORA on the chest.",
+      "image": "/images/catalogue/veyora-winter-pine-pile-half-zip/forest-front.jpg",
+      "alt": "Forest-green pile fleece with an ivory half-zip and VEYORA embroidery",
+      "action": "Explore the winter fleece",
+      "href": "/shop/veyora-winter-pine-pile-half-zip"
+    },
+    {
+      "collection": "Veyora Summer",
+      "title": "Summer Ivory Resort Shirt",
+      "description": "Light flax linen, an open camp collar and a woven VEYORA pocket label.",
+      "image": "/images/catalogue/veyora-summer-ivory-resort-shirt/ivory-front.jpg",
+      "alt": "Ivory short-sleeve linen shirt with a chest pocket and VEYORA label",
+      "action": "Explore the summer shirt",
+      "href": "/shop/veyora-summer-ivory-resort-shirt"
+    },
+    {
+      "collection": "Veyora Formal",
+      "title": "Formal Charcoal Notch Blazer",
+      "description": "A tailored waist, two-button front and discreet VEYORA branding.",
+      "image": "/images/catalogue/veyora-formal-charcoal-notch-blazer/charcoal-front.jpg",
+      "alt": "Charcoal formal blazer with notch lapels and a small VEYORA tab",
+      "action": "Explore the formal blazer",
+      "href": "/shop/veyora-formal-charcoal-notch-blazer"
+    }
+  ],
+  "newArrivals": {
+    "title": "New arrivals",
+    "limit": 4
   },
-  "newArrivals": { "title": "New arrivals", "limit": 4 },
   "story": {
     "title": "Veyora",
     "description": "Our collection begins with everyday pieces, tactile fabrics and the colours of Lahore. Explore each garment in detail, from the weave to the last measurement.",

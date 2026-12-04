@@ -5,6 +5,7 @@
  * Password login with the MFA challenge branch (TOTP code step).
  */
 
+import { PasswordInput } from '@/components/password-input';
 import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ApiError } from '@/lib/api';
@@ -70,8 +71,7 @@ export function LoginForm({ audience = 'customer' }: { audience?: 'customer' | '
 
       <label style={{ ...labelStyle, marginTop: '1rem' }}>
         Password
-        <input
-          type="password"
+        <PasswordInput
           autoComplete="current-password"
           required
           style={fieldStyle}

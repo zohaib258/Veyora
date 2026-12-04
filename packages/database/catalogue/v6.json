@@ -1,0 +1,103 @@
+{
+  "version": 6,
+  "products": [
+    {
+      "slug": "veyora-kids-sky-poplin-shirt",
+      "title": "Veyora Kids Sky Poplin Shirt",
+      "short": "Sky-blue short-sleeve cotton poplin with a white VEYORA pocket tab.",
+      "description": "Crisp, lightweight sky-blue poplin with a point collar, five white buttons and turn-up sleeves. A curved hem sits comfortably untucked. The chest patch pocket carries a visible white VEYORA tab.",
+      "department": "kids",
+      "category": "kids-poplin-shirts",
+      "audience": "KIDS",
+      "type": "Short-sleeve poplin shirt",
+      "collection": "Veyora School Days",
+      "season": "Summer",
+      "fabric": "100% cotton poplin",
+      "fit": "Straight body with room through the shoulders",
+      "care": "Wash with light colours in cold water. Line dry and iron on the reverse of the label.",
+      "seoTitle": "Veyora Kids Sky Poplin Shirt",
+      "seoDescription": "Sky-blue kids' poplin shirt with short turn-up cuffs and a branded chest pocket.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 369000,
+        "GBP": 2900,
+        "USD": 3500,
+        "AED": 12900,
+        "SAR": 13500,
+        "EUR": 3200
+      },
+      "skuPrefix": "VY-KSP01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Collar": "Point",
+        "Brand detail": "White VEYORA pocket tab"
+      },
+      "measurements": {
+        "instructions": "Lay the buttoned shirt flat. Double the underarm width for the chest. Measure length from the back collar seam to the hem.",
+        "columns": [
+          { "key": "chest", "label": "Chest circumference", "values": [66, 68, 70, 73, 76, 79] },
+          { "key": "length", "label": "Back length", "values": [42, 44, 46, 48, 50, 52] }
+        ]
+      },
+      "assetFolder": "veyora-kids-sky-poplin-shirt",
+      "colors": [
+        {
+          "name": "Sky Blue",
+          "hex": "#A1C3E9",
+          "code": "SK",
+          "photos": ["sky-front", "sky-back"],
+          "stock": [5, 8, 11, 12, 7, 4]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-tobacco-straight-twill-chinos",
+      "title": "Veyora Tobacco Straight Twill Chinos",
+      "short": "Tobacco-brown straight-leg twill chinos with a woven VEYORA waistband label.",
+      "description": "Cotton twill with a pressed crease, an even straight leg and two angled pockets. Belt loops and a button-and-fly closure hold the waistband in place. A cream woven VEYORA tab sits beside the right front belt loop.",
+      "department": "men",
+      "category": "straight-twill-chinos",
+      "audience": "MEN",
+      "type": "Straight twill chinos",
+      "collection": "Veyora Weekday",
+      "season": "Year-round",
+      "fabric": "98% cotton, 2% elastane",
+      "fit": "Mid rise, straight leg, 32-inch inseam",
+      "care": "Wash inside out with similar colours at 30°C and hang to dry. Shape the crease with a warm iron.",
+      "seoTitle": "Veyora Tobacco Straight Twill Chinos",
+      "seoDescription": "Tobacco-brown straight-leg cotton chinos with a pressed crease and a cream VEYORA waistband label.",
+      "sizes": ["W28-L32", "W30-L32", "W32-L32", "W34-L32", "W36-L32", "W38-L32"],
+      "prices": {
+        "PKR": 829000,
+        "GBP": 6100,
+        "USD": 7500,
+        "AED": 27900,
+        "SAR": 28900,
+        "EUR": 6900
+      },
+      "skuPrefix": "VY-TTC01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Rise": "Mid rise",
+        "Brand detail": "Cream VEYORA waistband label"
+      },
+      "measurements": {
+        "instructions": "Button the waistband and lay the trousers flat. Double the waistband width for the waist. Measure along the inside leg from crotch seam to hem.",
+        "columns": [
+          { "key": "waist", "label": "Garment waist", "values": [72, 77, 82, 87, 92, 97] },
+          { "key": "inseam", "label": "Inseam", "values": [81, 81, 81, 81, 81, 81] }
+        ]
+      },
+      "assetFolder": "veyora-tobacco-straight-twill-chinos",
+      "colors": [
+        {
+          "name": "Tobacco Brown",
+          "hex": "#795133",
+          "code": "TB",
+          "photos": ["tobacco-front", "tobacco-back"],
+          "stock": [3, 7, 14, 11, 5, 1]
+        }
+      ]
+    }
+  ]
+}

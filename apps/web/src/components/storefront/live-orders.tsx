@@ -1,9 +1,9 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { MarketCode } from '@veyora/types';
-import { apiRequest } from '@/lib/api';
+import { ApiError, apiRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import { useAsyncData } from '@/lib/use-async-data';
 import { storeMoney, moneyInCurrency } from '@/lib/services/storefront.service';
@@ -18,6 +18,14 @@ interface Order {
   createdAt: string;
 }
 interface Details extends Order {
+  paymentMethod: string;
+  shippingAddress?: {
+    recipient: string;
+    street: string;
+    street2?: string;
+    city: string;
+    postalCode?: string;
+  };
   items: {
     sku: string;
     title: string;
@@ -32,57 +40,137 @@ interface Quote {
   subtotal: string | null;
   lines: { sku: string; quantity: number; title: string }[];
 }
+interface SavedAddress {
+  id: string;
+  fullName: string;
+  phoneNumber: string;
+  addressLine1: string;
+  addressLine2: string | null;
+  city: string;
+  postalCode: string | null;
+  countryCode: MarketCode;
+}
+const checkoutFields = [
+  ['recipient', 'Recipient name', 200, 'name'],
+  ['phone', 'Phone', 30, 'tel'],
+  ['street', 'Street address', 255, 'address-line1'],
+  ['street2', 'Apartment or suite (optional)', 255, 'address-line2'],
+  ['city', 'City', 100, 'address-level2'],
+  ['postalCode', 'Postal code (optional)', 20, 'postal-code'],
+] as const;
 const prefix = (user: boolean) => (user ? '/customer' : '/guest');
+export type CheckoutOption =
+  { mode: 'development' | 'unavailable' } | { mode: 'pay-at-pickup'; pickupAddress: string };
+
+export function getCheckoutOptions(market: MarketCode) {
+  return apiRequest<CheckoutOption>('/storefront/checkout-options?market=' + market, {
+    auth: false,
+  });
+}
+
 export function LiveCheckout({ market }: { market: MarketCode }) {
   const { user, status } = useAuth();
-  if (status === 'loading') return <p>Loading account…</p>;
-  if (process.env.NODE_ENV === 'production')
+  const option = useAsyncData(() => getCheckoutOptions(market), [market]);
+  if (status === 'loading' || option.loading) return <p role="status">Loading checkout…</p>;
+  if (option.error)
     return (
       <main className="store-container">
         <h1>Checkout</h1>
-        <p>Ordering is available in the local development simulator.</p>
+        <p role="alert">{option.error}</p>
+        <button type="button" onClick={option.reload}>
+          Retry
+        </button>
+      </main>
+    );
+  if (!option.data || option.data.mode === 'unavailable')
+    return (
+      <main className="store-container">
+        <h1>Checkout</h1>
+        <p>Ordering is currently unavailable in this market.</p>
+        <Link href="/cart">Back to your bag</Link>
       </main>
     );
   return (
-    <CheckoutForm key={(user?.id ?? 'guest') + market} account={Boolean(user)} market={market} />
+    <CheckoutForm
+      key={(user?.id ?? 'guest') + market}
+      account={Boolean(user)}
+      market={market}
+      pickupAddress={option.data.mode === 'pay-at-pickup' ? option.data.pickupAddress : undefined}
+    />
   );
 }
-function CheckoutForm({ account, market }: { account: boolean; market: MarketCode }) {
+function CheckoutForm({
+  account,
+  market,
+  pickupAddress,
+}: {
+  account: boolean;
+  market: MarketCode;
+  pickupAddress?: string;
+}) {
   const router = useRouter();
   const bag = useAsyncData(
     () => apiRequest<Quote>(prefix(account) + '/bag?market=' + market, { auth: account }),
     [account, market],
   );
-  const [key, setKey] = useState<string | null>(null);
+  const addresses = useAsyncData(
+    () =>
+      account && !pickupAddress
+        ? apiRequest<SavedAddress[]>('/customer/addresses')
+        : Promise.resolve([]),
+    [account, pickupAddress],
+  );
+  const [address, setAddress] = useState({
+    recipient: '',
+    phone: '',
+    street: '',
+    street2: '',
+    city: '',
+    postalCode: '',
+  });
+  const [selectedAddress, setSelectedAddress] = useState('');
+  const attempts = useRef(new Map<string, string>());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!bag.data?.revision || busy) return;
-    const form = Object.fromEntries(new FormData(event.currentTarget));
-    const requestId = key ?? crypto.randomUUID();
-    setKey(requestId);
+    const signature = JSON.stringify([bag.data.revision, address]);
+    const requestId = attempts.current.get(signature) ?? crypto.randomUUID();
+    attempts.current.set(signature, requestId);
     setBusy(true);
     setError('');
     try {
       const order = await apiRequest<Order>(prefix(account) + '/orders', {
         auth: account,
         method: 'POST',
-        body: { ...form, market, requestId, revision: bag.data.revision },
+        body: {
+          ...(pickupAddress ? { recipient: address.recipient, phone: address.phone } : address),
+          market,
+          requestId,
+          revision: bag.data.revision,
+        },
       });
       router.push('/orders/' + order.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to place order.');
+      if (e instanceof ApiError && e.status === 409) bag.reload();
       setBusy(false);
     }
   }
   return (
     <main className="store-container">
-      <h1>Development checkout</h1>
-      <p>
-        Simulated pickup and cash on delivery. No payment is collected or shipment dispatched.
-        Shipping and tax under this development fixture are zero.
-      </p>
+      <h1>{pickupAddress ? 'Pay at pickup' : 'Development checkout'}</h1>
+      {pickupAddress ? (
+        <p>
+          Collect and pay for your order at <strong>{pickupAddress}</strong>.
+        </p>
+      ) : (
+        <p>
+          Simulated pickup and cash on delivery. No payment is collected or shipment dispatched.
+          Shipping and tax under this development fixture are zero.
+        </p>
+      )}
       {bag.loading ? (
         <p>Loading bag…</p>
       ) : bag.error ? (
@@ -102,22 +190,67 @@ function CheckoutForm({ account, market }: { account: boolean; market: MarketCod
           </ul>
           <p>Total · {storeMoney(bag.data.subtotal, market)}</p>
           <form onSubmit={submit} className="store-form">
-            {(
-              [
-                ['recipient', 'Recipient name', 200],
-                ['phone', 'Phone', 30],
-                ['street', 'Street address', 255],
-                ['city', 'City', 100],
-              ] as const
-            ).map(([name, label, max]) => (
-              <label key={name}>
-                {label}
-                <input required maxLength={max} name={name} />
+            {account && addresses.data?.some((entry) => entry.countryCode === market) && (
+              <label>
+                Saved address
+                <select
+                  value={selectedAddress}
+                  onChange={(event) => {
+                    setSelectedAddress(event.target.value);
+                    const entry = addresses.data?.find(
+                      (item) => item.id === event.target.value && item.countryCode === market,
+                    );
+                    if (entry)
+                      setAddress({
+                        recipient: entry.fullName,
+                        phone: entry.phoneNumber,
+                        street: entry.addressLine1,
+                        street2: entry.addressLine2 ?? '',
+                        city: entry.city,
+                        postalCode: entry.postalCode ?? '',
+                      });
+                  }}
+                >
+                  <option value="">Enter an address</option>
+                  {addresses.data
+                    .filter((entry) => entry.countryCode === market)
+                    .map((entry) => (
+                      <option key={entry.id} value={entry.id}>
+                        {entry.fullName} · {entry.addressLine1}
+                      </option>
+                    ))}
+                </select>
               </label>
-            ))}
+            )}
+            {account && addresses.error && (
+              <p role="status">Saved addresses are unavailable. You can enter one below.</p>
+            )}
+            {checkoutFields
+              .filter(([name]) => !pickupAddress || name === 'recipient' || name === 'phone')
+              .map(([name, label, max, autoComplete]) => (
+                <label key={name}>
+                  {label}
+                  <input
+                    required={name !== 'street2' && name !== 'postalCode'}
+                    type={name === 'phone' ? 'tel' : 'text'}
+                    autoComplete={autoComplete}
+                    maxLength={max}
+                    name={name}
+                    value={address[name]}
+                    onChange={(event) => {
+                      setAddress((current) => ({ ...current, [name]: event.target.value }));
+                      if (selectedAddress) setSelectedAddress('');
+                    }}
+                  />
+                </label>
+              ))}
             <p>Country · {market}</p>
             <button disabled={busy}>
-              {busy ? 'Placing order…' : 'Place unpaid development order'}
+              {busy
+                ? 'Placing order…'
+                : pickupAddress
+                  ? 'Reserve for pickup'
+                  : 'Place unpaid development order'}
             </button>
           </form>
         </>
@@ -137,6 +270,7 @@ export function LiveOrders({ id }: { id?: string }) {
 }
 function OrderList({ account, id }: { account: boolean; id?: string }) {
   const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [failure, setFailure] = useState('');
   const result = useAsyncData(async () => {
     const path = prefix(account) + '/orders';
@@ -178,15 +312,53 @@ function OrderList({ account, id }: { account: boolean; id?: string }) {
               {l.quantity} × {l.title} · {l.colorName} · {l.sizeLabel} · {l.sku}
             </p>
           ))}
+          {result.data?.detail?.shippingAddress && (
+            <section
+              aria-label={
+                result.data.detail.paymentMethod === 'PAY_AT_PICKUP'
+                  ? 'Pickup location'
+                  : 'Order address'
+              }
+            >
+              <h2>
+                {result.data.detail.paymentMethod === 'PAY_AT_PICKUP'
+                  ? 'Pickup location'
+                  : 'Order address'}
+              </h2>
+              <address>
+                {result.data.detail.shippingAddress.recipient}
+                <br />
+                {result.data.detail.shippingAddress.street}
+                <br />
+                {result.data.detail.shippingAddress.street2 && (
+                  <>
+                    {result.data.detail.shippingAddress.street2}
+                    <br />
+                  </>
+                )}
+                {[
+                  result.data.detail.shippingAddress.city,
+                  result.data.detail.shippingAddress.postalCode,
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+              </address>
+            </section>
+          )}
         </>
       )}
       {result.data?.detail?.status === 'CONFIRMED' &&
+        result.data.detail.paymentStatus === 'UNPAID' &&
+        ['DEVELOPMENT_COD', 'PAY_AT_PICKUP'].includes(result.data.detail.paymentMethod) &&
         id &&
         (confirming ? (
           <section>
             <p>Cancel this unpaid order and release its reserved stock?</p>
             <button
+              disabled={cancelling}
               onClick={async () => {
+                setCancelling(true);
+                setFailure('');
                 try {
                   await apiRequest(
                     prefix(account) + '/orders/' + encodeURIComponent(id) + '/cancel',
@@ -196,12 +368,16 @@ function OrderList({ account, id }: { account: boolean; id?: string }) {
                   result.reload();
                 } catch (e) {
                   setFailure(e instanceof Error ? e.message : 'Cancellation failed.');
+                } finally {
+                  setCancelling(false);
                 }
               }}
             >
-              Confirm cancellation
+              {cancelling ? 'Cancelling…' : 'Confirm cancellation'}
             </button>{' '}
-            <button onClick={() => setConfirming(false)}>Keep order</button>
+            <button disabled={cancelling} onClick={() => setConfirming(false)}>
+              Keep order
+            </button>
           </section>
         ) : (
           <button onClick={() => setConfirming(true)}>Cancel order</button>
