@@ -62,6 +62,36 @@
   cursor: not-allowed !important;
 }
 
+.veyora-initial-admin-steps {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--store-border);
+}
+
+.veyora-initial-admin-steps h2 {
+  font-size: 1.2rem;
+}
+
+.veyora-initial-admin-steps ol {
+  padding-inline-start: 1.4rem;
+}
+
+.veyora-initial-admin-steps li + li {
+  margin-top: 0.85rem;
+}
+
+.veyora-initial-admin-steps details {
+  margin-top: 0.6rem;
+}
+
+.veyora-initial-admin-steps pre {
+  padding: 0.85rem;
+  overflow-x: auto;
+  border: 1px solid var(--store-border);
+  background: white;
+  font-size: 0.85rem;
+}
+
 @media (min-width: 768px) {
   .veyora-auth-layout {
     grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);

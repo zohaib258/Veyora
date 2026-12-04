@@ -25,8 +25,9 @@ pnpm.cmd catalogue:import
 
 ## Set up the first Super Admin in the browser
 
-1. Register a local operator account. Verify its email using the local mail sink, enable two-factor authentication at `/account`, then sign out.
-2. In the PowerShell window you use to start Veyora, set the verified operator email and generate a fresh setup key. The last command places the key on your clipboard without printing it.
+1. Open [Register](http://localhost:3000/register) or use your existing local account. In your editor, open `apps/api/.dev-mail-sink.jsonl` or the path configured by `DEV_MAIL_SINK_PATH`. Find the newest `email_verification` entry for your email and open the URL in `textBody`. If the URL expires, request another on the [verification page](http://localhost:3000/verify-email).
+2. Sign in, go to [Account security](http://localhost:3000/account), select **Set up MFA**, scan the QR code in an authenticator app, and enter its six-digit code. Then sign out.
+3. Stop the running local stack with Ctrl+C in its terminal. From the Veyora folder, run these PowerShell commands with the same verified email. The key is copied to your clipboard without printing it.
 
 ```powershell
 $env:VEYORA_INITIAL_ADMIN_EMAIL = 'your-verified-account@example.test'
@@ -35,8 +36,8 @@ Set-Clipboard -Value $env:VEYORA_INITIAL_ADMIN_SETUP_KEY
 pnpm.cmd local:dev
 ```
 
-3. Sign in with your authenticator code. Open [Set up the first Super Admin](http://localhost:3000/account/initial-admin), paste the setup key and select **Assign Super Admin**.
-4. Sign in again with MFA. Open **Admin → Staff → Invitations** to add team members and assign their roles.
+4. Sign in with your authenticator code. Open [Set up the first Super Admin](http://localhost:3000/account/initial-admin), paste the setup key and select **Assign Super Admin**.
+5. Sign in again with MFA. Open **Admin → Staff → Invitations** to add team members and assign their roles.
 
 After setup, stop the local app, clear the clipboard, remove the two environment variables and restart. The audit event permanently closes initial setup, including the operator CLI. The browser flow is enabled only in development with both database URLs set to the approved local target.
 
