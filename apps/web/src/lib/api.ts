@@ -10,7 +10,11 @@
  * - Errors surface as ApiError with the standard envelope message.
  */
 
-export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
+const localApiUrl = 'http://localhost:4000/api/v1';
+
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/+$/, '') ||
+  (process.env.NODE_ENV === 'production' ? '' : localApiUrl);
 
 export interface ApiErrorDetail {
   field?: string;
@@ -62,14 +66,20 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'DELETE' | 'PATCH' | 'PUT';
   body?: unknown;
+  imageBytes?: Blob;
   /** Attach the bearer token and attempt silent refresh on 401 (default true). */
   auth?: boolean;
 }
 
 async function rawRequest<T>(path: string, options: RequestOptions): Promise<T> {
+  if (!API_BASE_URL) throw new ApiError(0, 'The Veyora API is not configured.');
   const headers: Record<string, string> = { accept: 'application/json' };
-  if (options.body !== undefined) {
-    headers['content-type'] = 'application/json';
+  if (options.method && options.method !== 'GET') {
+    headers['content-type'] = options.imageBytes ? 'application/octet-stream' : 'application/json';
+  }
+  if (typeof document !== 'undefined' && (path === '/auth/refresh' || path === '/auth/logout')) {
+    const token = document.cookie.split('; ').find((entry) => entry.startsWith('veyora_csrf_v2='));
+    if (token) headers['x-csrf-token'] = token.slice('veyora_csrf_v2='.length);
   }
   if (options.auth !== false && accessToken) {
     headers.authorization = `Bearer ${accessToken}`;
@@ -81,7 +91,7 @@ async function rawRequest<T>(path: string, options: RequestOptions): Promise<T> 
       method: options.method ?? 'GET',
       headers,
       credentials: 'include',
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body: options.imageBytes ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
       cache: 'no-store',
     });
   } catch {

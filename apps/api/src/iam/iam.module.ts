@@ -1,3 +1,5 @@
+import { StaffInvitationsController } from './controllers/staff-invitations.controller';
+import { StaffController } from './controllers/staff.controller';
 /**
  * Veyora IAM Module (Phase 3)
  * Authentication, RBAC authorization, sessions, MFA, email delivery and
@@ -29,7 +31,7 @@ import { TokenService } from './services/token.service';
     // from the environment at signing/verification time (TokenService).
     JwtModule.register({}),
   ],
-  controllers: [AuthController, SessionsController],
+  controllers: [AuthController, SessionsController, StaffInvitationsController, StaffController],
   providers: [
     RequestContextService,
     IamCryptoService,

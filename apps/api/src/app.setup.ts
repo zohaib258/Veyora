@@ -6,6 +6,7 @@
 
 import type { INestApplication } from '@nestjs/common';
 import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { storefrontOrigins } from './config/env.validation';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import {
@@ -62,12 +63,11 @@ export function configureApp(app: INestApplication): void {
   );
 
   // CORS restricted to the configured storefront origins (SECURITY.md §4).
-  const corsOrigins = (process.env['CORS_ORIGINS'] || '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
   app.enableCors({
-    origin: corsOrigins.length > 0 ? corsOrigins : true,
+    origin: storefrontOrigins(
+      process.env['CORS_ORIGINS'],
+      process.env['NODE_ENV'] === 'production',
+    ),
     credentials: true,
     exposedHeaders: [CORRELATION_ID_HEADER],
   });

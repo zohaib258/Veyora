@@ -10,6 +10,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { Role } from '@veyora/types';
 import { ApiError, apiRequest } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 import {
@@ -49,7 +51,7 @@ function shortAgent(userAgent: string | null): string {
 
 export default function AccountPage() {
   const router = useRouter();
-  const { user, status, logout, refreshUser } = useAuth();
+  const { user, status, logout, refreshUser, isAdminPreview } = useAuth();
 
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
@@ -80,10 +82,10 @@ export default function AccountPage() {
   }, []);
 
   useEffect(() => {
-    if (status === 'authenticated') {
+    if (status === 'authenticated' && !isAdminPreview) {
       void loadSessions();
     }
-  }, [status, loadSessions]);
+  }, [status, isAdminPreview, loadSessions]);
 
   async function handleLogout() {
     await logout();
@@ -175,8 +177,8 @@ export default function AccountPage() {
     try {
       await apiRequest('/auth/mfa/disable', { method: 'POST', body: { code: disableCode } });
       setDisableCode('');
-      setNotice('Two-factor authentication has been disabled.');
-      await refreshUser();
+      await logout();
+      router.replace('/login');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not disable MFA.');
     }
@@ -198,11 +200,19 @@ export default function AccountPage() {
     );
   }
 
+  if (isAdminPreview) return (
+    <AuthShell title="Account security">
+      <p>Exit development admin preview to open a real account session.</p>
+      <Link href="/admin">Return to admin</Link>
+    </AuthShell>
+  );
+
   return (
     <AuthShell title={`Hello, ${user.firstName}`} subtitle={`Signed in as ${user.email}`}>
       {notice ? <div style={successStyle}>{notice}</div> : null}
       {error ? <div style={errorStyle}>{error}</div> : null}
 
+      {user.roles.includes(Role.CUSTOMER) && <nav aria-label="Shopping account" className="store-actions"><Link href="/account/profile">Shopping profile</Link><Link href="/account/addresses">Addresses</Link><Link href="/orders">Orders</Link><Link href="/wishlist">Wishlist</Link></nav>}
       <section style={{ marginTop: '1.5rem' }}>
         <h2 style={{ fontSize: '1.15rem' }}>Profile</h2>
         <p style={{ color: '#4a5568', lineHeight: 1.7 }}>

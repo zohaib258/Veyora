@@ -35,8 +35,12 @@ function jsonResponse<T>(data: T, status = 200): Response {
 }
 
 function Probe() {
-  const { status, user } = useAuth();
-  return <div data-testid="status">{`${status}:${user?.email ?? ''}`}</div>;
+  const { status, user, enterAdminPreview, exitAdminPreview } = useAuth();
+  return <div>
+    <span data-testid="status">{`${status}:${user?.email ?? ''}`}</span>
+    <button aria-label="Enter preview" onClick={enterAdminPreview} />
+    <button aria-label="Exit preview" onClick={exitAdminPreview} />
+  </div>;
 }
 
 let container: HTMLDivElement;
@@ -70,6 +74,7 @@ async function waitForText(expected: string): Promise<void> {
 beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
+  window.sessionStorage.clear();
   window.history.replaceState({}, '', '/account');
   document.cookie = 'veyora_has_session=; Max-Age=0; path=/';
 });
@@ -82,8 +87,40 @@ afterEach(async () => {
     root = null;
   }
   container.remove();
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('Admin preview lifecycle', () => {
+  it('clears the development preview identity and flag on exit without calling auth', async () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    window.history.replaceState({}, '', '/shop/sample');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await renderProvider();
+    await waitForText('anonymous:');
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Enter preview"]')?.click());
+    await waitForText('authenticated:preview.admin@veyora.local');
+    expect(window.sessionStorage.length).toBe(1);
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Exit preview"]')?.click());
+    await waitForText('anonymous:');
+    expect(window.sessionStorage.length).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('ignores stored preview flags and entry attempts in production', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    window.history.replaceState({}, '', '/shop');
+    window.sessionStorage.setItem('veyora_admin_preview_v1', '1');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    await renderProvider();
+    await waitForText('anonymous:');
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Enter preview"]')?.click());
+    await waitForText('anonymous:');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });
 
 describe('AuthProvider bootstrap', () => {

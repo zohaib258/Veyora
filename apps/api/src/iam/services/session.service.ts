@@ -15,6 +15,7 @@ import { IamCryptoService } from './crypto.service';
 import { IAM_TOKEN_CONSTANTS, SESSION_REVOCATION_REASONS } from '../iam.constants';
 
 export interface SessionCreateInput {
+  mfaVerifiedAt?: Date;
   userId: string;
   ipAddress?: string;
   userAgent?: string;
@@ -61,6 +62,7 @@ export class SessionService {
         id: sessionId,
         userId: input.userId,
         familyId: sessionId,
+        mfaVerifiedAt: input.mfaVerifiedAt,
         tokenHash,
         expiresAt: new Date(Date.now() + IAM_TOKEN_CONSTANTS.REFRESH_TOKEN_TTL_MS),
         ipAddress: input.ipAddress,
@@ -115,6 +117,7 @@ export class SessionService {
         data: {
           userId: existing.userId,
           familyId: existing.familyId,
+          mfaVerifiedAt: existing.mfaVerifiedAt,
           tokenHash: successorHash,
           expiresAt: new Date(Date.now() + IAM_TOKEN_CONSTANTS.REFRESH_TOKEN_TTL_MS),
           lastUsedAt: now,

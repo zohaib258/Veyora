@@ -5,6 +5,7 @@
   "main": "./dist/main.js",
   "scripts": {
     "build": "tsc",
+    "dev:connected": "node --watch dist/main.js",
     "start": "node dist/main.js",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist *.tsbuildinfo",
@@ -31,6 +32,7 @@
     "otplib": "^13.6.0",
     "qrcode": "^1.5.4",
     "reflect-metadata": "^0.2.2",
+    "sharp": "0.35.5",
     "rxjs": "^7.8.1",
     "zod": "^3.24.2"
   },

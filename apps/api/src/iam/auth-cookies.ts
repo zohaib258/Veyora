@@ -6,6 +6,7 @@
  * storefront skip silent refresh on public pages when no session exists.
  */
 
+import { createHash } from 'node:crypto';
 import type { Response } from 'express';
 import {
   CSRF_COOKIE_NAME,
@@ -24,6 +25,10 @@ function isProduction(): boolean {
   return process.env['NODE_ENV'] === 'production';
 }
 
+export function csrfForRefresh(rawToken: string): string {
+  return createHash('sha256').update('veyora-csrf-v1:').update(rawToken).digest('base64url');
+}
+
 export function setRefreshCookies(res: Response, rawToken: string, _meta?: CookieMeta): void {
   const maxAge = 7 * 24 * 60 * 60 * 1000; // SECURITY.md §4: 7-day TTL
   res.cookie(REFRESH_COOKIE_NAME, rawToken, {
@@ -33,11 +38,11 @@ export function setRefreshCookies(res: Response, rawToken: string, _meta?: Cooki
     path: REFRESH_COOKIE_PATH,
     maxAge,
   });
-  res.cookie(CSRF_COOKIE_NAME, '1', {
+  res.cookie(CSRF_COOKIE_NAME, csrfForRefresh(rawToken), {
     httpOnly: false,
     secure: isProduction(),
     sameSite: 'strict',
-    path: REFRESH_COOKIE_PATH,
+    path: '/',
     maxAge,
   });
   // Readable by the storefront (no token material); same lifetime as the session.
@@ -52,7 +57,7 @@ export function setRefreshCookies(res: Response, rawToken: string, _meta?: Cooki
 
 export function clearRefreshCookies(res: Response): void {
   res.clearCookie(REFRESH_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
-  res.clearCookie(CSRF_COOKIE_NAME, { path: REFRESH_COOKIE_PATH });
+  res.clearCookie(CSRF_COOKIE_NAME, { path: '/' });
   res.clearCookie(SESSION_HINT_COOKIE_NAME, { path: SESSION_HINT_COOKIE_PATH });
 }
 

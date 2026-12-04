@@ -3,7 +3,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { EnvSchema, validateEnv } from '../src/config/env.validation';
+import { EnvSchema, storefrontOrigins, validateEnv } from '../src/config/env.validation';
 
 describe('EnvSchema / validateEnv', () => {
   const validEnv = {
@@ -59,6 +59,29 @@ describe('EnvSchema / validateEnv', () => {
   it('coerces PORT strings into numbers', () => {
     const parsed = EnvSchema.parse({ ...validEnv, PORT: '4100' });
     expect(parsed.PORT).toBe(4100);
+  });
+
+  it.each([
+    undefined,
+    '',
+    ' ',
+    '*',
+    'null',
+    'https://*.example.test',
+    'https://shop.test/path',
+    'http://shop.test',
+  ])('fails closed for invalid production CORS setting %s', (value) => {
+    expect(() => validateEnv({ ...validEnv, NODE_ENV: 'production', CORS_ORIGINS: value })).toThrow(
+      /CORS_ORIGINS/,
+    );
+  });
+
+  it('uses explicit storefront origins', () => {
+    expect(storefrontOrigins(undefined, false)).toEqual(['http://localhost:3000']);
+    expect(storefrontOrigins('https://shop.test, https://admin.test', true)).toEqual([
+      'https://shop.test',
+      'https://admin.test',
+    ]);
   });
 
   it('rejects invalid NODE_ENV values', () => {

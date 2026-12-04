@@ -1,67 +1,77 @@
-import { MarketCode, CurrencyCode } from '@veyora/types';
+'use client';
+
+import Link from 'next/link';
+import { MediaImage } from '@/components/admin/media-image';
+import { ProductGrid, StoreAvailability } from '@/components/storefront/catalogue';
+import { useStore } from '@/components/storefront/store-provider';
+import campaignContent from '@/content/homepage.json';
+import { apiRequest } from '@/lib/api';
+import { useAsyncData } from '@/lib/use-async-data';
+
+function ConnectedHome(){
+  const {campaign,story,newArrivals}=campaignContent;
+  const items=useAsyncData(()=>apiRequest<{products:{id:string;slug:string;titleTranslations:{en:string};images:{url:string}[];variants:{images:{url:string}[]}[]}[]}>('/storefront/products?limit='+newArrivals.limit,{auth:false}),[]);
+  return <main><section className="editorial-hero">
+    <img src={campaign.image} alt={campaign.alt} fetchPriority="high" width={1536} height={1024}/>
+    <div className="editorial-copy"><p>{campaign.collection}</p><h1>{campaign.title}</h1><p>{campaign.description}</p><Link className="store-button" href={campaign.href}>{campaign.action}</Link></div>
+  </section><section className="store-container"><h2>{newArrivals.title}</h2>{items.error?<p role="alert">{items.error} <button onClick={items.reload}>Retry</button></p>:items.loading?<p>Loading arrivals…</p>:!items.data?.products.length?<p>The collection is being prepared.</p>:<div className="store-product-grid">{items.data.products.map(p=><article className="store-product-card" key={p.id}><Link href={'/shop/'+encodeURIComponent(p.slug)}><MediaImage src={p.images[0]?.url??p.variants[0]?.images[0]?.url} alt={p.titleTranslations.en} className="store-product-image"/><h3>{p.titleTranslations.en}</h3></Link></article>)}</div>}
+  <Link href="/shop">Shop the collection</Link></section><section className="store-container"><h2>{story.title}</h2><p>{story.description}</p><Link href={story.href}>{story.action}</Link></section></main>;
+}
 
 export default function HomePage() {
+  const { data, preferences, mock } = useStore();
+  if(!mock)return <ConnectedHome/>;
+  const categories = data?.categories.filter((item) => !item.parentId) ?? [];
+  const featured =
+    data?.products.filter((item) => item.variants.some((variant) => variant.price)).slice(0, 4) ??
+    [];
   return (
-    <main style={{ padding: '3rem 2rem', maxWidth: '1200px', margin: '0 auto' }}>
-      <header style={{ borderBottom: '1px solid #eaeaea', paddingBottom: '1.5rem' }}>
-        <h1 style={{ fontSize: '2.5rem', fontWeight: 700, margin: 0, letterSpacing: '-0.02em' }}>
-          VEYORA
-        </h1>
-        <p style={{ color: '#666', fontSize: '1.1rem', marginTop: '0.5rem' }}>
-          Global Fashion E-Commerce Platform — Phase 1 Domestic Launch
-        </p>
-      </header>
-
-      <section style={{ marginTop: '2.5rem' }}>
-        <h2>Welcome to Veyora</h2>
-        <p>
-          Curated apparel collections for <strong>Men, Women, and Children</strong>.
-        </p>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-            gap: '1.5rem',
-            marginTop: '2rem',
-          }}
-        >
-          <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '1.5rem' }}>
-            <h3 style={{ marginTop: 0 }}>Create your account</h3>
-            <p style={{ color: '#4a5568' }}>
-              Track orders, save addresses and manage your devices with a secure Veyora account
-              (optional two-factor authentication included).
-            </p>
-            <p style={{ display: 'flex', gap: '1rem' }}>
-              <a href="/register">Register →</a>
-              <a href="/login">Sign in →</a>
-            </p>
-          </div>
-
-          <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '1.5rem' }}>
-            <h3 style={{ marginTop: 0 }}>Domestic Launch (Phase 1)</h3>
-            <p>
-              Primary Market: <strong>{MarketCode.PK}</strong> (Pakistan)
-            </p>
-            <p>
-              Default Currency: <strong>{CurrencyCode.PKR}</strong>
-            </p>
-            <p>Fulfillment Hub: Central Warehouse, Lahore</p>
-          </div>
-
-          <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '1.5rem' }}>
-            <h3 style={{ marginTop: 0 }}>Approved Payment Rails</h3>
-            <ul style={{ paddingLeft: '1.2rem', margin: 0, color: '#4a5568' }}>
-              <li>Safepay (Debit / Credit Cards)</li>
-              <li>JazzCash (Mobile Wallet & OTC)</li>
-              <li>Easypaisa (Mobile Account & Cards)</li>
-              <li>NayaPay Arc (Wallet & Raast QR)</li>
-              <li>Manual Bank Transfer (IBFT)</li>
-              <li>Cash on Delivery (SMS OTP Verified)</li>
-            </ul>
-          </div>
+    <main>
+      <section className="store-hero">
+        <div className="store-hero-copy">
+          <h1>Everyday style, thoughtfully chosen.</h1>
+          <p>
+            Discover clothing and accessories for men, women and kids at {preferences.storeName}.
+          </p>
+          <Link className="store-button" href="/shop">
+            Shop the collection
+          </Link>
         </div>
+        <MediaImage
+          className="store-hero-image"
+          src="/images/catalogue/linen-shirt.jpg"
+          alt="Veyora linen collection"
+        />
       </section>
+      <div className="store-container">
+        <StoreAvailability>
+          {categories.length > 0 && (
+            <section>
+              <h2>Shop by collection</h2>
+              <div className="store-category-grid">
+                {categories.map((category) => (
+                  <Link
+                    key={category.id}
+                    href={'/shop?category=' + encodeURIComponent(category.slug)}
+                  >
+                    <MediaImage className="store-category-image" src={category.imageUrl} alt="" />
+                    <h3>{category.nameTranslations.en}</h3>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+          <section>
+            <h2>Featured pieces</h2>
+            {featured.length ? (
+              <ProductGrid products={featured} />
+            ) : (
+              <p>No featured pieces are available for the selected market.</p>
+            )}
+          </section>
+        </StoreAvailability>
+        {mock && <p className="store-note">Development store. Checkout uses demo payments.</p>}
+      </div>
     </main>
   );
 }

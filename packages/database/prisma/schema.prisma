@@ -45,12 +45,16 @@ model User {
   updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
   deletedAt           DateTime? @map("deleted_at") @db.Timestamptz(6)
 
-  roles          UserRole[]
-  addresses      CustomerAddress[]
-  stockMovements StockMovement[]   @relation("StockMovementPerformer")
-  auditEvents    AuditEvent[]
-  sessions       UserSession[]
-  tokens         UserToken[]
+  roles                    UserRole[]
+  addresses                CustomerAddress[]
+  stockMovements           StockMovement[]   @relation("StockMovementPerformer")
+  auditEvents              AuditEvent[]
+  sessions                 UserSession[]
+  shoppingBags             ShoppingBag[]
+  wishlistItems            WishlistItem[]
+  tokens                   UserToken[]
+  staffInvitationsSent     StaffInvitation[] @relation("StaffInvitationInviter")
+  staffInvitationsAccepted StaffInvitation[] @relation("StaffInvitationAcceptor")
 
   @@index([phoneNumber], map: "idx_users_phone")
   @@map("users")
@@ -63,8 +67,9 @@ model Role {
   description String?
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  users       UserRole[]
-  permissions RolePermission[]
+  users                UserRole[]
+  permissions          RolePermission[]
+  staffInvitationRoles StaffInvitationRole[]
 
   @@map("roles")
 }
@@ -135,7 +140,9 @@ model Currency {
   minorUnitFactor Int     @default(100) @map("minor_unit_factor")
   isActive        Boolean @default(true) @map("is_active")
 
-  markets Market[]
+  markets    Market[]
+  priceLists PriceList[]
+  commerceOrders CommerceOrder[]
 
   @@map("currencies")
 }
@@ -153,9 +160,53 @@ model Market {
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  defaultCurrency Currency @relation(fields: [defaultCurrencyCode], references: [code], onDelete: Restrict)
+  defaultCurrency Currency    @relation(fields: [defaultCurrencyCode], references: [code], onDelete: Restrict)
+  priceLists      PriceList[]
+  shoppingBags    ShoppingBag[]
+  commerceOrders CommerceOrder[]
 
   @@map("markets")
+}
+
+/// Market- and currency-specific price list (ADR-021). A market may hold one
+/// list per currency; lookups never perform FX conversion or cross-currency
+/// fallback. `valid_to` is exclusive when present.
+model PriceList {
+  id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  marketCode   String    @map("market_code") @db.VarChar(2)
+  currencyCode String    @map("currency_code") @db.VarChar(3)
+  name         String    @db.VarChar(100)
+  isActive     Boolean   @default(true) @map("is_active")
+  validFrom    DateTime  @default(now()) @map("valid_from") @db.Timestamptz(6)
+  validTo      DateTime? @map("valid_to") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  market   Market          @relation(fields: [marketCode], references: [code], onDelete: Restrict)
+  currency Currency        @relation(fields: [currencyCode], references: [code], onDelete: Restrict)
+  items    PriceListItem[]
+
+  @@unique([marketCode, currencyCode], map: "uq_price_lists_market_currency")
+  @@map("price_lists")
+}
+
+/// Per-variant price in minor currency units (ADR-021). Stored as BIGINT so
+/// arithmetic remains exact; API contracts serialize these values as strings.
+model PriceListItem {
+  id                        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  priceListId               String   @map("price_list_id") @db.Uuid
+  variantId                 String   @map("variant_id") @db.Uuid
+  amountMinorUnits          BigInt   @map("amount_minor_units")
+  compareAtAmountMinorUnits BigInt?  @map("compare_at_amount_minor_units")
+  createdAt                 DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  priceList PriceList      @relation(fields: [priceListId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([priceListId, variantId], map: "uq_price_items_list_variant")
+  @@index([variantId], map: "idx_price_items_variant")
+  @@map("price_list_items")
 }
 
 // =============================================================================
@@ -246,6 +297,7 @@ model Product {
   variants   ProductVariant[]
   images     ProductImage[]
   attributes ProductAttribute[]
+  wishlistItems WishlistItem[]
 
   @@index([categoryId], map: "idx_products_category")
   @@index([status], map: "idx_products_status")
@@ -267,11 +319,14 @@ model ProductVariant {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  product      Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
-  balances     InventoryBalance[]
-  reservations StockReservation[]
-  movements    StockMovement[]
-  images       ProductImage[]
+  product        Product            @relation(fields: [productId], references: [id], onDelete: Cascade)
+  balances       InventoryBalance[]
+  reservations   StockReservation[]
+  movements      StockMovement[]
+  images         ProductImage[]
+  priceListItems PriceListItem[]
+  bagItems       ShoppingBagItem[]
+  orderItems     CommerceOrderItem[]
 
   @@index([productId], map: "idx_variants_product")
   @@map("product_variants")
@@ -287,6 +342,7 @@ model ProductImage {
   sortOrder Int      @default(0) @map("sort_order")
   isPrimary Boolean  @default(false) @map("is_primary")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(6)
 
   product Product         @relation(fields: [productId], references: [id], onDelete: Cascade)
   variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Cascade)
@@ -295,7 +351,88 @@ model ProductImage {
   @@map("product_images")
 }
 
+model CatalogueMedia {
+  digest    String   @id @db.VarChar(64)
+  bytes     Bytes
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("catalogue_media")
+}
+
 /// Flexible key-value attributes (material, stretch, care icons) - ADR-019.
+model ShoppingBag {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  guestHash  String?  @map("guest_hash") @db.VarChar(64)
+  marketCode String   @map("market_code") @db.VarChar(2)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user       User?    @relation(fields:[userId],references:[id],onDelete:Restrict)
+  market     Market   @relation(fields:[marketCode],references:[code],onDelete:Restrict)
+  items      ShoppingBagItem[]
+  orders     CommerceOrder[]
+  @@unique([userId,marketCode],map:"uq_bag_user_market")
+  @@unique([guestHash,marketCode],map:"uq_bag_guest_market")
+  @@map("shopping_bags")
+}
+
+model ShoppingBagItem {
+  bagId     String @map("bag_id") @db.Uuid
+  variantId String @map("variant_id") @db.Uuid
+  quantity  Int
+  bag       ShoppingBag @relation(fields:[bagId],references:[id],onDelete:Cascade)
+  variant   ProductVariant @relation(fields:[variantId],references:[id],onDelete:Restrict)
+  @@id([bagId,variantId])
+  @@map("shopping_bag_items")
+}
+
+model WishlistItem {
+  userId String @map("user_id") @db.Uuid
+  productId String @map("product_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  product Product @relation(fields:[productId],references:[id],onDelete:Cascade)
+  @@id([userId,productId])
+  @@map("wishlist_items")
+}
+
+model CommerceOrder {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  bagId String @map("bag_id") @db.Uuid
+  requestId String @map("request_id") @db.Uuid
+  requestHash String @map("request_hash") @db.VarChar(64)
+  marketCode String @map("market_code") @db.VarChar(2)
+  currencyCode String @map("currency_code") @db.VarChar(3)
+  totalMinorUnits BigInt @map("total_minor_units")
+  shippingAddress Json @map("shipping_address")
+  deliveryMethod String @map("delivery_method") @db.VarChar(40)
+  paymentMethod String @map("payment_method") @db.VarChar(40)
+  paymentStatus String @map("payment_status") @db.VarChar(30)
+  status String @db.VarChar(30)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  bag ShoppingBag @relation(fields:[bagId],references:[id],onDelete:Restrict)
+  market Market @relation(fields:[marketCode],references:[code],onDelete:Restrict)
+  currency Currency @relation(fields:[currencyCode],references:[code],onDelete:Restrict)
+  items CommerceOrderItem[]
+  @@unique([bagId,requestId],map:"uq_order_request")
+  @@index([bagId,createdAt],map:"idx_order_bag_created")
+  @@map("commerce_orders")
+}
+
+model CommerceOrderItem {
+  orderId String @map("order_id") @db.Uuid
+  variantId String @map("variant_id") @db.Uuid
+  sku String @db.VarChar(64)
+  title String
+  sizeLabel String @map("size_label") @db.VarChar(30)
+  colorName String @map("color_name") @db.VarChar(50)
+  unitMinorUnits BigInt @map("unit_minor_units")
+  quantity Int
+  order CommerceOrder @relation(fields:[orderId],references:[id],onDelete:Restrict)
+  variant ProductVariant @relation(fields:[variantId],references:[id],onDelete:Restrict)
+  @@id([orderId,variantId])
+  @@map("commerce_order_items")
+}
+
 model ProductAttribute {
   id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   productId String @map("product_id") @db.Uuid
@@ -462,6 +599,7 @@ model RolePermission {
 /// token. Rotation chains share `family_id` (the family root's id) so that
 /// reuse of any rotated token revokes the whole family.
 model UserSession {
+  mfaVerifiedAt DateTime? @map("mfa_verified_at") @db.Timestamptz(6)
   id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId        String    @map("user_id") @db.Uuid
   familyId      String    @map("family_id") @db.Uuid
@@ -500,4 +638,47 @@ model UserToken {
   @@index([userId, type], map: "idx_user_tokens_user_type")
   @@index([type, expiresAt], map: "idx_user_tokens_type_expiry")
   @@map("user_tokens")
+}
+
+// =============================================================================
+// 2.11 PHASE 4 STAFF ADMINISTRATION: INVITATIONS
+// =============================================================================
+
+/// Hashed, expiring, single-use staff invitations (ADR-029). Only SHA-256
+/// token hashes are stored; raw invitation tokens never reach the database.
+/// A partial unique index created in the migration permits one pending
+/// invitation per normalized email address.
+model StaffInvitation {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email            String    @db.VarChar(255)
+  tokenHash        String    @unique(map: "uq_staff_invitations_token_hash") @map("token_hash") @db.VarChar(64)
+  invitedByUserId  String    @map("invited_by_user_id") @db.Uuid
+  expiresAt        DateTime  @map("expires_at") @db.Timestamptz(6)
+  acceptedAt       DateTime? @map("accepted_at") @db.Timestamptz(6)
+  revokedAt        DateTime? @map("revoked_at") @db.Timestamptz(6)
+  acceptedByUserId String?   @map("accepted_by_user_id") @db.Uuid
+  lastSentAt       DateTime  @default(now()) @map("last_sent_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  invitedBy  User                  @relation("StaffInvitationInviter", fields: [invitedByUserId], references: [id], onDelete: Restrict)
+  acceptedBy User?                 @relation("StaffInvitationAcceptor", fields: [acceptedByUserId], references: [id], onDelete: SetNull)
+  roles      StaffInvitationRole[]
+
+  @@index([email], map: "idx_staff_invitations_email")
+  @@index([expiresAt], map: "idx_staff_invitations_expires")
+  @@map("staff_invitations")
+}
+
+/// Initial role grants applied atomically when an invitation is accepted.
+/// Role deletion is restricted so a pending invitation cannot lose its grants.
+model StaffInvitationRole {
+  invitationId String @map("invitation_id") @db.Uuid
+  roleId       String @map("role_id") @db.VarChar(50)
+
+  invitation StaffInvitation @relation(fields: [invitationId], references: [id], onDelete: Cascade)
+  role       Role            @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([invitationId, roleId])
+  @@map("staff_invitation_roles")
 }

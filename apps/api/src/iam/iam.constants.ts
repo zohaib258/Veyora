@@ -18,7 +18,7 @@ export const IAM_TOKEN_CONSTANTS = {
 
 /** Refresh cookie configuration (HttpOnly, Secure, SameSite=Strict). */
 export const REFRESH_COOKIE_NAME = 'veyora_refresh';
-export const CSRF_COOKIE_NAME = 'veyora_csrf';
+export const CSRF_COOKIE_NAME = 'veyora_csrf_v2';
 export const CSRF_HEADER_NAME = 'x-csrf-token';
 export const REFRESH_COOKIE_PATH = '/api/v1/auth';
 

@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/dist/**',
       '**/build/**',
       '**/.next/**',
+      '**/.next-connected*/**',
       '**/coverage/**',
       'packages/database/src/generated/**',
       'docs/**',

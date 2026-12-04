@@ -1,0 +1,133 @@
+{
+  "version": 3,
+  "products": [
+    {
+      "slug": "ridge-raglan-crewneck",
+      "title": "Ridge Raglan Crewneck",
+      "description": "A rib-knit pullover with diagonal raglan seams and a softly structured crew neck. The wide ribbed cuffs and hem sit close to the body so it layers neatly under a coat.",
+      "short": "A cotton-wool pullover with raglan sleeves and deep ribbing.",
+      "audience": "MEN",
+      "department": "men",
+      "category": "crewneck-knitwear",
+      "type": "Raglan crewneck sweater",
+      "collection": "Cool Mornings",
+      "season": "Autumn and winter",
+      "fabric": "65% cotton, 35% wool",
+      "fit": "Regular layering fit",
+      "care": "Hand wash cold with wool detergent and dry flat in shade.",
+      "seoTitle": "Ridge Raglan Crewneck | Veyora",
+      "seoDescription": "A regular-fit rib-knit crewneck with raglan sleeves in Burgundy or Oatmeal.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 899000,
+        "GBP": 6400,
+        "USD": 7900,
+        "AED": 29000,
+        "SAR": 29500,
+        "EUR": 7400
+      },
+      "skuPrefix": "VY-RGC01",
+      "attributes": {
+        "Neckline": "Crew",
+        "Sleeve": "Raglan",
+        "Knit": "Vertical rib"
+      },
+      "measurements": {
+        "instructions": "Rest the knit flat without stretching it. Double the width across the chest, and measure from neckline to cuff along the raglan sleeve.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [92, 98, 104, 110, 116, 122]
+          },
+          {
+            "key": "sleeve",
+            "label": "Neck to cuff",
+            "values": [70, 72, 74, 76, 78, 80]
+          }
+        ]
+      },
+      "assetFolder": "ridge-raglan-crewneck",
+      "colors": [
+        {
+          "name": "Burgundy",
+          "hex": "#641F2B",
+          "code": "BG",
+          "photos": ["burgundy-front", "burgundy-back"],
+          "stock": [4, 9, 16, 15, 7, 0]
+        },
+        {
+          "name": "Oatmeal",
+          "hex": "#C8B79C",
+          "code": "OA",
+          "photos": ["oatmeal-front", "oatmeal-back"],
+          "stock": [0, 5, 12, 13, 6, 2]
+        }
+      ]
+    },
+    {
+      "slug": "morning-band-collar-shirt",
+      "title": "Morning Band Collar Shirt",
+      "description": "A lightweight poplin shirt with a low band collar, a covered button placket and a curved hem. A centre-back pleat gives the shoulders room to move.",
+      "short": "A long-sleeve poplin shirt with a covered front and a rounded hem.",
+      "audience": "WOMEN",
+      "department": "women",
+      "category": "band-collar-shirts",
+      "type": "Band collar shirt",
+      "collection": "Everyday Form",
+      "season": "Year-round",
+      "fabric": "100% cotton poplin",
+      "fit": "Easy straight fit",
+      "care": "Cold machine wash with similar colours. Line dry and press lightly.",
+      "seoTitle": "Morning Band Collar Shirt | Veyora",
+      "seoDescription": "Cotton poplin band collar shirt with a concealed placket, offered in Dusty Sky and Warm White.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 649000,
+        "GBP": 4700,
+        "USD": 5900,
+        "AED": 21500,
+        "SAR": 22500,
+        "EUR": 5500
+      },
+      "skuPrefix": "VY-BCS01",
+      "attributes": {
+        "Collar": "Band",
+        "Closure": "Covered button placket",
+        "Hem": "Curved"
+      },
+      "measurements": {
+        "instructions": "Button the shirt, then double the garment width measured beneath the armholes. Measure back length from the base of the collar to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [90, 96, 102, 108, 114, 120]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [66, 67, 68, 69, 70, 71]
+          }
+        ]
+      },
+      "assetFolder": "morning-band-collar-shirt",
+      "colors": [
+        {
+          "name": "Dusty Sky",
+          "hex": "#869EB5",
+          "code": "SK",
+          "photos": ["sky-front", "sky-back"],
+          "stock": [4, 7, 14, 12, 6, 1]
+        },
+        {
+          "name": "Warm White",
+          "hex": "#E9E2D4",
+          "code": "WH",
+          "photos": ["white-front", "white-back"],
+          "stock": [3, 8, 15, 14, 8, 0]
+        }
+      ]
+    }
+  ]
+}

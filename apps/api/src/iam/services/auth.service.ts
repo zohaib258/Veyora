@@ -225,7 +225,7 @@ export class AuthService {
       resourceType: 'USER',
       resourceId: user.id,
     });
-    return this.issueTokensForUser(user, meta);
+    return this.issueTokensForUser(user, meta, new Date());
   }
 
   // --- Refresh / logout ---------------------------------------------------------
@@ -500,8 +500,13 @@ export class AuthService {
 
   // --- Helpers ---------------------------------------------------------------------
 
-  private async issueTokensForUser(user: AuthUser, meta: LoginMeta): Promise<LoginResult> {
+  private async issueTokensForUser(
+    user: AuthUser,
+    meta: LoginMeta,
+    mfaVerifiedAt?: Date,
+  ): Promise<LoginResult> {
     const { session, rawToken } = await this.sessions.createSession({
+      mfaVerifiedAt,
       userId: user.id,
       ipAddress: meta.ipAddress,
       userAgent: meta.userAgent,

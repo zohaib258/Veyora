@@ -19,12 +19,17 @@ function createRequest(withCookie = true): Request {
 
 describe('AuthController refresh cookie lifecycle', () => {
   const refresh = vi.fn();
+  const findMany = vi.fn().mockResolvedValue([{ permissionId: 'profile:read-own' }]);
   let controller: AuthController;
   let response: { cookie: ReturnType<typeof vi.fn>; clearCookie: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     refresh.mockReset();
-    controller = new AuthController({ refresh } as never, {} as never, {} as never);
+    controller = new AuthController(
+      { refresh } as never,
+      {} as never,
+      { rolePermission: { findMany } } as never,
+    );
     response = { cookie: vi.fn(), clearCookie: vi.fn() };
   });
 
@@ -40,8 +45,8 @@ describe('AuthController refresh cookie lifecycle', () => {
     expect(response.clearCookie).toHaveBeenCalledWith('veyora_refresh', {
       path: '/api/v1/auth',
     });
-    expect(response.clearCookie).toHaveBeenCalledWith('veyora_csrf', {
-      path: '/api/v1/auth',
+    expect(response.clearCookie).toHaveBeenCalledWith('veyora_csrf_v2', {
+      path: '/',
     });
     expect(response.clearCookie).toHaveBeenCalledWith('veyora_has_session', {
       path: '/',
@@ -88,6 +93,10 @@ describe('AuthController refresh cookie lifecycle', () => {
 
     const result = await controller.refresh(createRequest(), response as unknown as Response);
 
+    expect(result.data.user.permissions).toEqual(['profile:read-own']);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { roleId: { in: ['CUSTOMER'] } } }),
+    );
     expect(result.data.accessToken).toBe('access-token');
     expect(response.cookie).toHaveBeenCalledTimes(3);
     expect(response.cookie).toHaveBeenCalledWith(

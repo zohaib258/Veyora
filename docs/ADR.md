@@ -1,7 +1,7 @@
 # Veyora Architecture Decision Records (ADRs)
 
-**Document Version:** 1.2 (Consolidated Decisions)  
-**Status:** Approved by Owner / Phase 0 Baseline  
+**Document Version:** 1.3 (Phase 4 Planning)
+**Status:** Approved baseline; ADR-030 proposed for Phase 4 bootstrap
 **Date:** November 2026
 
 ---
@@ -39,6 +39,7 @@
 | **ADR-027** | Append-Only Ledger Enforcement via Database Triggers       | **Approved** | 2026-11-17 | Owner Confirmed             |
 | **ADR-028** | Degraded Readiness Uses the Standard Error Envelope        | **Approved** | 2026-11-17 | Owner Confirmed             |
 | **ADR-029** | No Seeded Bootstrap Admin; Staff Provisioning in Phase 4   | **Approved** | 2026-11-17 | Owner Confirmed             |
+| **ADR-030** | First Staff Administrator Bootstrap via One-Time CLI       | **Proposed** | 2026-11-19 | Awaiting Owner Approval     |
 
 ---
 
@@ -398,3 +399,27 @@
 - **Consequences:**
   - _Positive:_ No hidden credential path in the seed; Phase 2 approved behavior preserved.
   - _Negative:_ Until Phase 4, staff accounts cannot be created through the API; local development of admin UIs requires manual SQL.
+
+---
+
+### ADR-030: First Staff Administrator Bootstrap via One-Time CLI
+
+- **Status:** Proposed — Awaiting Owner Approval
+- **Context:** ADR-029 keeps the seed user-less and assigns production staff provisioning to Phase 4. Staff administration endpoints require `users:manage`, which only `SUPER_ADMIN` holds. A fresh database therefore has no principal who can create the first staff invitation. Manual SQL is not an acceptable production bootstrap, and seeding credentials or reading an administrator password from environment variables would reintroduce the hidden credential path ADR-029 rejects.
+- **Decision:** Add a reviewed, explicit one-time bootstrap command (for example `pnpm --filter @veyora/api staff:bootstrap`) that:
+  - refuses to run if any active `SUPER_ADMIN` already exists;
+  - requires interactive confirmation and never reads a password from an environment variable or command-line flag;
+  - creates exactly one email-verified `SUPER_ADMIN` with an Argon2id password hash, `isActive = true`, and no pre-enabled MFA;
+  - writes a `STAFF_BOOTSTRAP_ADMIN_CREATED` audit event with actor type `SYSTEM`;
+  - never prints a password, token, or secret.
+
+The bootstrapped account is subject to the existing mandatory-MFA gate on first login. All subsequent staff accounts are created only through the invitation flow.
+
+- **Alternatives Considered:**
+  1. Seeded administrator or administrator-from-environment: rejected; conflicts with ADR-029.
+  2. First registered user becomes `SUPER_ADMIN`: rejected; privilege-escalation risk.
+  3. Permanent manual SQL bootstrap: rejected; error-prone and not production-grade.
+  4. CLI-generated one-time invitation instead of direct account creation: viable, but adds a second token-acceptance path and is deferred unless the direct CLI is rejected during review.
+- **Consequences:**
+  - _Positive:_ Fresh deployments can be bootstrapped without seeded credentials; the bootstrap is explicit, one-time, and auditable.
+  - _Negative:_ Operators need shell access to the API runtime for initial provisioning; this must be documented in `DEPLOYMENT.md`.

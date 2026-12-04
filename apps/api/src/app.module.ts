@@ -14,6 +14,20 @@ import { HealthModule } from './health/health.module';
 import { RedisModule } from './redis/redis.module';
 import { JwtAuthGuard, PermissionsGuard, RateLimitGuard } from './iam/guards/auth.guards';
 import { IamModule } from './iam/iam.module';
+import { StorefrontController } from './storefront/catalogue.controller';
+import { AdminCatalogueController } from './storefront/admin-catalogue.controller';
+import { AdminProductAssetsController } from './storefront/admin-product-assets.controller';
+import { CatalogueMediaController } from './storefront/catalogue-media.controller';
+import { AdminPricingController } from './storefront/admin-pricing.controller';
+import { InventoryController } from './inventory/inventory.controller';
+import { CustomerController } from './customer/customer.controller';
+import { AdminOrdersController } from './customer/admin-orders.controller';
+import { AccountBagController, BagService, GuestBagController } from './customer/bag.controller';
+import {
+  AccountOrdersController,
+  GuestOrdersController,
+  OrdersService,
+} from './customer/orders.controller';
 
 @Module({
   imports: [
@@ -30,7 +44,23 @@ import { IamModule } from './iam/iam.module';
     HealthModule,
     IamModule,
   ],
+  controllers: [
+    StorefrontController,
+    AdminCatalogueController,
+    AdminProductAssetsController,
+    CatalogueMediaController,
+    AdminPricingController,
+    InventoryController,
+    CustomerController,
+    AdminOrdersController,
+    AccountBagController,
+    GuestBagController,
+    AccountOrdersController,
+    GuestOrdersController,
+  ],
   providers: [
+    BagService,
+    OrdersService,
     // Catch-all error handling producing the standard ApiErrorResponse envelope.
     { provide: APP_FILTER, useClass: GlobalExceptionFilter },
     // Global guard chain (order matters): rate limit → authentication →

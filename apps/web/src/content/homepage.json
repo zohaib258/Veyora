@@ -1,0 +1,18 @@
+{
+  "campaign": {
+    "collection": "Everyday Form",
+    "title": "The Oxford, in soft focus.",
+    "description": "Cotton Oxford cloth, an easy fit and two considered colours.",
+    "image": "/images/campaigns/everyday-form-lahore.jpg",
+    "alt": "Model wearing a navy shirt and ecru trousers in a sunlit courtyard",
+    "action": "Explore the Oxford",
+    "href": "/shop/pocket-oxford-button-down"
+  },
+  "newArrivals": { "title": "New arrivals", "limit": 4 },
+  "story": {
+    "title": "Veyora",
+    "description": "Our collection begins with everyday pieces, tactile fabrics and the colours of Lahore. Explore each garment in detail, from the weave to the last measurement.",
+    "action": "Brand story",
+    "href": "/about"
+  }
+}

@@ -1,0 +1,528 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { PrismaService } from '../../src/database/prisma.service';
+import { createTestApp, createTestUser } from './helpers';
+import { generateSync } from 'otplib';
+import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { AuthService } from '../../src/iam/services/auth.service';
+import { MfaService } from '../../src/iam/services/mfa.service';
+
+describe('Public catalogue', () => {
+  let app: INestApplication;
+  let db: PrismaService;
+  let parentId: string;
+  const slug = 'test-brushed-cotton-shirt';
+  it('publishes a complete draft and archives it through the protected catalogue API', async () => {
+    const server = app.getHttpServer();
+    const path = '/api/v1/admin/catalog/products';
+    await request(server).get(path).expect(401);
+    const manager = await createTestUser(app, { roles: ['CATALOG_MANAGER'] });
+    const auth = app.get(AuthService);
+    const mfa = app.get(MfaService);
+    const enrollment = await mfa.beginEnrollment(manager);
+    const secret = new URL(enrollment.otpauthUrl).searchParams.get('secret')!;
+    const code = generateSync({ secret });
+    await mfa.completeEnrollment(manager.id, code);
+    const challenge = await auth.login(manager.email, manager.password, {});
+    if (challenge.outcome !== 'mfa_required') throw Error('Missing MFA challenge');
+    const login = await auth.completeMfaLogin(challenge.challengeToken, code, {});
+    if (login.outcome !== 'authenticated') throw Error('MFA login failed');
+    const brand = await db.brand.findUniqueOrThrow({ where: { slug: 'veyora' } });
+    const body = {
+      categoryId: parentId,
+      brandId: brand.id,
+      sizeChartId: null,
+      titleTranslations: { en: 'Draft Chore Coat' },
+      descriptionTranslations: { en: 'A sample draft.' },
+      audience: 'MEN',
+      season: null,
+      collection: null,
+      fabricComposition: null,
+      fitType: null,
+      careInstructions: null,
+      seoMetadata: null,
+    };
+    const origin = 'http://localhost:3000';
+    const saved = await request(server)
+      .post(path)
+      .auth(login.accessToken, { type: 'bearer' })
+      .set('origin', origin)
+      .send(body)
+      .expect(201);
+    expect(saved.body.data).toMatchObject({ status: 'DRAFT', slug: 'draft-chore-coat' });
+    const product = path + '/' + saved.body.data.id;
+    await request(server)
+      .patch(product)
+      .auth(login.accessToken, { type: 'bearer' })
+      .set('origin', origin)
+      .send({ ...body, status: 'ACTIVE' })
+      .expect(409);
+    await request(server)
+      .patch(product)
+      .auth(login.accessToken, { type: 'bearer' })
+      .set('origin', origin)
+      .send({ ...body, collection: 'Test collection' })
+      .expect(200);
+    const authenticated = { type: 'bearer' as const };
+    const variantInput = {
+      sku: 'TEST-CHORE-NAVY-M',
+      barcode: null,
+      sizeLabel: 'M',
+      colorName: 'Navy',
+      colorHex: '#23334B',
+      weightGrams: 630,
+      isActive: true,
+    };
+    const createVariant = () =>
+      request(server)
+        .post(product + '/variants')
+        .auth(login.accessToken, authenticated)
+        .set('origin', origin);
+    const variant = await createVariant()
+      .send({ ...variantInput, stockOnHand: 999 })
+      .expect(201);
+    const variantId = variant.body.data.id;
+    await createVariant()
+      .send({ ...variantInput, sku: 'TEST-CHORE-OTHER', sizeLabel: 'm', colorName: 'navy' })
+      .expect(409);
+    const balances = await db.inventoryBalance.findMany({ where: { variantId } });
+    expect(balances.length).toBeGreaterThan(0);
+    expect(balances.every((balance) => balance.onHandQuantity === 0)).toBe(true);
+    const publish = () =>
+      request(server)
+        .patch(product)
+        .auth(login.accessToken, authenticated)
+        .set('origin', origin)
+        .send({ ...body, status: 'ACTIVE', collection: 'Test collection' });
+    await publish().expect(409);
+    for (const view of ['front', 'back']) {
+      await request(server)
+        .post(product + '/images')
+        .auth(login.accessToken, authenticated)
+        .set('origin', origin)
+        .send({
+          variantId,
+          url: '/images/catalogue/oxford-pocket/navy-' + view + '.jpg',
+          altText: 'Navy fixture, ' + view,
+        })
+        .expect(201);
+    }
+    const upload = () =>
+      request(server)
+        .post('/api/v1/admin/catalog/uploads')
+        .auth(login.accessToken, authenticated)
+        .set('origin', origin)
+        .type('application/octet-stream');
+    await upload().send(Buffer.from('not an image')).expect(400);
+    await upload()
+      .send(Buffer.alloc(3 * 1024 * 1024 + 1))
+      .expect(413);
+    const original = readFileSync('../web/public/images/catalogue/oxford-pocket/navy-front.jpg');
+    const uploaded = await upload().send(original).expect(201);
+    expect((await upload().send(original).expect(201)).body.data.url).toBe(uploaded.body.data.url);
+    await request(server)
+      .get(uploaded.body.data.url)
+      .expect('content-type', /image\/webp/)
+      .expect(200);
+    const previous = await db.productImage.findFirstOrThrow({
+      where: { variantId, url: { endsWith: 'navy-front.jpg' } },
+    });
+    const linked = await request(server)
+      .post(product + '/images')
+      .auth(login.accessToken, authenticated)
+      .set('origin', origin)
+      .send({
+        variantId,
+        url: uploaded.body.data.url,
+        altText: 'Navy front',
+        replacesId: previous.id,
+      })
+      .expect(201);
+    expect(
+      (await db.productImage.findUniqueOrThrow({ where: { id: previous.id } })).retiredAt,
+    ).toBeInstanceOf(Date);
+    const retiredUpload = await upload()
+      .send(readFileSync('../web/public/images/catalogue/oxford-pocket/navy-back.jpg'))
+      .expect(201);
+    const retiredAttachment = await request(server)
+      .post(product + '/images')
+      .auth(login.accessToken, authenticated)
+      .set('origin', origin)
+      .send({ url: retiredUpload.body.data.url, altText: 'Retirement fixture' })
+      .expect(201);
+    const attachmentPath = product + '/images/' + retiredAttachment.body.data.id;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await request(server)
+        .delete(attachmentPath)
+        .auth(login.accessToken, authenticated)
+        .set('origin', origin)
+        .type('json')
+        .expect(200);
+    }
+    await request(server).get(retiredUpload.body.data.url).expect(200);
+    const attributes = await request(server)
+      .put(product + '/attributes')
+      .auth(login.accessToken, authenticated)
+      .set('origin', origin)
+      .send({ attributes: [{ name: 'Closure', value: 'Coroso buttons', sortOrder: 0 }] })
+      .expect(200);
+    await request(server)
+      .put(product + '/attributes')
+      .auth(login.accessToken, authenticated)
+      .set('origin', origin)
+      .send({ attributes: [{ ...attributes.body.data[0], value: 'Corozo buttons' }] })
+      .expect(200);
+    const chart = await request(server)
+      .put(product + '/measurements')
+      .auth(login.accessToken, authenticated)
+      .set('origin', origin)
+      .send({
+        columns: ['Chest'],
+        rows: [{ size: 'M', values: [105] }],
+        notes: 'Measure around the garment chest.',
+      })
+      .expect(200);
+    expect(chart.body.data.dimensionsMatrix.columns[0]).toMatchObject({
+      label: { en: 'Chest' },
+      unit: 'CM',
+    });
+    await publish().expect(409);
+    const pk = await db.priceList.findUniqueOrThrow({
+      where: { marketCode_currencyCode: { marketCode: 'PK', currencyCode: 'PKR' } },
+    });
+    await request(server)
+      .post('/api/v1/pricing/admin/price-lists/' + pk.id + '/items/bulk-upsert')
+      .auth(login.accessToken, authenticated)
+      .set('origin', origin)
+      .send({ items: [{ variantId, amountMinorUnits: '900000' }] })
+      .expect(201);
+    await publish().expect(200);
+    const publicProduct = await request(server)
+      .get('/api/v1/storefront/products/draft-chore-coat')
+      .expect(200);
+    expect(publicProduct.body.data.product.variants[0].images).toHaveLength(2);
+    expect(publicProduct.body.data.product.images).toEqual([]);
+    expect(
+      publicProduct.body.data.product.variants[0].images.map((image: { url: string }) => image.url),
+    ).toContain(linked.body.data.url);
+    await createVariant()
+      .send({ ...variantInput, sku: 'TEST-CHORE-NAVY-L', sizeLabel: 'L' })
+      .expect(409);
+    await request(server)
+      .delete(product)
+      .auth(login.accessToken, { type: 'bearer' })
+      .set('origin', origin)
+      .type('json')
+      .expect(200);
+    const list = await request(server)
+      .get(path)
+      .query({ status: 'ARCHIVED', q: 'chore' })
+      .auth(login.accessToken, { type: 'bearer' })
+      .expect(200);
+    expect(list.body.data).toMatchObject({
+      total: 1,
+      data: [{ status: 'ARCHIVED', collection: 'Test collection' }],
+    });
+    expect(await db.auditEvent.count({ where: { resourceId: saved.body.data.id } })).toBe(13);
+    const pricing = '/api/v1/pricing/admin/price-lists';
+    const bearer = { type: 'bearer' as const };
+    const listResponse = await request(server)
+      .post(pricing)
+      .auth(login.accessToken, bearer)
+      .set('origin', origin)
+      .send({ marketCode: 'GB', currencyCode: 'GBP', name: 'Test GBP' })
+      .expect(201);
+    const listId = listResponse.body.data.id;
+    const sku = await db.productVariant.findUniqueOrThrow({ where: { sku: 'TEST-COTTON-NAVY-M' } });
+    const item = {
+      variantId: sku.id,
+      amountMinorUnits: '9007199254740993',
+      compareAtAmountMinorUnits: '9007199254740994',
+    };
+    const bulk = () =>
+      request(server)
+        .post(pricing + '/' + listId + '/items/bulk-upsert')
+        .auth(login.accessToken, bearer)
+        .set('origin', origin);
+    await bulk()
+      .send({ items: [item, item] })
+      .expect(400);
+    await bulk()
+      .send({ items: [item] })
+      .expect(201);
+    const prices = await request(server)
+      .get(pricing + '/' + listId + '/items')
+      .auth(login.accessToken, bearer)
+      .expect(200);
+    expect(prices.body.data).toMatchObject({
+      total: 1,
+      data: [
+        {
+          amountMinorUnits: item.amountMinorUnits,
+          compareAtAmountMinorUnits: item.compareAtAmountMinorUnits,
+        },
+      ],
+    });
+    await request(server)
+      .patch(pricing + '/' + listId)
+      .auth(login.accessToken, bearer)
+      .set('origin', origin)
+      .send({ isActive: false })
+      .expect(200);
+  });
+  beforeAll(async () => {
+    app = await createTestApp();
+    db = app.get(PrismaService);
+    const parent = await db.category.create({
+      data: { slug: 'test-men', nameTranslations: { en: 'Men' }, audience: 'MEN' },
+    });
+    parentId = parent.id;
+    const category = await db.category.create({
+      data: { slug: 'test-shirts', parentId, nameTranslations: { en: 'Shirts' }, audience: 'MEN' },
+    });
+    const brand = await db.brand.findUniqueOrThrow({ where: { slug: 'veyora' } });
+    const warehouse = await db.warehouse.findFirstOrThrow({ where: { isActive: true } });
+    await db.product.create({
+      data: {
+        slug,
+        brandId: brand.id,
+        categoryId: category.id,
+        status: 'ACTIVE',
+        audience: 'MEN',
+        titleTranslations: { en: 'Brushed Cotton Shirt' },
+        descriptionTranslations: { en: 'A brushed cotton shirt.' },
+        variants: {
+          create: {
+            sku: 'TEST-COTTON-NAVY-M',
+            sizeLabel: 'M',
+            colorName: 'Navy',
+            balances: {
+              create: { warehouseId: warehouse.id, onHandQuantity: 8, reservedQuantity: 3 },
+            },
+            priceListItems: {
+              create: {
+                amountMinorUnits: 790000n,
+                priceList: { create: { marketCode: 'PK', currencyCode: 'PKR', name: 'Test PK' } },
+              },
+            },
+          },
+        },
+      },
+    });
+  });
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  it('returns active markets and filters priced SKUs through visible ancestors', async () => {
+    const server = app.getHttpServer();
+    const markets = await request(server).get('/api/v1/storefront/markets').expect(200);
+    expect(markets.body.data).toEqual([
+      expect.objectContaining({
+        code: 'PK',
+        defaultCurrency: expect.objectContaining({ code: 'PKR' }),
+      }),
+    ]);
+    const page = await request(server)
+      .get('/api/v1/storefront/products')
+      .query({ category: 'test-men', q: 'cotton', color: 'Navy', size: 'M' })
+      .expect(200);
+    expect(page.body.data).toMatchObject({
+      total: 1,
+      currency: 'PKR',
+      products: [{ slug, variants: [{ inStock: true, amountMinorUnits: '790000' }] }],
+    });
+    await request(server).get('/api/v1/storefront/products').query({ market: 'GB' }).expect(404);
+    await request(server).get('/api/v1/storefront/products').query({ limit: 1000 }).expect(400);
+    await request(server)
+      .get('/api/v1/storefront/products/' + slug)
+      .expect(200);
+    await db.category.update({ where: { id: parentId }, data: { isActive: false } });
+    await request(server)
+      .get('/api/v1/storefront/products/' + slug)
+      .expect(404);
+  });
+  it('persists owner-scoped addresses, wishlist and guest and customer bags', async () => {
+    await db.category.update({ where: { id: parentId }, data: { isActive: true } });
+    const user = await createTestUser(app);
+    const other = await createTestUser(app);
+    const auth = app.get(AuthService);
+    const owner = await auth.login(user.email, user.password, {});
+    const outsider = await auth.login(other.email, other.password, {});
+    if (owner.outcome !== 'authenticated' || outsider.outcome !== 'authenticated')
+      throw Error('Login failed');
+    const server = app.getHttpServer();
+    const origin = 'http://localhost:3000';
+    const address = {
+      fullName: 'Fixture Recipient',
+      phoneNumber: '+923001234567',
+      addressLine1: 'Unit 2',
+      city: 'Lahore',
+      countryCode: 'PK',
+      isDefault: false,
+    };
+    const addr = await request(server)
+      .post('/api/v1/customer/addresses')
+      .auth(owner.accessToken, { type: 'bearer' })
+      .set('origin', origin)
+      .send(address)
+      .expect(201);
+    expect(addr.body.data.isDefault).toBe(true);
+    await request(server)
+      .put('/api/v1/customer/addresses/' + addr.body.data.id)
+      .auth(outsider.accessToken, { type: 'bearer' })
+      .set('origin', origin)
+      .send(address)
+      .expect(404);
+    const sku = await db.productVariant.findUniqueOrThrow({ where: { sku: 'TEST-COTTON-NAVY-M' } });
+    await request(server)
+      .put('/api/v1/customer/wishlist/' + sku.productId)
+      .auth(owner.accessToken, { type: 'bearer' })
+      .set('origin', origin)
+      .send({ saved: true })
+      .expect(200);
+    const otherList = await request(server)
+      .get('/api/v1/customer/wishlist')
+      .auth(outsider.accessToken, { type: 'bearer' })
+      .expect(200);
+    expect(otherList.body.data).toEqual([]);
+    const agent = request.agent(server);
+    await agent
+      .put('/api/v1/guest/bag/' + sku.id)
+      .set('origin', origin)
+      .send({ market: 'PK', quantity: 2 })
+      .expect(200);
+    const guest = await agent.get('/api/v1/guest/bag').expect(200);
+    expect(guest.body.data).toMatchObject({
+      subtotal: '1580000',
+      lines: [{ quantity: 2, sku: sku.sku }],
+    });
+    await agent
+      .put('/api/v1/guest/bag/' + sku.id)
+      .set('origin', origin)
+      .send({ market: 'PK', quantity: 6 })
+      .expect(409);
+    const account = await request(server)
+      .get('/api/v1/customer/bag')
+      .auth(owner.accessToken, { type: 'bearer' })
+      .expect(200);
+    expect(account.body.data.lines).toEqual([]);
+    await request(server)
+      .put('/api/v1/customer/bag/' + sku.id)
+      .auth(owner.accessToken, { type: 'bearer' })
+      .set('origin', origin)
+      .send({ market: 'PK', quantity: 1 })
+      .expect(200);
+    const foreign = await request(server)
+      .get('/api/v1/customer/bag')
+      .auth(outsider.accessToken, { type: 'bearer' })
+      .expect(200);
+    expect(foreign.body.data.lines).toEqual([]);
+    await agent
+      .put('/api/v1/guest/bag/' + sku.id)
+      .set('origin', origin)
+      .send({ market: 'PK', quantity: 0 })
+      .expect(200);
+    expect((await agent.get('/api/v1/guest/bag')).body.data.lines).toEqual([]);
+  });
+
+  it('requires session MFA and records stock changes exactly once', async () => {
+    const manager = await createTestUser(app, { roles: ['INVENTORY_MANAGER'] });
+    const auth = app.get(AuthService);
+    const initial = await auth.login(manager.email, manager.password, {});
+    if (initial.outcome !== 'authenticated') throw Error('Initial login failed');
+    const server = app.getHttpServer();
+    await request(server).get('/api/v1/admin/inventory/summary').expect(401);
+    const mfa = app.get(MfaService);
+    const setup = await mfa.beginEnrollment(manager);
+    const secret = new URL(setup.otpauthUrl).searchParams.get('secret')!;
+    const code = generateSync({ secret });
+    await mfa.completeEnrollment(manager.id, code);
+    await expect(mfa.beginEnrollment(manager)).rejects.toThrow();
+    await request(server)
+      .get('/api/v1/admin/inventory/summary')
+      .auth(initial.accessToken, { type: 'bearer' })
+      .expect(403);
+    const challenge = await auth.login(manager.email, manager.password, {});
+    if (challenge.outcome !== 'mfa_required') throw Error('Missing MFA challenge');
+    const session = await auth.completeMfaLogin(challenge.challengeToken, code, {});
+    if (session.outcome !== 'authenticated') throw Error('MFA login failed');
+    const balances = await request(server)
+      .get('/api/v1/admin/inventory?sku=TEST-COTTON-NAVY-M')
+      .auth(session.accessToken, { type: 'bearer' })
+      .expect(200);
+    const balance = balances.body.data.rows[0];
+    const path = '/api/v1/admin/inventory/' + balance.id + '/adjustments';
+    const body = { delta: 4, reason: 'Fixture count', requestId: randomUUID() };
+    const adjust = (input: typeof body) =>
+      request(server)
+        .post(path)
+        .auth(session.accessToken, { type: 'bearer' })
+        .set('origin', 'http://localhost:3000')
+        .send(input);
+    const [a, b] = await Promise.all([adjust(body), adjust(body)]);
+    expect(a.status).toBe(201);
+    expect(b.status).toBe(201);
+    expect(a.body.data).toEqual(b.body.data);
+    expect(a.body.data.balanceAfter).toBe(12);
+    await adjust({ ...body, delta: 5 }).expect(409);
+    await adjust({ ...body, requestId: randomUUID(), delta: -11 }).expect(409);
+    expect(await db.stockMovement.count({ where: { referenceId: body.requestId } })).toBe(1);
+    expect(
+      await db.auditEvent.count({
+        where: { resourceId: balance.id, action: 'INVENTORY_ADJUSTED' },
+      }),
+    ).toBe(1);
+  });
+  it('retries an unpaid checkout once, snapshots PKR prices and releases reservations on cancellation', async () => {
+    const sku = await db.productVariant.findUniqueOrThrow({ where: { sku: 'TEST-COTTON-NAVY-M' } });
+    const agent = request.agent(app.getHttpServer());
+    const origin = 'http://localhost:3000';
+    const bag = await agent
+      .put('/api/v1/guest/bag/' + sku.id)
+      .set('origin', origin)
+      .send({ market: 'PK', quantity: 2 })
+      .expect(200);
+    const data = {
+      requestId: randomUUID(),
+      revision: bag.body.data.revision,
+      market: 'PK',
+      recipient: 'Fixture',
+      phone: '+923001234567',
+      street: 'Unit 2',
+      city: 'Lahore',
+    };
+    const checkout = (input: typeof data) =>
+      agent.post('/api/v1/guest/orders').set('origin', origin).send(input);
+    await checkout({ ...data, revision: '0'.repeat(64) }).expect(409);
+    const [first, second] = await Promise.all([checkout(data), checkout(data)]);
+    expect(first.status).toBe(201);
+    expect(second.body.data.id).toBe(first.body.data.id);
+    expect(first.body.data).toMatchObject({
+      paymentStatus: 'UNPAID',
+      totalMinorUnits: '1580000',
+      currencyCode: 'PKR',
+      items: [{ quantity: 2, unitMinorUnits: '790000' }],
+    });
+    const id = first.body.data.id;
+    await checkout({ ...data, city: 'Other' }).expect(409);
+    await request(app.getHttpServer())
+      .get('/api/v1/guest/orders/' + id)
+      .expect(404);
+    expect(await db.stockReservation.count({ where: { orderId: id, status: 'CONFIRMED' } })).toBe(
+      1,
+    );
+    const path = '/api/v1/guest/orders/' + id + '/cancel';
+    for (let i = 0; i < 2; i++)
+      await agent.post(path).set('origin', origin).type('json').expect(201);
+    expect(await db.stockReservation.count({ where: { orderId: id, status: 'RELEASED' } })).toBe(1);
+    expect(
+      await db.auditEvent.count({
+        where: { resourceId: id, action: 'DEVELOPMENT_ORDER_CANCELLED' },
+      }),
+    ).toBe(1);
+    expect((await agent.get('/api/v1/guest/orders/' + id)).body.data.status).toBe('CANCELLED');
+  });
+});

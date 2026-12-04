@@ -21,6 +21,12 @@ import {
   type ReactNode,
 } from 'react';
 import { apiRequest, setAccessToken, setUnauthorizedHandler, tryRefresh } from './api';
+import {
+  ADMIN_PREVIEW_USER,
+  isAdminPreviewAllowed,
+  readAdminPreviewFlag,
+  writeAdminPreviewFlag,
+} from './admin-preview';
 
 export interface AuthUser {
   id: string;
@@ -31,6 +37,8 @@ export interface AuthUser {
   isEmailVerified: boolean;
   mfaEnabled: boolean;
   roles: string[];
+  sessionMfaVerified?: boolean;
+  permissions?: string[];
 }
 
 interface LoginResponse {
@@ -45,6 +53,11 @@ type Status = 'loading' | 'authenticated' | 'anonymous';
 interface AuthContextValue {
   user: AuthUser | null;
   status: Status;
+  /** True only while a development-only mock admin identity is active. */
+  isAdminPreview: boolean;
+  /** Available only in local development; a hard no-op in production builds. */
+  enterAdminPreview: () => boolean;
+  exitAdminPreview: () => void;
   login: (
     email: string,
     password: string,
@@ -64,10 +77,23 @@ const PUBLIC_PATHS = new Set([
   '/forgot-password',
   '/reset-password',
   '/verify-email',
+  '/staff/accept-invitation',
+  '/about',
+  '/contact',
+  '/faq',
+  '/shipping-returns',
+  '/privacy',
+  '/shop',
+  '/cart',
+  '/checkout',
+  '/wishlist',
+  '/orders',
+  '/account/profile',
+  '/account/addresses',
 ]);
 
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.has(pathname);
+  return PUBLIC_PATHS.has(pathname) || pathname.startsWith('/shop/') || pathname.startsWith('/orders/');
 }
 
 /** Non-secret marker set by the API with the refresh cookie (no token material). */
@@ -86,10 +112,37 @@ interface BootstrapState {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [status, setStatus] = useState<Status>('loading');
+  const [isAdminPreview, setIsAdminPreview] = useState(false);
   const authEpochRef = useRef(0);
   const bootstrapRef = useRef<BootstrapState | null>(null);
 
   const fetchMe = useCallback(async () => apiRequest<AuthUser>('/auth/me'), []);
+
+  const clearAdminPreview = useCallback(() => {
+    writeAdminPreviewFlag(false);
+    setIsAdminPreview(false);
+  }, []);
+
+  const exitAdminPreview = useCallback(() => {
+    if (!isAdminPreview) return;
+    authEpochRef.current += 1;
+    clearAdminPreview();
+    setAccessToken(null);
+    setUser(null);
+    setStatus('anonymous');
+  }, [clearAdminPreview, isAdminPreview]);
+
+  const enterAdminPreview = useCallback(() => {
+    if (!isAdminPreviewAllowed()) return false;
+    // Never mix a real access token with the mock preview identity.
+    setAccessToken(null);
+    writeAdminPreviewFlag(true);
+    authEpochRef.current += 1;
+    setIsAdminPreview(true);
+    setUser(ADMIN_PREVIEW_USER);
+    setStatus('authenticated');
+    return true;
+  }, []);
 
   const loadMe = useCallback(async () => {
     const epochAtStart = authEpochRef.current;
@@ -99,9 +152,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (authEpochRef.current !== epochAtStart) {
       return;
     }
+    clearAdminPreview();
     setUser(me);
     setStatus('authenticated');
-  }, [fetchMe]);
+  }, [fetchMe, clearAdminPreview]);
 
   useEffect(() => {
     let cancelled = false;
@@ -110,6 +164,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       bootstrapRef.current = {
         epoch: authEpochRef.current,
         promise: (async () => {
+          if (readAdminPreviewFlag()) {
+            return ADMIN_PREVIEW_USER;
+          }
           const pathname = typeof window === 'undefined' ? '/' : window.location.pathname;
           // Never probe for a session on public pages when the browser has no
           // hint of one. Protected pages still bootstrap defensively.
@@ -137,9 +194,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       if (me) {
+        const preview = me.id === ADMIN_PREVIEW_USER.id && isAdminPreviewAllowed();
+        setIsAdminPreview(preview);
         setUser(me);
         setStatus('authenticated');
       } else {
+        setIsAdminPreview(false);
         setUser(null);
         setStatus('anonymous');
       }
@@ -152,7 +212,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
+      if (readAdminPreviewFlag() && isAdminPreviewAllowed()) {
+        // Preview identity is local-only; do not clear it on API 401 noise.
+        return;
+      }
       authEpochRef.current += 1;
+      setIsAdminPreview(false);
       setUser(null);
       setStatus('anonymous');
     });
@@ -161,6 +226,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
+      exitAdminPreview();
       const result = await apiRequest<LoginResponse>('/auth/login', {
         method: 'POST',
         body: { email, password },
@@ -176,11 +242,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await loadMe();
       return { mfaRequired: false as const };
     },
-    [loadMe],
+    [loadMe, exitAdminPreview],
   );
 
   const completeMfa = useCallback(
     async (challengeToken: string, code: string) => {
+      exitAdminPreview();
       const result = await apiRequest<LoginResponse>('/auth/mfa/challenge', {
         method: 'POST',
         body: { challengeToken, code },
@@ -192,24 +259,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       await loadMe();
     },
-    [loadMe],
+    [loadMe, exitAdminPreview],
   );
 
   const logout = useCallback(async () => {
     // Invalidate any in-flight bootstrap or /auth/me response immediately.
     authEpochRef.current += 1;
+    if (isAdminPreview) {
+      exitAdminPreview();
+      return;
+    }
     try {
       await apiRequest('/auth/logout', { method: 'POST', auth: false });
     } finally {
+      clearAdminPreview();
       setAccessToken(null);
       setUser(null);
       setStatus('anonymous');
     }
-  }, []);
+  }, [isAdminPreview, exitAdminPreview, clearAdminPreview]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, status, login, completeMfa, logout, refreshUser: loadMe }),
-    [user, status, login, completeMfa, logout, loadMe],
+    () => ({
+      user,
+      status,
+      isAdminPreview,
+      enterAdminPreview,
+      exitAdminPreview,
+      login,
+      completeMfa,
+      logout,
+      refreshUser: loadMe,
+    }),
+    [
+      user,
+      status,
+      isAdminPreview,
+      enterAdminPreview,
+      exitAdminPreview,
+      login,
+      completeMfa,
+      logout,
+      loadMe,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

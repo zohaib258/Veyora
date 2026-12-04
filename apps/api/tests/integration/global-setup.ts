@@ -8,7 +8,7 @@
  * 5. Drops the database afterwards.
  */
 
-import { execFileSync } from 'node:child_process';
+import { runPrisma } from './prisma-cli';
 import { rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,15 +40,6 @@ function buildUrl(database: string): string {
 const testDatabaseUrl = buildUrl(databaseName);
 const adminDatabaseUrl = buildUrl('postgres');
 
-function run(command: string, args: string[], env: NodeJS.ProcessEnv): void {
-  execFileSync(command, args, {
-    cwd: databaseDir,
-    env,
-    stdio: 'pipe',
-    encoding: 'utf8',
-  });
-}
-
 export async function setup(): Promise<() => Promise<void>> {
   if (!/^[a-z0-9_]+$/.test(databaseName)) {
     throw new Error(`Unsafe test database name: ${databaseName}`);
@@ -72,9 +63,9 @@ export async function setup(): Promise<() => Promise<void>> {
   };
   try {
     // Fresh-database migration: every migration applied in order.
-    run('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], migrationEnv);
+    runPrisma(databaseDir, ['migrate', 'deploy'], migrationEnv);
     // Reference data + RBAC permission matrix (idempotent seed).
-    run('pnpm', ['exec', 'prisma', 'db', 'seed'], migrationEnv);
+    runPrisma(databaseDir, ['db', 'seed'], migrationEnv);
   } catch (error) {
     const detail = error as { stdout?: string; stderr?: string; message?: string };
     throw new Error(

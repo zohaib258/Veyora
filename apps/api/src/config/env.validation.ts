@@ -6,6 +6,27 @@
 
 import { z } from 'zod';
 
+export function storefrontOrigins(value: string | undefined, production: boolean): string[] {
+  if (!value?.trim()) {
+    if (production) throw new Error('CORS_ORIGINS is required in production');
+    return ['http://localhost:3000'];
+  }
+  const origins = value.split(',').map((origin) => origin.trim());
+  for (const origin of origins) {
+    const url = URL.canParse(origin) ? new URL(origin) : undefined;
+    if (
+      !url ||
+      url.origin !== origin ||
+      origin.includes('*') ||
+      !['http:', 'https:'].includes(url.protocol) ||
+      (production && url.protocol !== 'https:')
+    ) {
+      throw new Error('CORS_ORIGINS requires explicit origins and HTTPS in production');
+    }
+  }
+  return [...new Set(origins)];
+}
+
 export const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -51,8 +72,7 @@ export const EnvSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().default('Veyora <no-reply@veyora.pk>'),
 
-  // CORS: comma-separated storefront origins; empty allows all (dev only).
-  CORS_ORIGINS: z.string().default('http://localhost:3000'),
+  CORS_ORIGINS: z.string().optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -66,5 +86,6 @@ export function validateEnv(rawEnv: Record<string, unknown>): Env {
       .join('\n');
     throw new Error(`Environment validation failed:\n${issues}`);
   }
+  storefrontOrigins(result.data.CORS_ORIGINS, result.data.NODE_ENV === 'production');
   return result.data;
 }

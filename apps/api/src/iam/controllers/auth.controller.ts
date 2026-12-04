@@ -6,6 +6,7 @@
  */
 
 import {
+  UseGuards,
   Body,
   Controller,
   Get,
@@ -16,6 +17,7 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
+import { BrowserWriteGuard, RefreshCsrfGuard } from '../guards/browser-write.guard';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { createSuccessResponse } from '@veyora/contracts';
@@ -38,6 +40,7 @@ import type { AuthenticatedUser } from '../guards/auth.guards';
 import { AuthService, type SafeUser } from '../services/auth.service';
 import { MfaService } from '../services/mfa.service';
 
+@UseGuards(BrowserWriteGuard)
 @ApiTags('auth')
 @Controller({ path: 'auth', version: '1' })
 export class AuthController {
@@ -93,7 +96,7 @@ export class AuthController {
       userAgent: req.headers['user-agent'],
     });
     return createSuccessResponse(
-      this.sessionPayload(result.accessToken, result.user),
+      await this.sessionPayload(result.accessToken, result.user),
       'Signed in.',
     );
   }
@@ -120,7 +123,7 @@ export class AuthController {
       userAgent: req.headers['user-agent'],
     });
     return createSuccessResponse(
-      this.sessionPayload(result.accessToken, result.user),
+      await this.sessionPayload(result.accessToken, result.user),
       'Signed in.',
     );
   }
@@ -128,6 +131,7 @@ export class AuthController {
   // --- Session lifecycle -------------------------------------------------------
 
   @Post('refresh')
+  @UseGuards(RefreshCsrfGuard)
   @HttpCode(HttpStatus.OK)
   @RequirePublic()
   @RateLimit({ limit: 30, windowSeconds: 60, scope: 'refresh' })
@@ -149,7 +153,7 @@ export class AuthController {
         userAgent: req.headers['user-agent'],
       });
       return createSuccessResponse(
-        this.sessionPayload(result.accessToken, result.user),
+        await this.sessionPayload(result.accessToken, result.user),
         'Session refreshed.',
       );
     } catch (error) {
@@ -163,6 +167,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @UseGuards(RefreshCsrfGuard)
   @RequirePublic()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Revoke the presented refresh-token session' })
@@ -194,7 +199,10 @@ export class AuthController {
         createdAt: true,
       },
     });
-    return createSuccessResponse({ ...profile, roles: user.roles }, 'Current identity.');
+    return createSuccessResponse(
+      { ...profile, roles: user.roles, sessionMfaVerified: user.sessionMfaVerified, permissions: await this.permissions(user.roles) },
+      'Current identity.',
+    );
   }
 
   // --- MFA lifecycle (ADR-025) ---------------------------------------------------
@@ -303,7 +311,17 @@ export class AuthController {
 
   // --- Helpers -------------------------------------------------------------------------
 
-  private sessionPayload(accessToken: string, user: SafeUser) {
+  private async permissions(roles: string[]): Promise<string[]> {
+    const grants = await this.prisma.rolePermission.findMany({
+      where: { roleId: { in: roles } },
+      select: { permissionId: true },
+      distinct: ['permissionId'],
+      orderBy: { permissionId: 'asc' },
+    });
+    return grants.map((grant) => grant.permissionId);
+  }
+
+  private async sessionPayload(accessToken: string, user: SafeUser) {
     return {
       accessToken,
       tokenType: 'Bearer' as const,
@@ -317,6 +335,7 @@ export class AuthController {
         isEmailVerified: user.isEmailVerified,
         mfaEnabled: user.mfaEnabled,
         roles: user.roles,
+        permissions: await this.permissions(user.roles),
       },
     };
   }

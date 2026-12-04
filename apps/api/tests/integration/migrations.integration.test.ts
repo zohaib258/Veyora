@@ -5,7 +5,7 @@
  * runtime guarantees that migrations are responsible for (FR-021, ADR-027).
  */
 
-import { execFileSync } from 'node:child_process';
+import { runPrisma } from './prisma-cli';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { INestApplication } from '@nestjs/common';
@@ -35,12 +35,17 @@ describe('Fresh database migrations (integration)', () => {
     >(
       'SELECT migration_name, finished_at, rolled_back_at FROM _prisma_migrations ORDER BY started_at',
     );
-    expect(migrations.length).toBeGreaterThanOrEqual(3);
+    expect(migrations.length).toBeGreaterThanOrEqual(4);
     expect(migrations.every((migration) => migration.finished_at !== null)).toBe(true);
     expect(migrations.every((migration) => migration.rolled_back_at === null)).toBe(true);
     expect(migrations.some((migration) => migration.migration_name.includes('phase3_iam'))).toBe(
       true,
     );
+    expect(
+      migrations.some((migration) =>
+        migration.migration_name.includes('phase4_pricing_staff_admin'),
+      ),
+    ).toBe(true);
   });
 
   it('created the Phase 3 IAM tables', async () => {
@@ -104,16 +109,7 @@ describe('Fresh database migrations (integration)', () => {
 
     const before = await countAll();
 
-    execFileSync('pnpm', ['exec', 'prisma', 'db', 'seed'], {
-      cwd: databaseDir,
-      env: {
-        ...process.env,
-        DATABASE_URL: process.env['DATABASE_URL'],
-        DIRECT_URL: process.env['DATABASE_URL'],
-      },
-      stdio: 'pipe',
-      encoding: 'utf8',
-    });
+    runPrisma(databaseDir, ['db', 'seed'], process.env);
 
     expect(await countAll()).toEqual(before);
     expect(before.permissions).toBe(26);

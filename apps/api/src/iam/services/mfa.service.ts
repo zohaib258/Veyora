@@ -7,7 +7,7 @@
  * default understood by Google Authenticator et al.).
  */
 
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { generateSecret, generateURI, verifySync } from 'otplib';
 import { PrismaService } from '../../database/prisma.service';
 import { IamCryptoService } from './crypto.service';
@@ -40,14 +40,16 @@ export class MfaService {
       period: 30,
     });
 
-    await this.prisma.user.update({
-      where: { id: user.id },
+    const pending = await this.prisma.user.updateMany({
+      where: { id: user.id, mfaEnabled: false },
       data: {
         mfaSecret: this.crypto.encryptSecret(secret),
         mfaEnabled: false, // pending until /auth/mfa/verify confirms a valid code
       },
     });
 
+    if (pending.count !== 1)
+      throw new ConflictException('Disable the active factor before enrolling another.');
     const { default: QRCode } = await import('qrcode');
     const qrDataUrl = await QRCode.toDataURL(otpauthUrl);
     return { otpauthUrl, qrDataUrl };
@@ -65,7 +67,12 @@ export class MfaService {
     if (!this.verify(user.mfaSecret, code)) {
       throw new UnauthorizedException('Invalid MFA code.');
     }
-    await this.prisma.user.update({ where: { id: userId }, data: { mfaEnabled: true } });
+    const activated = await this.prisma.user.updateMany({
+      where: { id: userId, mfaEnabled: false, mfaSecret: user.mfaSecret },
+      data: { mfaEnabled: true },
+    });
+    if (activated.count !== 1)
+      throw new ConflictException('Enrollment changed. Restart verification.');
   }
 
   /** Verifies a TOTP code for login challenge or disabling MFA. */
@@ -92,9 +99,16 @@ export class MfaService {
     if (!this.verify(user.mfaSecret, code)) {
       throw new UnauthorizedException('Invalid MFA code.');
     }
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { mfaEnabled: false, mfaSecret: null },
+    await this.prisma.$transaction(async (tx) => {
+      const disabled = await tx.user.updateMany({
+        where: { id: userId, mfaSecret: user.mfaSecret, mfaEnabled: true },
+        data: { mfaEnabled: false, mfaSecret: null },
+      });
+      if (disabled.count !== 1) throw new ConflictException('Enrollment changed. Sign in again.');
+      await tx.userSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date(), revokedReason: 'MFA_DISABLED' },
+      });
     });
   }
 

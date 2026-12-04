@@ -1,0 +1,26 @@
+# Development catalogue
+
+The first manifest contains the Pocket Oxford Button-Down, a cotton Oxford shirt in Navy and Ecru, with six sizes per colour. Each colour has its own front and back images. Every SKU has six fixed market prices and a stock balance at the Lahore warehouse. The size guide gives chest circumference and back length in centimetres with garment measuring instructions.
+
+The studio photos and Lahore campaign were created with built-in ImageGen for this project. The studio prompt requested four equal panels showing one pocket Oxford laid flat on ivory, with navy and ecru front and back views. The campaign prompt requested an editorial portrait of a model wearing the navy Oxford in a sunlit Lahore sandstone courtyard. Both prompts specified unbranded garments. The saved assets are in `apps/web/public/images/catalogue/oxford-pocket/` and `apps/web/public/images/campaigns/everyday-form-lahore.jpg`.
+
+Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Seven distinct products are complete. The publication target of 1,000 remains open.
+
+Create or edit variants while a product is in draft. A SKU stays fixed once created. New variants start with zero on-hand stock at active warehouses. Record any quantity change from Inventory so it has a movement and audit event.
+
+Place reviewed catalogue images under the web public `images` directory, then link their local paths and write alt text in the Media tab. Add at least two photographs representing each active colour. Set current prices for all active SKUs in each active market before enabling the product's Active status. Saving a published product as draft removes it from public discovery while staff change its variants or media.
+
+Drafts also accept JPEG, PNG and WebP uploads up to 3 MiB. The API decodes and re-encodes static images as WebP, strips metadata and stores immutable bytes by content digest. Replacing an image keeps its gallery position and SKU association. Retiring an image hides the attachment while preserving the record and image URL. Catalogue admins have no hard-delete operation for historical media.
+
+Use Attributes for closure, material, capacity and other details that apply to the design. Use Measurements to enter a centimetre table with a row for every active size. A saved table becomes the product's current chart and leaves the previous version intact.
+
+Manifest v2 adds a linen wrap dress, kids' cotton overshirt, canvas sneaker, washed twill cap, canvas tote and fringed throw. Their 24 original studio images were generated with built-in ImageGen as paired colour and view studies. Each product's source brief described its construction, fabric, colours and camera views. The reviewed JPEGs are stored under the style's directory in `apps/web/public/images/catalogue/`. The importer rejects identical file bytes used across photos and keeps fixed price lists for all six currencies.
+
+```powershell
+pnpm.cmd catalogue:check
+node packages/database/catalogue/import.mjs --dry-run --require-target
+node packages/database/catalogue/import.mjs --apply --limit=25
+node packages/database/catalogue/import.mjs --apply --start-after=veranda-fringed-linen-throw --limit=25
+```
+
+The last command resumes after a known successful slug. Each product is one transaction and the immutable import audit checksum allows repeat runs to skip previously imported records.

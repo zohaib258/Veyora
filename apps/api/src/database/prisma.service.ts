@@ -34,7 +34,13 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
   /** Simple connectivity probe for health checks. */
   async pingDatabase(): Promise<number> {
     const startedAt = Date.now();
-    await this.$queryRaw`SELECT 1`;
+    // Verify the runtime schema and customer provisioning prerequisites used by IAM.
+    const [ready] = await this.$queryRaw<{ ready: boolean }[]>`
+      SELECT EXISTS (SELECT 1 FROM role_permissions WHERE role_id = 'CUSTOMER' AND permission_id = 'profile:read-own')
+        AND NOT EXISTS (SELECT mfa_verified_at FROM user_sessions WHERE false)
+        AND NOT EXISTS (SELECT id FROM users WHERE false) AS ready
+    `;
+    if (!ready?.ready) throw new Error('Local IAM reference data is unavailable.');
     return Date.now() - startedAt;
   }
 }

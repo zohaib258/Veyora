@@ -154,10 +154,55 @@ describe('Sessions & refresh-token rotation (integration)', () => {
     expect(family).toHaveLength(0);
   });
 
+  it('rejects unsafe browser writes before session rotation', async () => {
+    const user = await createTestUser(app);
+    const credentials = { email: user.email, password: user.password };
+    await request(server).post('/api/v1/auth/login').send(credentials).expect(403);
+    await request(server)
+      .post('/api/v1/auth/login')
+      .set('origin', 'https://outside.test')
+      .send(credentials)
+      .expect(403);
+    await request(server)
+      .post('/api/v1/auth/login')
+      .set('origin', 'http://localhost:3000')
+      .type('form')
+      .send(credentials)
+      .expect(415);
+    const login = await request(server)
+      .post('/api/v1/auth/login')
+      .set('origin', 'http://localhost:3000')
+      .send(credentials)
+      .expect(200);
+    const cookies = [login.get('set-cookie') ?? []]
+      .flat()
+      .map((cookie) => cookie.split(';')[0])
+      .join('; ');
+    const before = await prisma.userSession.findMany({ where: { userId: user.id } });
+    for (const token of ['', 'incorrect']) {
+      const denied = await request(server)
+        .post('/api/v1/auth/refresh')
+        .type('json')
+        .set('origin', 'http://localhost:3000')
+        .set('Cookie', cookies)
+        .set('x-csrf-token', token)
+        .expect(403);
+      expect(denied.get('set-cookie')).toBeUndefined();
+    }
+    expect(await prisma.userSession.findMany({ where: { userId: user.id } })).toEqual(before);
+    expect(
+      await prisma.auditEvent.count({
+        where: { action: 'REFRESH_TOKEN_REUSE_DETECTED', resourceId: before[0]!.familyId },
+      }),
+    ).toBe(0);
+  });
+
   it('keeps strict reuse detection for concurrent HTTP refresh requests', async () => {
     const user = await createTestUser(app);
     const login = await request(server)
       .post('/api/v1/auth/login')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .send({ email: user.email, password: user.password })
       .expect(200);
     const cookieHeader = ((login.headers['set-cookie'] as unknown as string[]) ?? [])
@@ -165,8 +210,18 @@ describe('Sessions & refresh-token rotation (integration)', () => {
       .join('; ');
 
     const [first, second] = await Promise.all([
-      request(server).post('/api/v1/auth/refresh').set('Cookie', cookieHeader),
-      request(server).post('/api/v1/auth/refresh').set('Cookie', cookieHeader),
+      request(server)
+        .post('/api/v1/auth/refresh')
+        .set('origin', 'http://localhost:3000')
+        .type('json')
+        .set('Cookie', cookieHeader)
+        .set('x-csrf-token', /veyora_csrf_v2=([^;]+)/.exec(cookieHeader)?.[1] ?? ''),
+      request(server)
+        .post('/api/v1/auth/refresh')
+        .set('origin', 'http://localhost:3000')
+        .type('json')
+        .set('Cookie', cookieHeader)
+        .set('x-csrf-token', /veyora_csrf_v2=([^;]+)/.exec(cookieHeader)?.[1] ?? ''),
     ]);
 
     expect([first.status, second.status].every((status) => status === 200 || status === 401)).toBe(
@@ -205,6 +260,8 @@ describe('Sessions & refresh-token rotation (integration)', () => {
     const user = await createTestUser(app);
     const login = await request(server)
       .post('/api/v1/auth/login')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .send({ email: user.email, password: user.password })
       .expect(200);
     const accessToken = login.body.data.accessToken as string;
@@ -217,7 +274,13 @@ describe('Sessions & refresh-token rotation (integration)', () => {
       .set('authorization', `Bearer ${accessToken}`)
       .expect(200);
 
-    await request(server).post('/api/v1/auth/logout').set('Cookie', cookieHeader).expect(200);
+    await request(server)
+      .post('/api/v1/auth/logout')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
+      .set('Cookie', cookieHeader)
+      .set('x-csrf-token', /veyora_csrf_v2=([^;]+)/.exec(cookieHeader)?.[1] ?? '')
+      .expect(200);
 
     await request(server)
       .get('/api/v1/auth/me')
@@ -229,22 +292,33 @@ describe('Sessions & refresh-token rotation (integration)', () => {
     const user = await createTestUser(app);
     const login = await request(server)
       .post('/api/v1/auth/login')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .send({ email: user.email, password: user.password })
       .expect(200);
     const cookies = (login.headers['set-cookie'] as unknown as string[]) ?? [];
     const cookieHeader = cookies.map((cookie) => cookie.split(';')[0]).join('; ');
 
     // Rotate once so the original token becomes a revoked (replayable) token.
-    await request(server).post('/api/v1/auth/refresh').set('Cookie', cookieHeader).expect(200);
+    await request(server)
+      .post('/api/v1/auth/refresh')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
+      .set('Cookie', cookieHeader)
+      .set('x-csrf-token', /veyora_csrf_v2=([^;]+)/.exec(cookieHeader)?.[1] ?? '')
+      .expect(200);
 
     const replay = await request(server)
       .post('/api/v1/auth/refresh')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .set('Cookie', cookieHeader)
+      .set('x-csrf-token', /veyora_csrf_v2=([^;]+)/.exec(cookieHeader)?.[1] ?? '')
       .expect(401);
 
     const cleared = (replay.headers['set-cookie'] as unknown as string[]) ?? [];
     expect(cleared.some((cookie) => cookie.startsWith('veyora_refresh=;'))).toBe(true);
-    expect(cleared.some((cookie) => cookie.startsWith('veyora_csrf=;'))).toBe(true);
+    expect(cleared.some((cookie) => cookie.startsWith('veyora_csrf_v2=;'))).toBe(true);
     expect(cleared.some((cookie) => cookie.startsWith('veyora_has_session=;'))).toBe(true);
     expect(replay.body.success).toBe(false);
     expect(replay.body.statusCode).toBe(401);
@@ -254,6 +328,8 @@ describe('Sessions & refresh-token rotation (integration)', () => {
     const user = await createTestUser(app);
     const login = await request(server)
       .post('/api/v1/auth/login')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .send({ email: user.email, password: user.password })
       .expect(200);
     const cookies = (login.headers['set-cookie'] as unknown as string[]) ?? [];
@@ -261,12 +337,15 @@ describe('Sessions & refresh-token rotation (integration)', () => {
 
     const logout = await request(server)
       .post('/api/v1/auth/logout')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .set('Cookie', cookieHeader)
+      .set('x-csrf-token', /veyora_csrf_v2=([^;]+)/.exec(cookieHeader)?.[1] ?? '')
       .expect(200);
 
     const cleared = (logout.headers['set-cookie'] as unknown as string[]) ?? [];
     expect(cleared.some((cookie) => cookie.startsWith('veyora_refresh=;'))).toBe(true);
-    expect(cleared.some((cookie) => cookie.startsWith('veyora_csrf=;'))).toBe(true);
+    expect(cleared.some((cookie) => cookie.startsWith('veyora_csrf_v2=;'))).toBe(true);
     expect(cleared.some((cookie) => cookie.startsWith('veyora_has_session=;'))).toBe(true);
   });
 
@@ -274,10 +353,14 @@ describe('Sessions & refresh-token rotation (integration)', () => {
     const user = await createTestUser(app);
     const deviceA = await request(server)
       .post('/api/v1/auth/login')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .send({ email: user.email, password: user.password })
       .expect(200);
     const deviceB = await request(server)
       .post('/api/v1/auth/login')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .send({ email: user.email, password: user.password })
       .expect(200);
 
@@ -292,6 +375,8 @@ describe('Sessions & refresh-token rotation (integration)', () => {
 
     const revoke = await request(server)
       .post('/api/v1/auth/sessions/revoke-all')
+      .set('origin', 'http://localhost:3000')
+      .type('json')
       .set('authorization', `Bearer ${tokenA}`)
       .send({ confirm: 'true' })
       .expect(200);

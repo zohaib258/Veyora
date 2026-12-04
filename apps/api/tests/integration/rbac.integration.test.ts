@@ -121,11 +121,22 @@ describe('RBAC permissions matrix (integration)', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
+  it('requires proof from the current session after enrollment', async () => {
+    await expect(
+      guard.canActivate(
+        contextFor(
+          { roles: ['ORDER_MANAGER'], mfaEnabled: true, sessionMfaVerified: false },
+          { permissions: ['orders:read'] },
+        ),
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
   it('allows staff with MFA enabled to use granted staff permissions', async () => {
     await expect(
       guard.canActivate(
         contextFor(
-          { id: 'staff1', roles: ['ORDER_MANAGER'], mfaEnabled: true },
+          { id: 'staff1', roles: ['ORDER_MANAGER'], mfaEnabled: true, sessionMfaVerified: true },
           { permissions: ['orders:read'] },
         ),
       ),
@@ -157,7 +168,7 @@ describe('RBAC permissions matrix (integration)', () => {
     await expect(
       guard.canActivate(
         contextFor(
-          { id: 'admin1', roles: ['SUPER_ADMIN'], mfaEnabled: true },
+          { id: 'admin1', roles: ['SUPER_ADMIN'], mfaEnabled: true, sessionMfaVerified: true },
           { roles: ['SUPER_ADMIN'] },
         ),
       ),

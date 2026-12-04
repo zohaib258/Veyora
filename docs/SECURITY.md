@@ -91,6 +91,8 @@ Authorization uses a 26-entry permission catalog enforced in code via the `Permi
 
 The seed assigns **107 role-permission rows** across **9 roles** (`SUPER_ADMIN`, `STORE_ADMIN`, `CATALOG_MANAGER`, `INVENTORY_MANAGER`, `ORDER_MANAGER`, `FINANCE_MANAGER`, `SUPPORT_AGENT`, `DELIVERY_MANAGER`, `CUSTOMER`). `CUSTOMER` receives only self-scoped permissions plus `mfa:manage`.
 
+Phase 4 reuses this catalog without adding permission keys: catalogue and pricing admin reads use `catalog:read`, mutations use `catalog:write`, catalogue archive/delete operations use `catalog:delete`, and staff administration uses `users:manage`.
+
 ### Granular Staff Access Rules
 
 - **Super Admin:** Global system rights (all 26 permissions); only role authorized to assign roles or alter market enablement.
@@ -108,11 +110,11 @@ Any staff user (any role other than `CUSTOMER`) without active TOTP MFA is denie
 
 `profile:read-own`, `profile:update-own`, `address:manage-own`, `session:manage-own`, `orders:read-own`, `mfa:manage`.
 
-An MFA exemption never bypasses the permission check itself — the permission must still be granted. Integration tests cover both the denial without MFA and the grant with MFA enabled.
+An MFA exemption never bypasses the permission check itself — the permission must still be granted. Integration tests cover both the denial without MFA and the grant with MFA enabled. Every Phase 4 catalogue, pricing, and staff-administration route uses a non-exempt permission and is therefore subject to this gate.
 
 ### Role Provisioning
 
-No bootstrap administrator is seeded (ADR-029). Staff accounts and role assignments are provisioned through the back-office administration module in a later phase; until then, roles are assigned directly in the database by an operator. This avoids shipping a default credential in source control.
+No bootstrap administrator is seeded (ADR-029). Phase 4 Stage 3 defines invitation-based staff provisioning in [`API_PHASE4.md`](./API_PHASE4.md) §4: a `users:manage` holder creates a hashed, expiring, single-use invitation; acceptance atomically creates an email-verified user and assigns only roles from the centralized eight-role staff allowlist (`SUPER_ADMIN`, `STORE_ADMIN`, `CATALOG_MANAGER`, `INVENTORY_MANAGER`, `ORDER_MANAGER`, `FINANCE_MANAGER`, `SUPPORT_AGENT`, `DELIVERY_MANAGER`). `CUSTOMER` and `GUEST` are never assignable. Acceptance returns no tokens or cookies; the new staff member signs in through the normal login/MFA flow and must enroll TOTP before any non-exempt permission is granted. ADR-030's one-time bootstrap CLI remains proposed and is not implemented.
 
 ---
 
@@ -122,22 +124,25 @@ No bootstrap administrator is seeded (ADR-029). Staff accounts and role assignme
 2. **Access Tokens:** HS256 JWT with a 15-minute TTL. Claims: `sub` (user id), `sid` (session id), `roles` and `type: "access"`. Signed with `JWT_ACCESS_SECRET` (minimum 32 characters); verification rejects any other token type.
 3. **MFA Challenge Tokens:** HS256 JWT with a 5-minute TTL and `type: "mfa-challenge"`, issued only after a correct password on an MFA-enabled account. They cannot be used as access tokens.
 4. **Refresh Tokens:** Opaque 256-bit random values — **never JWTs**. Only the SHA-256 hash is stored (`user_sessions.refresh_token_hash`), so a database leak cannot be replayed. Refresh tokens are rotated on every use inside a transaction; the previous row is marked `ROTATED` and linked via `replaced_by_id`. Presenting an already-rotated token is treated as theft: when at least one session in the family is still active, the entire family is revoked (`REUSE_DETECTED`) and a `REFRESH_TOKEN_REUSE_DETECTED` audit event is written. Replaying an already-dead family is still rejected with `401` but does not create duplicate audit rows. The first-party web client serializes refresh attempts — in-tab single-flight plus cross-tab Web Locks where available — so normal multi-tab use does not trip detection. TTL is 7 days.
-5. **Refresh Cookie:** `veyora_refresh` — `HttpOnly`, `Secure` (production), `SameSite=Strict`, `Path=/api/v1/auth`, 7-day `Max-Age`. A companion non-HttpOnly `veyora_csrf` cookie is set for the double-submit pattern; enforcement on `/auth/refresh` is tracked as a follow-up hardening item (see API.md §3.1). A non-secret `veyora_has_session=1` hint cookie (`Path=/`, same lifetime) lets the storefront skip silent refresh on public pages when no session exists; it contains no token material and is not HttpOnly by design. Authentication `401` responses from `/auth/refresh` clear all three cookies; unrelated `5xx` errors leave them intact.
-6. **Email Verification & Password Reset Tokens:** 256-bit random values delivered by email. Only SHA-256 hashes are stored in `user_tokens`, with a `purpose` (`EMAIL_VERIFICATION` 24 h, `PASSWORD_RESET` 30 min) and single-use consumption. Issuing a new token invalidates prior unconsumed tokens of the same purpose; a successful password reset also revokes every active session atomically.
+5. **Refresh Cookie:** `veyora_refresh` — `HttpOnly`, `Secure` (production), `SameSite=Strict`, `Path=/api/v1/auth`, 7-day `Max-Age`. The readable veyora_csrf_v2 cookie is bound to the rotating refresh token and scoped to /. Refresh and logout require the matching x-csrf-token header. The browser frontend and API must share a hostname for cookie access. A non-secret `veyora_has_session=1` hint cookie (`Path=/`, same lifetime) lets the storefront skip silent refresh on public pages when no session exists; it contains no token material and is not HttpOnly by design. Authentication `401` responses from `/auth/refresh` clear all three cookies; unrelated `5xx` errors leave them intact.
+6. **Email Verification, Password Reset & Staff Invitation Tokens:** 256-bit random values delivered by email. Only SHA-256 hashes are stored in `user_tokens`, with a `purpose` (`EMAIL_VERIFICATION` 24 h, `PASSWORD_RESET` 30 min) and single-use consumption. Issuing a new token invalidates prior unconsumed tokens of the same purpose; a successful password reset also revokes every active session atomically. Staff invitation tokens use the same 256-bit/SHA-256 pattern via `staff_invitations.token_hash`, expire after 1–168 hours (default 72), rotate on resend, and are single-use at atomic acceptance.
 7. **MFA Secrets:** TOTP secrets are encrypted at rest with AES-256-GCM using `MFA_ENCRYPTION_KEY` (base64, 32 bytes). Stored format is `v1:<iv>:<authTag>:<ciphertext>`. `MFA_ENCRYPTION_KEY_PREVIOUS` allows decrypt-only key rotation. Secrets are decrypted only for enrollment verification and login code checks, never returned in plaintext after enrollment.
 8. **Account Lockout:** 5 consecutive failed password attempts within 15 minutes lock the account for 15 minutes. While locked, even the correct password returns `403`; a successful login after the window clears the counters. Login responses are timing-equalized for unknown emails.
 9. **Rate Limiting (Redis fixed window):**
 
-   | Scope                 | Limit | Window |
-   | :-------------------- | ----: | -----: |
-   | `register`            |     5 | 1 hour |
-   | `login`               |    10 |  5 min |
-   | `mfa-challenge`       |    10 |  5 min |
-   | `refresh`             |    30 |  1 min |
-   | `verify-email`        |    10 |  5 min |
-   | `resend-verification` |     3 | 10 min |
-   | `forgot-password`     |     3 | 10 min |
-   | `reset-password`      |     5 | 10 min |
+   | Scope                     | Limit | Window |
+   | :------------------------ | ----: | -----: |
+   | `register`                |     5 | 1 hour |
+   | `login`                   |    10 |  5 min |
+   | `mfa-challenge`           |    10 |  5 min |
+   | `refresh`                 |    30 |  1 min |
+   | `verify-email`            |    10 |  5 min |
+   | `resend-verification`     |     3 | 10 min |
+   | `forgot-password`         |     3 | 10 min |
+   | `reset-password`          |     5 | 10 min |
+   | `staff-invitation-accept` |     5 | 15 min |
+   | `staff-invitation-resend` |    10 | 1 hour |
+   | `public-pricing`          |   120 |  1 min |
 
 10. **Email Delivery:** Provider-independent `EmailPort` with an SMTP adapter for production and a guarded dev sink (JSONL file) for local development. The dev sink is selected only with `EMAIL_PROVIDER=dev-sink`; application boot **fails** when `NODE_ENV=production` and the dev sink is configured (ADR-026). Email bodies are never written to application logs.
 11. **Environment Secrets:**
@@ -156,3 +161,7 @@ No bootstrap administrator is seeded (ADR-029). Staff accounts and role assignme
 | **Dynamic Testing (DAST)**      | REST API Endpoints           | OWASP ZAP automated baseline scans                            | Bi-weekly against staging environment.         |
 | **Penetration Testing**         | Auth, Checkout, and Payments | Third-party independent pen-testers                           | Prior to Stage 1 production launch.            |
 | **Concurrency Load Testing**    | Stock Reservation Engine     | k6 load scripts simulating 500 concurrent checkouts on 1 item | Milestone exit gate for Phase 7.               |
+
+### Credentialed storefront origins
+
+Production requires explicit HTTPS origins in `CORS_ORIGINS`. Local development defaults to http://localhost:3000. The permission guard reads database grants for protected actions.

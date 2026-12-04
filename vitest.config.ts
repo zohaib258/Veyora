@@ -16,6 +16,7 @@ export default defineConfig({
       '**/node_modules/**',
       '**/dist/**',
       '**/.next/**',
+      '**/.next-connected*/**',
       '**/coverage/**',
       // Integration tests boot a real API against a disposable PostgreSQL
       // database and run separately via `pnpm test:integration`.

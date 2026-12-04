@@ -1,0 +1,522 @@
+/**
+ * Veyora global styles.
+ *
+ * The admin surface uses inline styles for component-level treatment and this
+ * stylesheet only for the things inline styles cannot express: the document
+ * baseline, responsive breakpoints, focus visibility, and motion preferences.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background: #f7fafc;
+  color: #1a202c;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    Arial,
+    sans-serif;
+  line-height: 1.5;
+  min-width: 320px;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: #2b6cb0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid #2b6cb0;
+  outline-offset: 2px;
+}
+
+.veyora-skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 2000;
+  transform: translateY(-200%);
+  padding: 0.6rem 0.9rem;
+  border-radius: 6px;
+  background: #1a202c;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.veyora-skip-link:focus {
+  transform: translateY(0);
+}
+
+.veyora-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Admin shell ──────────────────────────────────────────────────────────── */
+
+.admin-shell {
+  --admin-sidebar-width: 256px;
+  --admin-sidebar-collapsed-width: 76px;
+  min-height: 100vh;
+  background: #f7fafc;
+}
+
+.admin-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 60;
+  width: var(--admin-sidebar-width);
+  display: flex;
+  flex-direction: column;
+  background: #14202e;
+  color: #e2e8f0;
+  transition: width 160ms ease;
+}
+
+.admin-shell[data-collapsed='true'] .admin-sidebar {
+  width: var(--admin-sidebar-collapsed-width);
+}
+
+.admin-sidebar-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 64px;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.admin-sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.75rem 0.6rem 1rem;
+}
+
+.admin-sidebar-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.7rem;
+}
+
+.admin-main {
+  min-height: 100vh;
+  margin-left: var(--admin-sidebar-width);
+  transition: margin-left 160ms ease;
+  min-width: 0;
+}
+
+.admin-shell[data-collapsed='true'] .admin-main {
+  margin-left: var(--admin-sidebar-collapsed-width);
+}
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 64px;
+  padding: 0.5rem 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+}
+
+.admin-content {
+  padding: 1.5rem;
+  max-width: 1500px;
+  margin: 0 auto;
+  min-width: 0;
+}
+
+.admin-mobile-toggle {
+  display: none;
+}
+
+.admin-backdrop {
+  display: none;
+}
+
+.admin-nav-group-label {
+  padding: 0.5rem 0.65rem 0.25rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #8fa3b8;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  color: #dbe4ee;
+  text-decoration: none;
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.admin-nav-link:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.admin-nav-link[aria-current='page'] {
+  background: #2b6cb0;
+  color: #fff;
+  font-weight: 700;
+}
+
+.admin-nav-icon {
+  flex: 0 0 1.25rem;
+  text-align: center;
+  font-size: 0.95rem;
+}
+
+.admin-nav-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-shell[data-collapsed='true'] .admin-nav-label,
+.admin-shell[data-collapsed='true'] .admin-nav-group-label,
+.admin-shell[data-collapsed='true'] .admin-sidebar-brand-text,
+.admin-shell[data-collapsed='true'] .admin-sidebar-footer-text,
+.admin-shell[data-collapsed='true'] .admin-nav-chevron {
+  display: none;
+}
+
+.admin-shell[data-collapsed='true'] .admin-nav-link,
+.admin-shell[data-collapsed='true'] .admin-sidebar-header {
+  justify-content: center;
+}
+
+.admin-shell[data-collapsed='true'] .admin-nav-link {
+  padding-inline: 0.5rem;
+}
+
+.admin-shell[data-collapsed='true'] .admin-sidebar-footer {
+  display: flex;
+  justify-content: center;
+}
+
+.admin-menu {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  z-index: 80;
+  width: min(340px, calc(100vw - 2rem));
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+  overflow: hidden;
+}
+
+.admin-menu-header {
+  padding: 0.8rem 0.95rem;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f7fafc;
+}
+
+.admin-menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.95rem;
+  border: 0;
+  background: transparent;
+  color: #2d3748;
+  text-decoration: none;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-menu-item:hover {
+  background: #edf2f7;
+}
+
+.admin-notification-item {
+  display: block;
+  padding: 0.65rem 0.95rem;
+  border-bottom: 1px solid #edf2f7;
+  color: #2d3748;
+  text-decoration: none;
+  font-size: 0.84rem;
+}
+
+.admin-notification-item:hover {
+  background: #f7fafc;
+}
+
+@media (max-width: 1023px) {
+  .admin-sidebar {
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 180ms ease;
+    width: min(86vw, 300px);
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.3);
+  }
+
+  .admin-sidebar[data-open='true'] {
+    visibility: visible;
+    transform: translateX(0);
+  }
+
+  .admin-main,
+  .admin-shell[data-collapsed='true'] .admin-main {
+    margin-left: 0;
+  }
+
+  .admin-mobile-toggle {
+    display: inline-flex;
+  }
+
+  .admin-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    border: 0;
+    padding: 0;
+    background: rgba(15, 23, 42, 0.55);
+  }
+
+  .admin-topbar {
+    padding-inline: 0.85rem;
+  }
+
+  .admin-content {
+    padding: 1rem;
+  }
+
+  .admin-desktop-collapse {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .admin-content {
+    padding: 0.85rem;
+  }
+
+  .admin-breadcrumb-parent {
+    display: none;
+  }
+
+  .admin-menu {
+    position: fixed;
+    top: 3.75rem;
+    right: 0.85rem;
+  }
+}
+
+/* ── Responsive form and content grids ────────────────────────────────────── */
+
+.veyora-form-grid {
+  display: grid;
+  gap: 0 1rem;
+}
+
+.veyora-form-grid[data-columns='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.veyora-form-grid[data-columns='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.veyora-form-grid[data-columns='3'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.veyora-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.veyora-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.85rem;
+}
+
+.veyora-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: flex-end;
+}
+
+.veyora-filter-bar > * {
+  flex: 1 1 170px;
+  min-width: 0;
+}
+
+.veyora-filter-bar > .veyora-filter-action {
+  flex: 0 0 auto;
+}
+
+.veyora-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 760px) {
+  .veyora-form-grid[data-columns='2'],
+  .veyora-form-grid[data-columns='3'] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .veyora-filter-bar > * {
+    flex-basis: 100%;
+  }
+
+  .veyora-filter-bar > .veyora-filter-action {
+    flex-basis: auto;
+  }
+}
+
+/* ── Tables, dialogs, and media ───────────────────────────────────────────── */
+
+.veyora-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.veyora-table-wrap table {
+  border-collapse: collapse;
+}
+
+.veyora-image-frame {
+  overflow: hidden;
+  border-radius: 8px;
+  background: #edf2f7;
+  border: 1px solid #e2e8f0;
+}
+
+.veyora-image-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .veyora-modal-scroll {
+    padding: 1rem 0.6rem !important;
+  }
+}
+
+/* ── Toasts ───────────────────────────────────────────────────────────────── */
+
+.veyora-toast-region {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.veyora-toast {
+  pointer-events: auto;
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #e2e8f0;
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+  animation: veyora-toast-in 160ms ease-out;
+}
+
+.veyora-toast[data-tone='success'] {
+  border-left-color: #2f855a;
+}
+
+.veyora-toast[data-tone='error'] {
+  border-left-color: #c53030;
+}
+
+.veyora-toast[data-tone='info'] {
+  border-left-color: #2b6cb0;
+}
+
+@keyframes veyora-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Accessibility preferences ────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+.admin-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 0.85rem;
+}

@@ -1,0 +1,416 @@
+{
+  "version": 2,
+  "products": [
+    {
+      "slug": "canal-linen-wrap-midi",
+      "title": "Canal Linen Wrap Midi",
+      "audience": "WOMEN",
+      "department": "women",
+      "category": "wrap-dresses",
+      "type": "Wrap midi dress",
+      "collection": "Canal Walk",
+      "season": "Spring and summer",
+      "fabric": "55% linen, 45% viscose",
+      "fit": "Adjustable wrap with a flared skirt",
+      "care": "Gentle cold wash. Line dry in shade and press from the reverse.",
+      "description": "An elbow-sleeve midi with an overlapping V-neck, a flat waist tie and a gently flared skirt. The textured linen blend has enough drape to fall cleanly from the wrap seam.",
+      "short": "A linen-blend wrap midi with an adjustable self tie.",
+      "seoTitle": "Canal Linen Wrap Midi | Veyora",
+      "seoDescription": "A calf-length linen-blend wrap dress in Olive and Terracotta with elbow sleeves and an adjustable waist.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1199000,
+        "GBP": 7900,
+        "USD": 9700,
+        "AED": 35500,
+        "SAR": 37000,
+        "EUR": 9100
+      },
+      "assetFolder": "canal-linen-wrap-midi",
+      "skuPrefix": "VY-WRP01",
+      "attributes": {
+        "Closure": "Self-fabric waist tie",
+        "Sleeve": "Elbow length",
+        "Hem": "Midi"
+      },
+      "measurements": {
+        "instructions": "Lay the closed wrap flat with the ties lightly fastened. Double the bust and waist widths. Measure from the highest shoulder point to the hem.",
+        "columns": [
+          {
+            "key": "bust",
+            "label": "Bust circumference",
+            "values": [86, 92, 98, 104, 110, 116]
+          },
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [68, 74, 80, 86, 92, 98]
+          },
+          {
+            "key": "length",
+            "label": "Shoulder to hem",
+            "values": [115, 116, 117, 118, 119, 120]
+          }
+        ]
+      },
+      "colors": [
+        {
+          "name": "Olive",
+          "hex": "#676C45",
+          "code": "OL",
+          "photos": ["olive-front", "olive-back"],
+          "stock": [10, 22, 35, 29, 14, 0]
+        },
+        {
+          "name": "Terracotta",
+          "hex": "#AF6040",
+          "code": "TC",
+          "photos": ["terracotta-front", "terracotta-back"],
+          "stock": [4, 15, 21, 17, 9, 2]
+        }
+      ]
+    },
+    {
+      "slug": "patch-pocket-snap-overshirt",
+      "title": "Patch Pocket Snap Overshirt",
+      "audience": "KIDS",
+      "department": "kids",
+      "category": "kids-overshirts",
+      "type": "Kids overshirt",
+      "collection": "Playground Layers",
+      "season": "Autumn and winter",
+      "fabric": "100% brushed cotton",
+      "fit": "Easy layering fit",
+      "care": "Machine wash at 30°C. Fasten snaps before washing. Line dry.",
+      "description": "A brushed cotton layer with a pointed collar, an easy straight hem and two square chest pockets for little finds. The snap front lets children change layers without fiddly buttons.",
+      "short": "A brushed cotton kids layer with a snap front and two patch pockets.",
+      "seoTitle": "Patch Pocket Snap Overshirt | Veyora",
+      "seoDescription": "A children's snap-front cotton overshirt with patch pockets, in Midnight and Clay.",
+      "sizes": ["4-5Y", "6-7Y", "8-9Y", "10-11Y", "12-13Y"],
+      "prices": {
+        "PKR": 489000,
+        "GBP": 3400,
+        "USD": 4100,
+        "AED": 15000,
+        "SAR": 15500,
+        "EUR": 3800
+      },
+      "assetFolder": "patch-pocket-snap-overshirt",
+      "skuPrefix": "VY-KOS01",
+      "attributes": {
+        "Closure": "Front snaps",
+        "Pockets": "Two chest patch pockets",
+        "Hem": "Straight"
+      },
+      "measurements": {
+        "instructions": "Close the snaps, lay the garment flat and double the width under the arms. Measure the sleeve from shoulder seam to cuff.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [70, 74, 80, 86, 92]
+          },
+          {
+            "key": "sleeve",
+            "label": "Shoulder to cuff",
+            "values": [37, 41, 45, 49, 53]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [44, 47, 51, 55, 59]
+          }
+        ]
+      },
+      "colors": [
+        {
+          "name": "Midnight",
+          "hex": "#25334B",
+          "code": "MN",
+          "photos": ["midnight-front", "midnight-back"],
+          "stock": [9, 23, 30, 22, 7]
+        },
+        {
+          "name": "Clay",
+          "hex": "#9D5047",
+          "code": "CL",
+          "photos": ["clay-front", "clay-back"],
+          "stock": [6, 13, 20, 18, 2]
+        }
+      ]
+    },
+    {
+      "slug": "park-canvas-low-top",
+      "title": "Park Canvas Low-Top",
+      "audience": "UNISEX",
+      "department": "footwear",
+      "category": "canvas-sneakers",
+      "type": "Canvas low-top sneaker",
+      "collection": "Daily Miles",
+      "season": "Year-round",
+      "fabric": "Cotton canvas upper with rubber toe cap and outsole",
+      "fit": "Standard EU sizing",
+      "care": "Brush away debris, then spot clean with a damp cloth. Air dry.",
+      "description": "A six-eyelet canvas lace-up with an unbleached rubber toe cap and a low-profile heel. The flat sole and simple canvas upper suit day-to-day city wear.",
+      "short": "An everyday canvas lace-up with an unbleached rubber toe cap.",
+      "seoTitle": "Park Canvas Low-Top | Veyora",
+      "seoDescription": "Shop Park low-top canvas sneakers in Forest and Charcoal with EU sizing and foot-length guidance.",
+      "sizes": ["36", "37", "38", "39", "40", "41", "42", "43", "44"],
+      "prices": {
+        "PKR": 799000,
+        "GBP": 5500,
+        "USD": 6900,
+        "AED": 24500,
+        "SAR": 25500,
+        "EUR": 6400
+      },
+      "assetFolder": "park-canvas-low-top",
+      "skuPrefix": "VY-FTW01",
+      "attributes": {
+        "Fastening": "Lace-up",
+        "Outsole": "Rubber",
+        "Sizing": "EU"
+      },
+      "measurements": {
+        "instructions": "Stand with your heel against a wall on a sheet of paper. Mark the longest toe, then measure heel to mark. Use the longer foot.",
+        "columns": [
+          {
+            "key": "foot",
+            "label": "Recommended foot length",
+            "values": [22.7, 23.3, 24, 24.7, 25.3, 26, 26.7, 27.3, 28]
+          }
+        ]
+      },
+      "colors": [
+        {
+          "name": "Forest",
+          "hex": "#3C503F",
+          "code": "FR",
+          "photos": ["forest-front", "forest-back"],
+          "stock": [4, 7, 9, 13, 15, 13, 9, 5, 2]
+        },
+        {
+          "name": "Charcoal",
+          "hex": "#3A3A3D",
+          "code": "CH",
+          "photos": ["charcoal-front", "charcoal-back"],
+          "stock": [3, 5, 6, 7, 13, 12, 10, 6, 1]
+        }
+      ],
+      "photoViews": ["side profile", "rear three-quarter view"]
+    },
+    {
+      "slug": "daybreak-six-panel-cap",
+      "title": "Daybreak Six-Panel Cap",
+      "audience": "UNISEX",
+      "department": "accessories",
+      "category": "caps",
+      "type": "Adjustable baseball cap",
+      "collection": "Daily Miles",
+      "season": "Year-round",
+      "fabric": "100% washed cotton twill with a metal buckle",
+      "fit": "Adjustable one size",
+      "care": "Spot clean. Air dry with the crown supported.",
+      "description": "Six stitched panels form a soft crown above a curved brim. A fabric strap threads through the back buckle for incremental adjustment.",
+      "short": "A washed twill cap with a curved brim and an adjustable buckle.",
+      "seoTitle": "Daybreak Six-Panel Cap | Veyora",
+      "seoDescription": "A six-panel adjustable washed cotton cap in Stone and Navy, with a curved brim and buckle fastening.",
+      "sizes": ["ONE-SIZE"],
+      "prices": {
+        "PKR": 249000,
+        "GBP": 1900,
+        "USD": 2400,
+        "AED": 8500,
+        "SAR": 9000,
+        "EUR": 2200
+      },
+      "assetFolder": "daybreak-six-panel-cap",
+      "skuPrefix": "VY-CAP01",
+      "attributes": {
+        "Panels": "Six",
+        "Adjustment": "Sliding buckle",
+        "Brim": "Curved"
+      },
+      "measurements": {
+        "instructions": "Wrap a soft tape just above the eyebrows and ears. Adjust the rear strap until the cap sits level.",
+        "columns": [
+          {
+            "key": "min",
+            "label": "Minimum head circumference",
+            "values": [54]
+          },
+          {
+            "key": "max",
+            "label": "Maximum head circumference",
+            "values": [61]
+          },
+          {
+            "key": "brim",
+            "label": "Brim depth",
+            "values": [7]
+          }
+        ]
+      },
+      "colors": [
+        {
+          "name": "Stone",
+          "hex": "#BCAD96",
+          "code": "ST",
+          "photos": ["stone-front", "stone-back"],
+          "stock": [103]
+        },
+        {
+          "name": "Navy",
+          "hex": "#25324A",
+          "code": "NV",
+          "photos": ["navy-front", "navy-back"],
+          "stock": [92]
+        }
+      ]
+    },
+    {
+      "slug": "envelope-pocket-canvas-tote",
+      "title": "Envelope Pocket Canvas Tote",
+      "audience": "UNISEX",
+      "department": "bags",
+      "category": "canvas-totes",
+      "type": "Canvas carryall tote",
+      "collection": "Market Morning",
+      "season": "Year-round",
+      "fabric": "Heavy cotton canvas with cotton webbing handles",
+      "fit": "Medium carryall",
+      "care": "Spot clean with mild soap. Reshape and dry upright.",
+      "description": "A structured canvas carryall with two short handles and a sewn exterior envelope pocket for small items. The broad base keeps books and daily essentials upright.",
+      "short": "A structured twin-handle tote with a front envelope pocket.",
+      "seoTitle": "Envelope Pocket Canvas Tote | Veyora",
+      "seoDescription": "Shop a medium structured cotton canvas carryall in Navy and Sand with an exterior envelope pocket.",
+      "sizes": ["ONE-SIZE"],
+      "prices": {
+        "PKR": 479000,
+        "GBP": 3500,
+        "USD": 4300,
+        "AED": 16000,
+        "SAR": 16500,
+        "EUR": 4000
+      },
+      "assetFolder": "envelope-pocket-canvas-tote",
+      "skuPrefix": "VY-TOT01",
+      "attributes": {
+        "Handles": "Twin short handles",
+        "Pocket": "Exterior envelope pocket",
+        "Construction": "Structured base"
+      },
+      "measurements": {
+        "instructions": "Measure the empty tote upright. Width and height refer to the body and exclude the handle drop.",
+        "columns": [
+          {
+            "key": "width",
+            "label": "Body width",
+            "values": [36]
+          },
+          {
+            "key": "height",
+            "label": "Body height",
+            "values": [32]
+          },
+          {
+            "key": "depth",
+            "label": "Base depth",
+            "values": [12]
+          },
+          {
+            "key": "handle",
+            "label": "Handle drop",
+            "values": [16]
+          }
+        ]
+      },
+      "colors": [
+        {
+          "name": "Navy",
+          "hex": "#26364D",
+          "code": "NV",
+          "photos": ["navy-front", "navy-back"],
+          "stock": [80]
+        },
+        {
+          "name": "Sand",
+          "hex": "#B5A081",
+          "code": "SD",
+          "photos": ["sand-front", "sand-back"],
+          "stock": [73]
+        }
+      ]
+    },
+    {
+      "slug": "veranda-fringed-linen-throw",
+      "title": "Veranda Fringed Linen Throw",
+      "audience": "UNISEX",
+      "department": "lifestyle",
+      "category": "fringed-throws",
+      "type": "Fringed woven throw",
+      "collection": "Slow Mornings",
+      "season": "Spring and autumn",
+      "fabric": "60% linen, 40% cotton",
+      "fit": "Single throw size",
+      "care": "Wash cold on a delicate cycle. Lay flat to dry and straighten fringe while damp.",
+      "description": "A lightly textured rectangular throw with straight tassels at both short edges. The linen-cotton weave folds compactly for a reading chair or the foot of a bed.",
+      "short": "A folded linen-cotton throw with a straight tassel finish.",
+      "seoTitle": "Veranda Fringed Linen Throw | Veyora",
+      "seoDescription": "A woven linen-cotton throw in Sage and Cinnamon with straight fringe, sized for a chair or the foot of a bed.",
+      "sizes": ["130X170"],
+      "prices": {
+        "PKR": 639000,
+        "GBP": 4900,
+        "USD": 6100,
+        "AED": 22000,
+        "SAR": 22500,
+        "EUR": 5700
+      },
+      "assetFolder": "veranda-fringed-linen-throw",
+      "skuPrefix": "VY-THR01",
+      "attributes": {
+        "Weave": "Plain weave",
+        "Finish": "Straight fringe at both short edges",
+        "Shape": "Rectangular"
+      },
+      "measurements": {
+        "instructions": "Spread the throw flat without stretching it. Measure the woven body and the fringe separately.",
+        "columns": [
+          {
+            "key": "width",
+            "label": "Woven width",
+            "values": [130]
+          },
+          {
+            "key": "length",
+            "label": "Woven length",
+            "values": [170]
+          },
+          {
+            "key": "fringe",
+            "label": "Fringe per edge",
+            "values": [7]
+          }
+        ]
+      },
+      "colors": [
+        {
+          "name": "Sage",
+          "hex": "#85977C",
+          "code": "SG",
+          "photos": ["sage-front", "sage-back"],
+          "stock": [56]
+        },
+        {
+          "name": "Cinnamon",
+          "hex": "#956448",
+          "code": "CN",
+          "photos": ["cinnamon-front", "cinnamon-back"],
+          "stock": [56]
+        }
+      ],
+      "photoViews": ["folded top view", "fringe detail"]
+    }
+  ]
+}

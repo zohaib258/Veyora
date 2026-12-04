@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   Role,
+  STAFF_ROLE_IDS,
+  isStaffRoleId,
   MarketCode,
   CurrencyCode,
   PaymentProviderName,
@@ -21,6 +23,23 @@ describe('Veyora Core Domain Types & Enums', () => {
     expect(Role.CUSTOMER).toBe('CUSTOMER');
     expect(Role.GUEST).toBe('GUEST');
     expect(Object.keys(Role)).toHaveLength(10);
+  });
+
+  it('should expose exactly the eight assignable staff roles', () => {
+    expect(STAFF_ROLE_IDS).toHaveLength(8);
+    expect(STAFF_ROLE_IDS).toContain(Role.SUPER_ADMIN);
+    expect(STAFF_ROLE_IDS).toContain(Role.STORE_ADMIN);
+    expect(STAFF_ROLE_IDS).toContain(Role.CATALOG_MANAGER);
+    expect(STAFF_ROLE_IDS).toContain(Role.INVENTORY_MANAGER);
+    expect(STAFF_ROLE_IDS).toContain(Role.ORDER_MANAGER);
+    expect(STAFF_ROLE_IDS).toContain(Role.FINANCE_MANAGER);
+    expect(STAFF_ROLE_IDS).toContain(Role.SUPPORT_AGENT);
+    expect(STAFF_ROLE_IDS).toContain(Role.DELIVERY_MANAGER);
+    expect(STAFF_ROLE_IDS).not.toContain(Role.CUSTOMER);
+    expect(STAFF_ROLE_IDS).not.toContain(Role.GUEST);
+    expect(isStaffRoleId('SUPER_ADMIN')).toBe(true);
+    expect(isStaffRoleId('CUSTOMER')).toBe(false);
+    expect(isStaffRoleId('GUEST')).toBe(false);
   });
 
   it('should define all 6 target markets', () => {

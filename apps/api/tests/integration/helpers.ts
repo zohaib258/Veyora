@@ -38,7 +38,7 @@ export async function createTestApp(): Promise<INestApplication> {
 
   // Isolate Redis rate-limit counters for this app instance.
   const redis = app.get(RedisService);
-  await redis.getClient().flushdb();
+  redis.getClient().options.keyPrefix = 'veyora-test:' + randomUUID() + ':';
 
   return app;
 }

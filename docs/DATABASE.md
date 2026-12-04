@@ -1,6 +1,6 @@
 # Veyora Database Architecture & Specification
 
-**Document Version:** 1.3 (Phase 2 Foundation Amendment)  
+**Document Version:** 1.4 (Phase 4 Stage 2 Database Amendment)
 **Database Engine:** PostgreSQL 16+  
 **ORM & Migrations:** Prisma ORM 7.x — Rust-free client, driver adapters, `prisma.config.ts` (see ADR-017)  
 **Character Set:** UTF-8 (`en_US.UTF-8` / `C.UTF-8`) with Full Unicode & RTL Support  
@@ -127,7 +127,8 @@ CREATE TABLE price_lists (
     valid_to TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT uq_price_lists_market_currency UNIQUE (market_code, currency_code)
+    CONSTRAINT uq_price_lists_market_currency UNIQUE (market_code, currency_code),
+    CONSTRAINT chk_price_lists_validity_window CHECK (valid_to IS NULL OR valid_to > valid_from)
 );
 ```
 
@@ -220,7 +221,11 @@ CREATE TABLE price_list_items (
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT uq_price_items_list_variant UNIQUE (price_list_id, variant_id),
-    CONSTRAINT chk_positive_price CHECK (amount_minor_units >= 0)
+    CONSTRAINT chk_price_items_amount_non_negative CHECK (amount_minor_units >= 0),
+    CONSTRAINT chk_price_items_compare_at CHECK (
+        compare_at_amount_minor_units IS NULL
+        OR compare_at_amount_minor_units >= amount_minor_units
+    )
 );
 
 CREATE INDEX idx_price_items_variant ON price_list_items(variant_id);
@@ -639,6 +644,65 @@ Notes:
 - Rows in `user_sessions` are never deleted on rotation; the revocation fields form the audit chain. Expired/reused families are retained for investigation.
 - `user_tokens` rows are marked consumed/invalidated rather than deleted so token replay attempts remain visible to audit.
 
+### 2.11 Phase 4 Pricing & Staff Administration (Stage 2 Applied)
+
+Migration `20261119111843_phase4_pricing_staff_admin` materializes the pricing tables from §2.2/§2.3
+and adds the staff-invitation tables required by ADR-029. The catalogue tables from Phase 2 are
+unchanged, and the seed remains user-less.
+
+- `price_lists` stores one list per `(market_code, currency_code)` with a half-open validity window
+  `[valid_from, valid_to)`.
+- `price_list_items` stores `BIGINT` minor-unit prices with non-negative amount and
+  `compare_at_amount_minor_units >= amount_minor_units` checks.
+- `staff_invitations` stores normalized invitee emails and SHA-256 token hashes only; raw invitation
+  tokens are never persisted.
+
+```sql
+CREATE TABLE staff_invitations (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email VARCHAR(255) NOT NULL,
+    token_hash VARCHAR(64) NOT NULL,
+    invited_by_user_id UUID NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+    expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    accepted_at TIMESTAMP WITH TIME ZONE,
+    revoked_at TIMESTAMP WITH TIME ZONE,
+    accepted_by_user_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    last_sent_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_staff_invitations_token_hash UNIQUE (token_hash),
+    CONSTRAINT chk_staff_invitations_email_normalized CHECK (email = lower(btrim(email))),
+    CONSTRAINT chk_staff_invitations_expiry CHECK (expires_at > created_at),
+    CONSTRAINT chk_staff_invitations_terminal_state CHECK (accepted_at IS NULL OR revoked_at IS NULL),
+    CONSTRAINT chk_staff_invitations_accepted_by CHECK (
+        accepted_at IS NOT NULL OR accepted_by_user_id IS NULL
+    )
+);
+
+CREATE INDEX idx_staff_invitations_email ON staff_invitations(email);
+CREATE INDEX idx_staff_invitations_expires ON staff_invitations(expires_at);
+
+-- Accepted/revoked rows remain for audit; only pending rows compete.
+CREATE UNIQUE INDEX uq_staff_invitations_pending_email
+    ON staff_invitations(email)
+    WHERE accepted_at IS NULL AND revoked_at IS NULL;
+
+CREATE TABLE staff_invitation_roles (
+    invitation_id UUID NOT NULL REFERENCES staff_invitations(id) ON DELETE CASCADE,
+    role_id VARCHAR(50) NOT NULL REFERENCES roles(id) ON DELETE RESTRICT,
+    PRIMARY KEY (invitation_id, role_id)
+);
+```
+
+Lifecycle rules enforced in the database:
+
+- Only one pending invitation may exist per normalized email. An expired but unrevoked invitation
+  still counts as pending and must be explicitly revoked before re-inviting the address.
+- `accepted_at` and `revoked_at` are mutually exclusive; `accepted_by_user_id` requires an
+  acceptance timestamp.
+- Invitation role grants cascade only when the invitation itself is deleted; deleting a role is
+  restricted while an invitation references it.
+
 ---
 
 ## 3. Database Indexes, Partitioning & Archiving Strategy
@@ -659,14 +723,14 @@ The canonical DDL in §2 remains the source of truth for the full platform. Phas
 **foundation subgraph** in Prisma (ADR-017 conventions) as migration
 `20261117151500_phase2_domain_foundation`:
 
-| Cluster                                          | Tables implemented in Phase 2                                                                                                     | Deferred to                                                        |
-| :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------- |
-| IAM                                              | `users`, `roles`, `user_roles`, `customer_addresses`                                                                              | `permissions` matrix → Phase 3 (ADR-023, now applied)              |
-| Markets & Localization                           | `countries`, `currencies`, `markets`                                                                                              | `price_lists`, `price_list_items` → Phase 4 (needs pricing engine) |
-| Catalog                                          | `brands` (ADR-018), `categories`, `size_charts`, `products`, `product_variants`, `product_images`, `product_attributes` (ADR-019) | —                                                                  |
-| Warehousing                                      | `warehouses`, `inventory_balances`, `stock_reservations`, `stock_movements`                                                       | Atomic reservation engine logic → Phase 7                          |
-| System Operations                                | `audit_events`                                                                                                                    | `outbox_events` → Phase 7/8 (BullMQ, ADR-008)                      |
-| Orders / Payments / Logistics / RMA / Promotions | —                                                                                                                                 | §2.5–2.8 & promotion clusters → Phases 5–9                         |
+| Cluster                                          | Tables implemented in Phase 2                                                                                                     | Deferred to                                                   |
+| :----------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------ |
+| IAM                                              | `users`, `roles`, `user_roles`, `customer_addresses`                                                                              | `permissions` matrix → Phase 3 (ADR-023, now applied)         |
+| Markets & Localization                           | `countries`, `currencies`, `markets`                                                                                              | `price_lists`, `price_list_items` → Phase 4 (Stage 2 applied) |
+| Catalog                                          | `brands` (ADR-018), `categories`, `size_charts`, `products`, `product_variants`, `product_images`, `product_attributes` (ADR-019) | —                                                             |
+| Warehousing                                      | `warehouses`, `inventory_balances`, `stock_reservations`, `stock_movements`                                                       | Atomic reservation engine logic → Phase 7                     |
+| System Operations                                | `audit_events`                                                                                                                    | `outbox_events` → Phase 7/8 (BullMQ, ADR-008)                 |
+| Orders / Payments / Logistics / RMA / Promotions | —                                                                                                                                 | §2.5–2.8 & promotion clusters → Phases 5–9                    |
 
 ### 4.1 Phase 2 decisions applied on top of §2 DDL
 
@@ -698,3 +762,21 @@ Phase 3 applies one additive migration, `20261117151129_phase3_iam_rbac_sessions
 | `users.mfa_secret`  | Existing column now holds AES-256-GCM envelopes (`v1:...`), never plaintext TOTP seeds (ADR-025).                 |
 
 Seeded data is idempotent: re-running `prisma db seed` does not duplicate reference rows, roles, permissions or grants. No bootstrap administrator is seeded (ADR-029); the integration suite verifies both the fresh-database migration and seed idempotency.
+
+### 4.3 Phase 4 Implementation Status (Stage 2, November 2026)
+
+Stage 2 applies one additive migration, `20261119111843_phase4_pricing_staff_admin`:
+
+| Change                               | Detail                                                                                                                                                  |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `price_lists`                        | UUID primary key, market/currency foreign keys, unique `(market_code, currency_code)`, half-open validity-window check.                                 |
+| `price_list_items`                   | UUID primary key, unique `(price_list_id, variant_id)`, `BIGINT` minor-unit amount, non-negative amount check, and `compare_at >= amount` check.        |
+| `staff_invitations`                  | SHA-256 token hash unique, normalized-email check, expiry-after-creation check, accepted/revoked mutual exclusion, and acceptance-metadata consistency. |
+| `staff_invitation_roles`             | Composite `(invitation_id, role_id)` primary key; invitation cascade, role restrict.                                                                    |
+| `uq_staff_invitations_pending_email` | Partial unique index on `email` where `accepted_at IS NULL AND revoked_at IS NULL`; expired invitations stay pending until explicitly revoked.          |
+| Existing Phase 2/3 objects           | No columns, indexes, constraints, triggers or seed rows are changed. Catalogue tables were already complete.                                            |
+
+The Phase 4 schema integration suite verifies the fresh migration, table presence, exact check
+constraints, BIGINT price round-tripping, uniqueness, validity windows, invitation lifecycle, email
+normalization, and pending-email index behavior. API, frontend and bootstrap-CLI work remain in
+later stages.

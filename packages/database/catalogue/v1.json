@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "products": [
+    {
+      "slug": "pocket-oxford-button-down",
+      "title": "Pocket Oxford Button-Down",
+      "description": "A softly structured Oxford shirt with a button-down collar, a single chest pocket and a curved hem that sits comfortably over trousers.",
+      "short": "A regular-fit cotton Oxford with a curved hem.",
+      "audience": "MEN",
+      "department": "men",
+      "category": "oxford-shirts",
+      "type": "Oxford shirt",
+      "collection": "Everyday Form",
+      "season": "Year-round",
+      "fabric": "100% cotton Oxford weave",
+      "fit": "Regular",
+      "care": "Machine wash at 30°C with similar colours. Reshape while damp and line dry.",
+      "seoTitle": "Pocket Oxford Button-Down | Veyora",
+      "seoDescription": "Discover the Veyora cotton Pocket Oxford in navy and ecru with a regular fit, button-down collar and garment measurements.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "chest": [96, 102, 108, 114, 120, 126],
+      "length": [69, 71, 73, 75, 77, 79],
+      "prices": {
+        "PKR": 649000,
+        "GBP": 4500,
+        "USD": 5800,
+        "AED": 21000,
+        "SAR": 22000,
+        "EUR": 5300
+      },
+      "colors": [
+        {
+          "name": "Navy",
+          "hex": "#222C40",
+          "code": "NV",
+          "photos": ["navy-front", "navy-back"],
+          "stock": [3, 14, 28, 21, 9, 0]
+        },
+        {
+          "name": "Ecru",
+          "hex": "#EBE1CE",
+          "code": "EC",
+          "photos": ["ecru-front", "ecru-back"],
+          "stock": [0, 7, 16, 13, 4, 2]
+        }
+      ],
+      "assetFolder": "oxford-pocket",
+      "skuPrefix": "VY-OXF01"
+    }
+  ]
+}

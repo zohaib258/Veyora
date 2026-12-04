@@ -1,0 +1,186 @@
+import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
+import { Type } from 'class-transformer';
+import { IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { createSuccessResponse } from '@veyora/contracts';
+import { Prisma } from '@veyora/database';
+import { MarketCode } from '@veyora/types';
+import { PrismaService } from '../database/prisma.service';
+import { RequirePublic, RateLimit } from '../iam/decorators/auth.decorators';
+
+class MarketQuery {
+  @IsEnum(MarketCode) market: MarketCode = MarketCode.PK;
+}
+
+class BrowseQuery extends MarketQuery {
+  @Type(() => Number) @IsInt() @Min(1) @Max(10000) page = 1;
+  @Type(() => Number) @IsInt() @Min(1) @Max(60) limit = 24;
+  @IsOptional() @IsString() @MaxLength(100) q?: string;
+  @IsOptional() @IsString() @MaxLength(150) category?: string;
+  @IsOptional() @IsString() @MaxLength(50) color?: string;
+  @IsOptional() @IsString() @MaxLength(30) size?: string;
+}
+
+@Controller({ path: 'storefront', version: '1' })
+@RequirePublic()
+@RateLimit({ limit: 180, windowSeconds: 60, scope: 'storefront' })
+export class StorefrontController {
+  constructor(private readonly db: PrismaService) {}
+
+  @Get('markets')
+  async markets() {
+    const markets = await this.db.market.findMany({
+      where: { isActive: true, defaultCurrency: { isActive: true } },
+      select: {
+        code: true,
+        name: true,
+        defaultLocale: true,
+        defaultCurrency: { select: { code: true, name: true, symbol: true, decimalDigits: true } },
+      },
+      orderBy: { code: 'asc' },
+    });
+    return createSuccessResponse(markets);
+  }
+
+  @Get('products')
+  async products(@Query() query: BrowseQuery) {
+    return createSuccessResponse(await this.browse(query));
+  }
+
+  @Get('products/:slug')
+  async detail(@Param('slug') slug: string, @Query() query: MarketQuery) {
+    const result = await this.browse({ ...query, page: 1, limit: 1 }, slug);
+    if (!result.products[0]) throw new NotFoundException('Product unavailable.');
+    return createSuccessResponse({
+      market: query.market,
+      currency: result.currency,
+      product: result.products[0],
+    });
+  }
+
+  private async browse(query: BrowseQuery, slug?: string) {
+    return this.db.$transaction(
+      async (tx) => {
+        const market = await tx.market.findFirst({
+          where: { code: query.market, isActive: true, defaultCurrency: { isActive: true } },
+          select: { defaultCurrencyCode: true },
+        });
+        if (!market) throw new NotFoundException('Market unavailable.');
+        const now = new Date();
+        const list = {
+          marketCode: query.market,
+          currencyCode: market.defaultCurrencyCode,
+          isActive: true,
+          validFrom: { lte: now },
+          OR: [{ validTo: null }, { validTo: { gt: now } }],
+        };
+        const categories = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+        WITH RECURSIVE visible(id, matched) AS (
+          SELECT id, (slug = ${query.category ?? ''}) FROM categories WHERE parent_id IS NULL AND is_active
+          UNION ALL SELECT c.id, v.matched OR c.slug = ${query.category ?? ''} FROM categories c
+          JOIN visible v ON c.parent_id = v.id WHERE c.is_active
+        ) SELECT id FROM visible WHERE ${!query.category} OR matched
+      `);
+        const variant = {
+          isActive: true,
+          colorName: query.color,
+          sizeLabel: query.size,
+          priceListItems: { some: { priceList: list } },
+        };
+        const where: Prisma.ProductWhereInput = {
+          slug,
+          status: 'ACTIVE',
+          archivedAt: null,
+          brand: { isActive: true },
+          categoryId: { in: categories.map((c) => c.id) },
+          variants: { some: variant },
+          ...(query.q
+            ? {
+                OR: [
+                  { slug: { contains: query.q.trim().toLowerCase().replace(/\s+/g, '-') } },
+                  {
+                    titleTranslations: {
+                      path: ['en'],
+                      string_contains: query.q.trim(),
+                      mode: 'insensitive',
+                    },
+                  },
+                ],
+              }
+            : {}),
+        };
+        const total = await tx.product.count({ where });
+        const products = await tx.product.findMany({
+          where,
+          skip: (query.page - 1) * query.limit,
+          take: query.limit,
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          select: {
+            id: true,
+            slug: true,
+            titleTranslations: true,
+            descriptionTranslations: true,
+            collection: true,
+            season: true,
+            fabricComposition: true,
+            fitType: true,
+            careInstructions: true,
+            seoMetadata: true,
+            attributes: { select: { name: true, value: true }, orderBy: { sortOrder: 'asc' } },
+            brand: { select: { name: true, slug: true } },
+            category: { select: { slug: true, nameTranslations: true } },
+            sizeChart: {
+              select: { audience: true, name: true, unit: true, dimensionsMatrix: true },
+            },
+            images: {
+              where: { variantId: null, retiredAt: null },
+              orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+              select: { url: true, altText: true, sortOrder: true },
+            },
+            variants: {
+              where: variant,
+              orderBy: { sku: 'asc' },
+              select: {
+                id: true,
+                sku: true,
+                colorName: true,
+                colorHex: true,
+                sizeLabel: true,
+                images: {
+                  where: { retiredAt: null },
+                  orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
+                  select: { url: true, altText: true, sortOrder: true },
+                },
+                balances: {
+                  where: { warehouse: { isActive: true } },
+                  select: { onHandQuantity: true, reservedQuantity: true },
+                },
+                priceListItems: {
+                  where: { priceList: list },
+                  select: { amountMinorUnits: true, compareAtAmountMinorUnits: true },
+                },
+              },
+            },
+          },
+        });
+        return {
+          market: query.market,
+          currency: market.defaultCurrencyCode,
+          page: query.page,
+          limit: query.limit,
+          total,
+          products: products.map((product) => ({
+            ...product,
+            variants: product.variants.map(({ balances, priceListItems, ...sku }) => ({
+              ...sku,
+              inStock: balances.some((b) => b.onHandQuantity > b.reservedQuantity),
+              amountMinorUnits: priceListItems[0]!.amountMinorUnits.toString(),
+              compareAtAmountMinorUnits:
+                priceListItems[0]!.compareAtAmountMinorUnits?.toString() ?? null,
+            })),
+          })),
+        };
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+}

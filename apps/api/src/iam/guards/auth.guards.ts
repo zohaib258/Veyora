@@ -41,6 +41,7 @@ export interface AuthenticatedUser {
   isEmailVerified: boolean;
   isActive: boolean;
   sessionId: string;
+  sessionMfaVerified: boolean;
 }
 
 declare module 'express' {
@@ -121,6 +122,7 @@ export class JwtAuthGuard implements CanActivate {
       isEmailVerified: user.isEmailVerified,
       isActive: user.isActive,
       sessionId: session.id,
+      sessionMfaVerified: session.mfaVerifiedAt !== null,
     };
     request.user = authenticated;
     this.requestContext.setActor(user.id, authenticated.roles);
@@ -163,22 +165,23 @@ export class PermissionsGuard implements CanActivate {
       throw new ForbiddenException('You do not have the required role for this operation.');
     }
 
+    const isStaff = user.roles.some((role) => role !== 'CUSTOMER');
+    const needsMfa =
+      requiredRoles?.some((role) => role !== 'CUSTOMER') ||
+      requiredPermissions?.some((permission) => !MFA_EXEMPT_PERMISSIONS.has(permission));
+    if (isStaff && needsMfa && !(user.mfaEnabled && user.sessionMfaVerified)) {
+      throw new ForbiddenException(
+        'Sign in with multi-factor authentication to use staff features.',
+      );
+    }
+
     // Permission gate: evaluated against the DB role_permissions matrix
     // (ADR-023), never from a stale JWT claim.
     if (requiredPermissions?.length) {
       const granted = await this.resolvePermissions(user.roles);
-      // Staff (any non-customer role) must have active MFA before using any
-      // non-exempt permission (SECURITY.md §3 / NFR-SEC-04). Enrollment and
-      // self-service actions stay reachable so staff can enable MFA.
-      const isStaff = user.roles.some((role) => role !== 'CUSTOMER');
       for (const permission of requiredPermissions) {
         if (!granted.has(permission)) {
           throw new ForbiddenException('You do not have permission to perform this operation.');
-        }
-        if (isStaff && !user.mfaEnabled && !MFA_EXEMPT_PERMISSIONS.has(permission)) {
-          throw new ForbiddenException(
-            'Multi-factor authentication must be enabled before using staff features.',
-          );
         }
       }
     }

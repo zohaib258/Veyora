@@ -39,6 +39,8 @@ describe('Authentication (integration)', () => {
       const email = `register-${Date.now()}@veyora.test`;
       const response = await request(server)
         .post('/api/v1/auth/register')
+        .set('origin', 'http://localhost:3000')
+        .type('json')
         .send({
           email,
           password: 'RegisterPass123',
@@ -74,6 +76,8 @@ describe('Authentication (integration)', () => {
       const user = await createTestUser(app);
       const response = await request(server)
         .post('/api/v1/auth/register')
+        .set('origin', 'http://localhost:3000')
+        .type('json')
         .send({
           email: user.email,
           password: 'RegisterPass123',
@@ -92,6 +96,8 @@ describe('Authentication (integration)', () => {
       const user = await createTestUser(app);
       const response = await request(server)
         .post('/api/v1/auth/login')
+        .set('origin', 'http://localhost:3000')
+        .type('json')
         .send({ email: user.email, password: user.password })
         .expect(200);
 
@@ -116,6 +122,8 @@ describe('Authentication (integration)', () => {
       const user = await createTestUser(app);
       await request(server)
         .post('/api/v1/auth/login')
+        .set('origin', 'http://localhost:3000')
+        .type('json')
         .send({ email: user.email, password: 'WrongPassword123' })
         .expect(401);
     });
@@ -124,6 +132,8 @@ describe('Authentication (integration)', () => {
       const user = await createTestUser(app, { isActive: false });
       const response = await request(server)
         .post('/api/v1/auth/login')
+        .set('origin', 'http://localhost:3000')
+        .type('json')
         .send({ email: user.email, password: user.password })
         .expect(403);
       expect(response.body.message).toContain('suspended');
@@ -305,16 +315,20 @@ describe('Authentication (integration)', () => {
 
     it('rate limits forgot-password attempts (429)', async () => {
       const redis = app.get(RedisService);
-      await redis.getClient().flushdb();
+      redis.getClient().options.keyPrefix += 'forgot-password-limit:';
 
       for (let attempt = 0; attempt < 3; attempt += 1) {
         await request(server)
           .post('/api/v1/auth/forgot-password')
+          .set('origin', 'http://localhost:3000')
+          .type('json')
           .send({ email: `nobody-${attempt}@veyora.test` })
           .expect(200);
       }
       const limited = await request(server)
         .post('/api/v1/auth/forgot-password')
+        .set('origin', 'http://localhost:3000')
+        .type('json')
         .send({ email: 'nobody-limited@veyora.test' })
         .expect(429);
       expect(limited.body.success).toBe(false);

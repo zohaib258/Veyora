@@ -4,6 +4,7 @@
  */
 
 import {
+  UseGuards,
   Body,
   Controller,
   Delete,
@@ -17,6 +18,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
+import { BrowserWriteGuard } from '../guards/browser-write.guard';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { createSuccessResponse } from '@veyora/contracts';
@@ -28,6 +30,7 @@ import { SESSION_REVOCATION_REASONS } from '../iam.constants';
 import { SessionService } from '../services/session.service';
 import { RevokeSessionDto } from '../dto/auth.dto';
 
+@UseGuards(BrowserWriteGuard)
 @ApiTags('auth')
 @Controller({ path: 'auth/sessions', version: '1' })
 export class SessionsController {

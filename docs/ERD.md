@@ -1,6 +1,6 @@
 # Veyora Entity-Relationship Diagram (ERD)
 
-**Document Version:** 1.2 (ERD Specification)  
+**Document Version:** 1.3 (Phase 4 Stage 2 ERD Amendment)
 **Database Engine:** PostgreSQL 16+  
 **Target Domain Clusters:** 10 Core Subsystems  
 **Date:** November 2026
@@ -11,7 +11,7 @@
 
 The Veyora database model is divided into 10 logical domain clusters:
 
-1. **Identity & RBAC:** Users, roles, user_roles, addresses.
+1. **Identity & RBAC:** Users, roles, user_roles, addresses, staff invitations.
 2. **Markets & Localization:** Markets, currencies, price lists, price list items.
 3. **Catalog & Attributes:** Categories, size charts, products, product variants.
 4. **Warehouses & Inventory:** Warehouses, inventory balances, stock reservations, stock movements.
@@ -34,6 +34,10 @@ erDiagram
     USERS ||--o{ USER_ROLES : "assigned"
     ROLES ||--o{ USER_ROLES : "categorizes"
     USERS ||--o{ CUSTOMER_ADDRESSES : "maintains"
+    USERS ||--o{ STAFF_INVITATIONS : "invites"
+    USERS ||--o{ STAFF_INVITATIONS : "accepts"
+    STAFF_INVITATIONS ||--o{ STAFF_INVITATION_ROLES : "grants"
+    ROLES ||--o{ STAFF_INVITATION_ROLES : "assigned_as"
 
     %% ==========================================
     %% 2. MARKETS, CURRENCIES & PRICING
@@ -149,14 +153,35 @@ erDiagram
         string country_code
         boolean is_default
     }
+    STAFF_INVITATIONS {
+        uuid id PK
+        string email "normalized; unique while pending"
+        string token_hash UK "SHA-256 only"
+        uuid invited_by_user_id FK
+        uuid accepted_by_user_id FK "nullable"
+        timestamp expires_at
+        timestamp accepted_at "nullable"
+        timestamp revoked_at "nullable"
+        timestamp last_sent_at
+    }
+    STAFF_INVITATION_ROLES {
+        uuid invitation_id PK, FK
+        string role_id PK, FK
+    }
     USERS ||--o{ USER_ROLES : "has"
     ROLES ||--o{ USER_ROLES : "classifies"
     USERS ||--o{ CUSTOMER_ADDRESSES : "owns"
+    USERS ||--o{ STAFF_INVITATIONS : "invites"
+    USERS ||--o{ STAFF_INVITATIONS : "accepts"
+    STAFF_INVITATIONS ||--o{ STAFF_INVITATION_ROLES : "grants"
+    ROLES ||--o{ STAFF_INVITATION_ROLES : "assigns"
 ```
 
 - **Cardinalities:**
   - `USERS` to `USER_ROLES`: **1 to Many** (A user can possess multiple roles; e.g. Store Admin + Support Agent).
   - `USERS` to `CUSTOMER_ADDRESSES`: **1 to Many** (A customer can save multiple shipping/billing addresses).
+  - `USERS` to `STAFF_INVITATIONS`: **1 to Many** as inviter and acceptor (invitations retain who sent them; acceptance records the created user).
+  - `STAFF_INVITATIONS` to `STAFF_INVITATION_ROLES`: **1 to Many** (initial role grants applied atomically on acceptance).
 
 ---
 
@@ -208,17 +233,21 @@ erDiagram
         string currency_code FK "PKR, GBP, USD"
         string name
         boolean is_active
+        timestamp valid_from
+        timestamp valid_to "nullable; > valid_from"
     }
     PRICE_LIST_ITEMS {
         uuid id PK
         uuid price_list_id FK
         uuid variant_id FK
-        bigint amount_minor_units
-        bigint compare_at_amount_minor_units
+        bigint amount_minor_units "CHECK >= 0"
+        bigint compare_at_amount_minor_units "nullable; >= amount"
     }
     CATEGORIES ||--o{ PRODUCTS : "contains"
     SIZE_CHART ||--o{ PRODUCTS : "guides"
     PRODUCTS ||--o{ PRODUCT_VARIANTS : "owns"
+    MARKETS ||--o{ PRICE_LISTS : "configures"
+    CURRENCIES ||--o{ PRICE_LISTS : "denominated_in"
     PRICE_LISTS ||--o{ PRICE_LIST_ITEMS : "prices"
     PRODUCT_VARIANTS ||--o{ PRICE_LIST_ITEMS : "has_price"
 ```
@@ -340,12 +369,12 @@ erDiagram
 
 ---
 
-## 3. Phase 2 Implemented Subgraph (November 2026)
+## 4. Implemented Subgraph (Phases 2–4, November 2026)
 
-The full §2 diagram describes the target end-state (Phases 2–9). Phase 2 physically implements the
-following foundation subgraph (see `docs/DATABASE.md` §4 and ADR-017/018/019/020/021/022).
-Clusters for orders, payments, logistics, RMA, promotions, price lists and the outbox remain
-**deferred** to their respective phases.
+The full §2 diagram describes the target end-state (Phases 2–9). The current physical schema contains
+the Phase 2 foundation, the Phase 3 IAM extensions and the Phase 4 pricing/staff-invitation tables
+(see `docs/DATABASE.md` §2.10–2.11 and §4). Orders, payments, logistics, RMA, promotions and the
+outbox remain **deferred** to their respective phases.
 
 ```mermaid
 erDiagram
@@ -353,13 +382,25 @@ erDiagram
     USERS ||--o{ USER_ROLES : "assigned"
     ROLES ||--o{ USER_ROLES : "categorizes"
     USERS ||--o{ CUSTOMER_ADDRESSES : "maintains"
+    USERS ||--o{ STAFF_INVITATIONS : "invites"
+    USERS ||--o{ STAFF_INVITATIONS : "accepts"
+    STAFF_INVITATIONS ||--o{ STAFF_INVITATION_ROLES : "grants"
+    ROLES ||--o{ STAFF_INVITATION_ROLES : "assigned_as"
     USERS ||--o{ STOCK_MOVEMENTS : "performs"
     USERS ||--o{ AUDIT_EVENTS : "acts"
+    ROLES ||--o{ ROLE_PERMISSIONS : "grants"
+    PERMISSIONS ||--o{ ROLE_PERMISSIONS : "granted_to"
+    USERS ||--o{ USER_SESSIONS : "holds"
+    USERS ||--o{ USER_TOKENS : "receives"
 
     %% 2. MARKETS & LOCALIZATION (REFERENCE DATA)
     COUNTRIES ||--o{ CUSTOMER_ADDRESSES : "locates"
     COUNTRIES ||--o{ WAREHOUSES : "hosts"
     CURRENCIES ||--o{ MARKETS : "default_currency"
+    CURRENCIES ||--o{ PRICE_LISTS : "denominated_in"
+    MARKETS ||--o{ PRICE_LISTS : "configures"
+    PRICE_LISTS ||--o{ PRICE_LIST_ITEMS : "contains"
+    PRODUCT_VARIANTS ||--o{ PRICE_LIST_ITEMS : "priced_as"
 
     %% 3. CATALOG
     CATEGORIES ||--o{ CATEGORIES : "parent_of"
@@ -391,6 +432,30 @@ erDiagram
     ROLES {
         varchar id PK "SUPER_ADMIN, CUSTOMER, ..."
     }
+    PERMISSIONS {
+        varchar id PK "resource:action"
+        text description
+    }
+    ROLE_PERMISSIONS {
+        varchar role_id PK, FK
+        varchar permission_id PK, FK
+    }
+    USER_SESSIONS {
+        uuid id PK
+        uuid user_id FK
+        uuid family_id "rotation chain"
+        varchar token_hash UK "SHA-256 only"
+        timestamptz expires_at
+        timestamptz revoked_at "nullable"
+    }
+    USER_TOKENS {
+        uuid id PK
+        uuid user_id FK
+        varchar type "EMAIL_VERIFICATION, PASSWORD_RESET"
+        varchar token_hash UK "SHA-256 only"
+        timestamptz expires_at
+        timestamptz consumed_at "nullable"
+    }
     USER_ROLES {
         uuid user_id PK
         varchar role_id PK
@@ -401,6 +466,21 @@ erDiagram
         varchar address_type "SHIPPING, BILLING"
         varchar country_code FK
         boolean is_default
+    }
+    STAFF_INVITATIONS {
+        uuid id PK
+        varchar email "normalized; unique while pending"
+        varchar token_hash UK "SHA-256 only"
+        uuid invited_by_user_id FK
+        uuid accepted_by_user_id FK "nullable"
+        timestamptz expires_at "> created_at"
+        timestamptz accepted_at "nullable"
+        timestamptz revoked_at "nullable"
+        timestamptz last_sent_at
+    }
+    STAFF_INVITATION_ROLES {
+        uuid invitation_id PK, FK
+        varchar role_id PK, FK
     }
     COUNTRIES {
         varchar code PK "ISO 3166-1 alpha-2"
@@ -414,6 +494,22 @@ erDiagram
         varchar default_currency_code FK
         varchar customs_terms "DAP, DDP"
         boolean is_active "PK active only (ADR-011)"
+    }
+    PRICE_LISTS {
+        uuid id PK
+        varchar market_code FK
+        varchar currency_code FK
+        varchar name
+        boolean is_active
+        timestamptz valid_from
+        timestamptz valid_to "nullable; > valid_from"
+    }
+    PRICE_LIST_ITEMS {
+        uuid id PK
+        uuid price_list_id FK "CASCADE"
+        uuid variant_id FK "CASCADE"
+        bigint amount_minor_units "CHECK >= 0"
+        bigint compare_at_amount_minor_units "nullable; >= amount"
     }
     BRANDS {
         uuid id PK
@@ -494,10 +590,17 @@ erDiagram
     }
 ```
 
-- **Deletion rules (Phase 2):** `CASCADE` only for owned children (addresses, user roles, variants,
-  images, attributes); `RESTRICT` for ledgers and stock references (inventory, movements,
-  reservations, category/brand/warehouse links); `SET NULL` for optional actors (`performed_by_user_id`,
-  `actor_id`) so audit history survives user deletion.
+- **Deletion rules (Phases 2–4):** `CASCADE` only for owned children (addresses, user roles, variants,
+  images, attributes, invitation-role grants); `RESTRICT` for ledgers, stock references and invitation
+  inviters/roles (inventory, movements, reservations, category/brand/warehouse links, `roles`);
+  `SET NULL` for optional actors (`performed_by_user_id`, `actor_id`, invitation `accepted_by_user_id`)
+  so audit and invitation history survive user deletion.
 - **Ledger integrity:** `stock_movements` is append-only with a running `balance_after` per movement;
   `inventory_balances` enforces `reserved_quantity <= on_hand_quantity` and non-negativity via
   database `CHECK` constraints.
+- **Pricing integrity:** `price_lists` enforces the uniqueness of `(market_code, currency_code)` and a
+  positive half-open validity window; `price_list_items` stores exact minor units and enforces
+  `amount_minor_units >= 0` and `compare_at_amount_minor_units >= amount_minor_units`.
+- **Invitation integrity:** invitation emails are stored normalized; at most one pending invitation
+  exists per email via a partial unique index; accepted/revoked states are mutually exclusive; only
+  SHA-256 token hashes are stored.

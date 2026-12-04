@@ -17,6 +17,32 @@ export enum Role {
   GUEST = 'GUEST',
 }
 
+/**
+ * Roles that may be assigned to internal staff (Phase 4 Stage 3, ADR-029).
+ * `CUSTOMER` and `GUEST` are deliberately excluded. This is the single
+ * allowlist used by invitation creation, role replacement, and acceptance
+ * revalidation; do not duplicate it in controllers, services, or DTOs.
+ */
+export const STAFF_ROLE_IDS = [
+  Role.SUPER_ADMIN,
+  Role.STORE_ADMIN,
+  Role.CATALOG_MANAGER,
+  Role.INVENTORY_MANAGER,
+  Role.ORDER_MANAGER,
+  Role.FINANCE_MANAGER,
+  Role.SUPPORT_AGENT,
+  Role.DELIVERY_MANAGER,
+] as const;
+
+export type StaffRoleId = (typeof STAFF_ROLE_IDS)[number];
+
+const STAFF_ROLE_ID_SET: ReadonlySet<string> = new Set(STAFF_ROLE_IDS);
+
+/** Narrowing guard for untrusted role identifiers. */
+export function isStaffRoleId(value: string): value is StaffRoleId {
+  return STAFF_ROLE_ID_SET.has(value);
+}
+
 // Target Markets
 export enum MarketCode {
   PK = 'PK',
