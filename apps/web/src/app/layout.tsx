@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AuthProvider } from '@/lib/auth-context';
 import { SiteChrome } from '@/components/site-chrome';
+import { storeThemeScript } from '@/lib/store-theme';
 import './globals.css';
 import './storefront.css';
 
@@ -12,7 +13,10 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" dir="ltr">
+    <html lang="en" dir="ltr" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: storeThemeScript }} />
+      </head>
       <body>
         <a href="#main-content" className="veyora-skip-link">
           Skip to main content

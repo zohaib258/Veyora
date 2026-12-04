@@ -4,7 +4,7 @@ The first manifest contains the Pocket Oxford Button-Down, a cotton Oxford shirt
 
 The studio photos and Lahore campaign were created with built-in ImageGen for this project. The studio prompt requested four equal panels showing one pocket Oxford laid flat on ivory, with navy and ecru front and back views. The campaign prompt requested an editorial portrait of a model wearing the navy Oxford in a sunlit Lahore sandstone courtyard. Both prompts specified unbranded garments. The saved assets are in `apps/web/public/images/catalogue/oxford-pocket/` and `apps/web/public/images/campaigns/everyday-form-lahore.jpg`.
 
-Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Manifest v6 brings the catalogue to 16 products, 124 SKUs and 50 distinct image files. The publication target of 1,000 remains open.
+Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Manifest v8 brings the development catalogue to 31 products, 214 SKUs and 80 distinct image files. The publication target of 1,000 remains open.
 
 Create or edit variants while a product is in draft. A SKU stays fixed once created. New variants start with zero on-hand stock at active warehouses. Record any quantity change from Inventory so it has a movement and audit event.
 
@@ -26,6 +26,10 @@ node packages/database/catalogue/import.mjs --apply --start-after=veranda-fringe
 The last command resumes after a known successful slug. Each product is one transaction and the immutable import audit checksum allows repeat runs to skip previously imported records.
 
 ## Veyora branding review
+
+Manifest v8 fills clothing-type gaps with 12 branded styles across Men, Women and Kids. The ImageGen prompts specified the garment construction, fabric, colour and visible VEYORA label on a warm neutral studio background. Each matching rear view used its front image as a reference. The batch has 72 SKUs and 24 reviewed JPEGs. The separate account backdrop in `apps/web/public/images/campaigns/veyora-account-atelier.webp` was generated as a wide Lahore studio image with sandstone windows, timber and neutral linen.
+
+Manifest v7 adds men's Charcoal Two-Piece Wool Suit, women's Rinse Indigo Straight Jeans and Kids Sage Twill Shorts. ImageGen prompts specified a charcoal suit with a woven chest label, dark indigo denim with a coin-pocket tab, and sage pull-on shorts with a hem patch. Each rear view used its front image as a reference. The six reviewed JPEGs are in the corresponding product folders under `apps/web/public/images/catalogue/`. All three products have centimetre measurement tables, six sizes, fixed prices for six markets and warehouse opening stock.
 
 Manifest v6 adds a children's sky-blue poplin shirt with a woven chest tab and tobacco twill chinos with a cream waistband label. The built-in ImageGen prompts specified the full front of each labelled garment and a matching rear view under the same studio lighting. Catalogue JPEGs are under each product's directory. Separate WebP campaign art shows a model in the winter fleece, a model in the summer resort shirt, and a seated model in a landscape-format account portrait. Those three images are in `apps/web/public/images/campaigns/`.
 

@@ -1,0 +1,178 @@
+{
+  "version": 7,
+  "products": [
+    {
+      "slug": "veyora-charcoal-two-piece-wool-suit",
+      "title": "Veyora Charcoal Two-Piece Wool Suit",
+      "short": "A two-button wool suit with pressed straight-leg trousers and a VEYORA chest label.",
+      "description": "This charcoal wool suit pairs a two-button notch-lapel jacket with straight-leg trousers. Flap pockets and a pressed trouser crease keep the silhouette sharp. A black woven label with white VEYORA lettering sits on the chest welt.",
+      "department": "men",
+      "category": "two-piece-suits",
+      "audience": "MEN",
+      "type": "Single-breasted two-piece suit",
+      "collection": "Veyora Tailoring",
+      "season": "Year-round",
+      "fabric": "100% wool shell; viscose jacket lining",
+      "fit": "Regular jacket and straight-leg trousers",
+      "care": "Professional dry clean only. Hang the jacket on a shaped hanger and steam gently between wears.",
+      "seoTitle": "Veyora Charcoal Two-Piece Wool Suit",
+      "seoDescription": "Charcoal two-button wool tailoring with notch lapels, straight-leg trousers and a woven VEYORA chest label.",
+      "sizes": ["36R", "38R", "40R", "42R", "44R", "46R"],
+      "prices": {
+        "PKR": 3990000,
+        "GBP": 28900,
+        "USD": 34900,
+        "AED": 129900,
+        "SAR": 132900,
+        "EUR": 32900
+      },
+      "skuPrefix": "VY-CTW01",
+      "attributes": {
+        "Occasion": "Formal",
+        "Closure": "Two-button jacket and zip-fly trousers",
+        "Brand detail": "Black woven VEYORA chest label"
+      },
+      "measurements": {
+        "instructions": "Button the jacket and lay it flat. Double the underarm width for chest circumference. Measure the back from the collar seam to the jacket hem. Button the trousers and double the waist width.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Jacket chest circumference",
+            "values": [100, 105, 110, 115, 120, 125]
+          },
+          {
+            "key": "jacket-length",
+            "label": "Jacket back length",
+            "values": [72, 73, 74, 75, 76, 77]
+          },
+          {
+            "key": "waist",
+            "label": "Trouser waist circumference",
+            "values": [78, 83, 88, 93, 98, 103]
+          }
+        ]
+      },
+      "assetFolder": "veyora-charcoal-two-piece-wool-suit",
+      "colors": [
+        {
+          "name": "Charcoal",
+          "hex": "#383638",
+          "code": "CH",
+          "photos": ["charcoal-front", "charcoal-back"],
+          "stock": [2, 5, 7, 6, 3, 0]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-rinse-indigo-straight-jeans",
+      "title": "Veyora Rinse Indigo Straight Jeans",
+      "short": "Dark-rinse straight-leg jeans with contrast stitching and a VEYORA pocket tab.",
+      "description": "Deep indigo denim with a high rise, full-length straight leg and five-pocket construction. Bronze hardware and tobacco stitching pick out the seams. A black woven VEYORA tab sits at the coin pocket.",
+      "department": "women",
+      "category": "high-rise-straight-jeans",
+      "audience": "WOMEN",
+      "type": "High-rise straight-leg jeans",
+      "collection": "Veyora Denim",
+      "season": "Year-round",
+      "fabric": "99% cotton, 1% elastane denim",
+      "fit": "High waist, straight leg, 30-inch inseam",
+      "care": "Wash inside out in cold water with dark colours. Hang dry. Dark denim can transfer colour when new.",
+      "seoTitle": "Veyora Rinse Indigo Straight Jeans",
+      "seoDescription": "High-rise straight-leg jeans in a dark indigo rinse, finished with tobacco stitching and a VEYORA pocket tab.",
+      "sizes": ["W24-L30", "W26-L30", "W28-L30", "W30-L30", "W32-L30", "W34-L30"],
+      "prices": {
+        "PKR": 879000,
+        "GBP": 6300,
+        "USD": 7900,
+        "AED": 28900,
+        "SAR": 29900,
+        "EUR": 7500
+      },
+      "skuPrefix": "VY-RIS01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Rise": "High rise",
+        "Brand detail": "Black VEYORA labels at the coin pocket and back waistband"
+      },
+      "measurements": {
+        "instructions": "Button the jeans and lay them flat. Double the width at the waistband and across the fullest part of the hips. Measure the inside leg from the crotch seam to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Garment waist circumference",
+            "values": [63, 68, 73, 78, 83, 88]
+          },
+          {
+            "key": "hip",
+            "label": "Garment hip circumference",
+            "values": [88, 93, 98, 103, 108, 113]
+          },
+          { "key": "inseam", "label": "Inseam", "values": [76, 76, 76, 76, 76, 76] }
+        ]
+      },
+      "assetFolder": "veyora-rinse-indigo-straight-jeans",
+      "colors": [
+        {
+          "name": "Rinse Indigo",
+          "hex": "#242e42",
+          "code": "RI",
+          "photos": ["indigo-front", "indigo-back"],
+          "stock": [4, 8, 12, 11, 6, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-sage-twill-shorts",
+      "title": "Veyora Kids Sage Twill Shorts",
+      "short": "Pull-on sage twill shorts with a cream drawstring and a VEYORA hem patch.",
+      "description": "Soft sage cotton twill in a relaxed above-knee cut. The elastic waist slips on easily and adjusts with a cream drawstring. Angled front pockets leave room for small essentials, and a cream VEYORA patch sits near the hem.",
+      "department": "kids",
+      "category": "kids-pull-on-shorts",
+      "audience": "KIDS",
+      "type": "Pull-on cotton twill shorts",
+      "collection": "Veyora Play Days",
+      "season": "Summer",
+      "fabric": "100% cotton twill",
+      "fit": "Relaxed, above-knee leg with an elastic waist",
+      "care": "Tie the drawstring before washing on a gentle 30°C cycle. Reshape while damp and line dry.",
+      "seoTitle": "Veyora Kids Sage Twill Shorts",
+      "seoDescription": "Kids' sage cotton twill shorts with a soft elastic waist, cream drawstring and VEYORA hem patch.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 319000,
+        "GBP": 2400,
+        "USD": 2900,
+        "AED": 10900,
+        "SAR": 11200,
+        "EUR": 2800
+      },
+      "skuPrefix": "VY-KST01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Waist": "Elastic with an adjustable drawstring",
+        "Brand detail": "Cream VEYORA patch above hem"
+      },
+      "measurements": {
+        "instructions": "Lay the shorts flat without stretching the elastic. Double the width across the waistband. Measure the inside seam from the crotch to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Relaxed waist circumference",
+            "values": [48, 50, 52, 54, 56, 58]
+          },
+          { "key": "inseam", "label": "Inseam", "values": [11, 12, 13, 14, 15, 16] }
+        ]
+      },
+      "assetFolder": "veyora-kids-sage-twill-shorts",
+      "colors": [
+        {
+          "name": "Sage Olive",
+          "hex": "#747b58",
+          "code": "SO",
+          "photos": ["sage-front", "sage-back"],
+          "stock": [6, 11, 15, 14, 10, 6]
+        }
+      ]
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import { apiRequest, ApiError } from '@/lib/api';
 import { notFound } from 'next/navigation';
 import { MarketCode } from '@veyora/types';
 import { storeMoney } from '@/lib/services/storefront.service';
+import { CatalogueDepartmentFields } from './catalogue-department-fields';
 
 interface Media {
   sortOrder: number;
@@ -91,64 +92,28 @@ export async function LiveCollection({ search }: { search: Search }) {
     : 'Shop all';
   const season = param(search, 'season');
   const family = param(search, 'family');
-  const department = ['men', 'women', 'kids'].includes(category);
-  const categories = [
-    ['Suits & tailoring', 'suits'],
-    ['Shirts & tops', 'shirts'],
-    ['Pants', 'pants'],
-    ['Jeans', 'jeans'],
-    ['Shorts', 'shorts'],
-    ['Dresses & skirts', 'dresses'],
-    ['Layers', 'layers'],
-  ] as const;
-  function categoryLink(nextFamily = '', formal = false) {
-    const next = new URLSearchParams(query);
-    next.delete('page');
-    if (nextFamily) next.set('family', nextFamily);
-    else next.delete('family');
-    if (formal) next.set('occasion', 'Formal');
-    else next.delete('occasion');
-    return '/shop?' + next;
-  }
+  const clearQuery = new URLSearchParams({ market: result.market });
+  if (category) clearQuery.set('category', category);
   return (
     <main className="store-container">
       <nav aria-label="Breadcrumb">
         <Link href="/">Home</Link> / Shop
       </nav>
       <h1>{season ? `${title} · ${season}` : title}</h1>
-      {department && (
-        <nav
-          className="product-options store-category-shortcuts"
-          aria-label={title + ' categories'}
-        >
-          <Link
-            href={categoryLink()}
-            aria-current={!family && param(search, 'occasion') !== 'Formal' ? 'page' : undefined}
-          >
-            All
-          </Link>
-          {categories.map(([label, key]) => (
-            <Link
-              key={key}
-              href={categoryLink(key)}
-              aria-current={family === key ? 'page' : undefined}
-            >
-              {label}
-            </Link>
-          ))}
-          <Link
-            href={categoryLink('', true)}
-            aria-current={param(search, 'occasion') === 'Formal' && !family ? 'page' : undefined}
-          >
-            Formal
-          </Link>
-        </nav>
-      )}
-      <form method="get" action="/shop" className="store-filters">
-        {family && <input type="hidden" name="family" value={family} />}
-        {(['q', 'category', 'size', 'color'] as const).map((key) => (
+      <form
+        key={query.toString()}
+        method="get"
+        action="/shop"
+        className="store-filters store-browse-filters"
+      >
+        <label>
+          Search
+          <input type="search" name="q" defaultValue={param(search, 'q')} />
+        </label>
+        <CatalogueDepartmentFields category={category} categoryTitle={title} family={family} />
+        {(['size', 'color'] as const).map((key) => (
           <label key={key}>
-            {{ q: 'Search', category: 'Category', size: 'Size', color: 'Colour' }[key]}
+            {{ size: 'Size', color: 'Colour' }[key]}
             <input name={key} defaultValue={param(search, key)} />
           </label>
         ))}
@@ -179,8 +144,14 @@ export async function LiveCollection({ search }: { search: Search }) {
             ))}
           </select>
         </label>
-        <button type="submit">Apply filters</button>
-        <Link href="/shop">Clear filters</Link>
+        <div className="store-filter-actions">
+          <button type="submit" className="store-button">
+            Apply filters
+          </button>
+          <Link href={'/shop?' + clearQuery} className="store-button store-button-outline">
+            Clear filters
+          </Link>
+        </div>
       </form>
       <p>
         {result.total} {result.total === 1 ? 'product' : 'products'}

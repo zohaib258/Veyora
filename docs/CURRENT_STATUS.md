@@ -2,10 +2,11 @@
 
 ## Customer experience and pickup checkout
 
-- The homepage uses the eight newest public catalogue items and refreshes them while the storefront is open. The Lifestyle landing page links to Winter and Summer product selections, and clothing departments have direct garment filters.
-- Account security is grouped into expandable sections. Saved items and the bag use the real catalogue images, and product purchase actions have consistent sizing.
+- The homepage uses the eight newest public catalogue items and refreshes them while the storefront is open. The Lifestyle landing page links to Winter and Summer product selections. Shop groups garment types in a dropdown and offers a separate Occasion filter.
+- My Account uses a foreground card and separate dialogs for sessions, password changes, two-factor authentication and sign-out confirmation. Light, Dark and System are available in the customer header. Saved items and the bag use the real catalogue images.
 - Opt-in pay-at-pickup is available for an explicitly configured Pakistan collection address and active warehouse. Staff can record handover and cash payment with an audited stock decrement. Online payments, courier dispatch and refunds remain open.
-- Manifest v6 adds the Kids Sky Poplin Shirt and Tobacco Straight Twill Chinos with matching front and rear photographs. The catalogue contains 16 styles. The 50-style branded expansion has 43 remaining.
+- Manifests v7 and v8 add 15 visibly branded clothing styles, 90 SKUs, 30 gallery images, 540 fixed prices and 602 units of audited opening stock. Every clothing-type option offered for Men, Women and Kids has published items. The 50-style branded expansion has 28 remaining.
+- The development catalogue contains 31 styles, including 30 published, with 214 SKUs, 80 image files, 1,284 fixed prices and 2,109 physical units. The global 1,000-product target remains open.
 
 ## Storefront and checkout follow-up
 

@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { MARKET_CURRENCIES } from '@/lib/services/storefront.service';
 import { StoreProvider, useStore } from './storefront/store-provider';
+import { ThemeMenu } from './storefront/theme-menu';
 
 const shopDepartments = [
   ['Men', 'men'],
@@ -47,13 +48,14 @@ function StoreChrome({ children }: { children: ReactNode }) {
   const count = lines.reduce((sum, line) => sum + line.quantity, 0);
   const account = user && !isAdminPreview;
   return (
-    <>
+    <div className="veyora-storefront">
       <div className="store-announcement" aria-hidden="true" />
       <header className="veyora-site-header">
         <Link href="/" className="store-wordmark">
           {name}
         </Link>
         <nav className="veyora-site-nav store-customer-nav" aria-label="Customer">
+          <ThemeMenu />
           <Link href="/wishlist" aria-label="Wishlist" title="Wishlist">
             <CustomerIcon name="wishlist" />
           </Link>
@@ -131,7 +133,7 @@ function StoreChrome({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </footer>
-    </>
+    </div>
   );
 }
 

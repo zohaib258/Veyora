@@ -1,9 +1,44 @@
 :root {
+  --store-button-ink: white;
+  --store-control: white;
+  --store-control-border: #9a8d82;
+  --store-hover: #e9dfd4;
+  --store-focus: #795744;
   --store-ink: #231e1b;
   --store-muted: #534c46;
   --store-paper: #fcfaf7;
   --store-border: #d8cfc5;
   --store-accent: #663c2d;
+}
+
+.veyora-storefront {
+  color-scheme: light;
+  --store-ink: light-dark(#231e1b, #f3ebe1);
+  --store-muted: light-dark(#534c46, #d1c2b4);
+  --store-paper: light-dark(#fcfaf7, #25211d);
+  --store-border: light-dark(#d8cfc5, #5c5148);
+  --store-accent: light-dark(#663c2d, #f1bb9d);
+  --store-canvas: light-dark(#f8f6f2, #1c1916);
+  --store-control: light-dark(#fff, #302923);
+  --store-control-border: light-dark(#918174, #957e6e);
+  --store-hover: light-dark(#e9dfd4, #3f352e);
+  --store-button-ink: light-dark(white, #201812);
+  --store-focus: light-dark(#795744, #efc6ac);
+  --store-editorial: light-dark(#e9dfd4, #332a23);
+  --store-photo-matte: light-dark(#d6c5b2, #45382e);
+  min-height: 100vh;
+  background: var(--store-canvas);
+  color: var(--store-ink);
+}
+
+html[data-store-theme='dark'] .veyora-storefront {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-store-theme='light']) .veyora-storefront {
+    color-scheme: dark;
+  }
 }
 
 .veyora-auth-layout {
@@ -152,15 +187,60 @@
 .store-customer-nav svg {
   flex: none;
 }
-.store-customer-nav a {
+.store-customer-nav a,
+.store-theme-menu summary {
   justify-content: center;
   min-width: 44px;
   border: 1px solid transparent;
   border-radius: 50%;
   position: relative;
 }
-.store-customer-nav a:is(:hover, :focus-visible) {
+.store-customer-nav a:is(:hover, :focus-visible),
+.store-theme-menu summary:is(:hover, :focus-visible) {
   border-color: var(--store-border);
+}
+.store-theme-menu {
+  position: relative;
+}
+.store-theme-menu summary {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+.store-theme-menu summary::-webkit-details-marker {
+  display: none;
+}
+.store-theme-options {
+  position: absolute;
+  inset-block-start: calc(100% + 0.4rem);
+  inset-inline-end: 0;
+  z-index: 10;
+  width: 8.25rem;
+  padding: 0.3rem;
+  border: 1px solid var(--store-border);
+  border-radius: 0.55rem;
+  background: var(--store-paper);
+  box-shadow: 0 0.6rem 1.5rem #0002;
+}
+.store-theme-options button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  background: transparent;
+  color: var(--store-ink);
+  text-align: start;
+  text-transform: capitalize;
+  cursor: pointer;
+}
+.store-theme-options button:is(:hover, [aria-pressed='true']) {
+  background: var(--store-hover);
+}
+.store-theme-options button[aria-pressed='true'] {
+  font-weight: 700;
 }
 .store-bag-count {
   position: absolute;
@@ -171,7 +251,7 @@
   border-radius: 1rem;
   padding-inline: 0.15rem;
   background: var(--store-ink);
-  color: white;
+  color: var(--store-button-ink);
   text-align: center;
   font-size: 0.69rem;
 }
@@ -198,7 +278,7 @@
   cursor: pointer;
 }
 .veyora-password-field button:hover {
-  background: #f0ebe5;
+  background: var(--store-hover);
 }
 .store-department-nav {
   grid-column: 1 / -1;
@@ -311,7 +391,7 @@
 
 .veyora-size-chart thead,
 .veyora-size-chart tbody tr:nth-child(even) {
-  background: #f0ebe5;
+  background: var(--store-hover);
 }
 
 .veyora-size-chart :is(th, td) {
@@ -364,7 +444,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   color: var(--store-ink);
-  background: #eee4d8;
+  background: var(--store-editorial, #eee4d8);
 }
 .store-hero-copy {
   align-self: center;
@@ -399,7 +479,7 @@
   background: var(--store-ink);
   border: 1px solid var(--store-ink);
   border-radius: 4px;
-  color: white;
+  color: var(--store-button-ink);
   cursor: pointer;
   font: inherit;
   padding: 0.65rem 0.85rem;
@@ -412,7 +492,8 @@
 .store-container button:hover {
   background: var(--store-accent);
 }
-.store-container button:disabled {
+.store-container button:disabled,
+.store-button:disabled {
   opacity: 0.48;
   cursor: default;
 }
@@ -485,6 +566,31 @@
 .store-filters label {
   flex: 1 1 140px;
 }
+.store-browse-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: clamp(0.85rem, 2.4vw, 1.5rem);
+  border: 1px solid var(--store-border);
+  border-radius: 0.65rem;
+  background: var(--store-paper);
+}
+.store-filter-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 9rem));
+  grid-column: 1 / -1;
+  gap: 0.55rem;
+}
+.store-filter-actions > * {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .store-browse-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .store-form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 208px), 1fr));
@@ -507,9 +613,10 @@
   font: inherit;
   width: 100%;
   min-width: 0;
-  background: white;
+  min-height: 44px;
+  background: var(--store-control);
   color: var(--store-ink);
-  border: 1px solid var(--store-border);
+  border: 1px solid var(--store-control-border);
   border-radius: 4px;
   padding: 0.6rem;
 }
@@ -626,7 +733,7 @@
 .colour-swatch {width:1rem;height:1rem;border-radius:50%;border:1px solid var(--store-border);}
 @media(max-width:767px){.live-product-layout{grid-template-columns:1fr;}.live-product-gallery{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .editorial-slider {
-  background: #e9dfd4;
+  background: var(--store-editorial, #e9dfd4);
   color: var(--store-ink);
   overflow: hidden;
   position: relative;
@@ -654,7 +761,7 @@
   min-width: 0;
   position: relative;
   height: clamp(26rem, 66vh, 43rem);
-  background: #d6c5b2;
+  background: var(--store-photo-matte, #d6c5b2);
 }
 .editorial-slide-image img {
   display: block;
@@ -698,22 +805,22 @@
 
 @supports (backdrop-filter: blur(12px)) {
   .editorial-slide-copy .store-button {
-    background: #fcfaf7d9;
+    background: color-mix(in srgb, var(--store-paper) 90%, transparent);
     color: var(--store-ink);
     backdrop-filter: blur(12px) saturate(125%);
-    border: 1px solid #fff9;
+    border: 1px solid var(--store-border);
   }
 }
 
 .store-container .store-button-outline,
 .store-button-outline {
   background: var(--store-paper);
-  border-color: var(--store-border);
+  border-color: var(--store-control-border);
   color: var(--store-ink);
 }
 .store-container .store-button-outline:hover,
 .store-button-outline:hover {
-  background: #e9dfd4;
+  background: var(--store-hover);
   color: var(--store-ink);
 }
 .store-purchase-actions {
@@ -789,40 +896,111 @@
   margin: 0;
   font-size: clamp(1.45rem, 3.5vw, 2.4rem);
 }
-.veyora-auth-layout[data-portal='account'] {
-  align-items: start;
-  background: var(--store-paper);
+.store-account-backdrop {
+  display: grid;
+  min-height: 70vh;
+  place-items: center;
+  padding: clamp(1rem, 6vw, 5rem);
+  background: linear-gradient(115deg, #20161178, #2d221338),
+    #635142 url('/images/campaigns/veyora-account-atelier.webp') center / cover;
 }
-.veyora-auth-layout[data-portal='account'] .veyora-auth-art {
-  display: block;
-  aspect-ratio: 3 / 2;
-  background-image: url('/images/campaigns/veyora-account-editorial.webp');
-  background-position: center;
+.store-account-card {
+  width: min(100%, 46rem);
+  padding: clamp(1.15rem, 5vw, 3rem);
+  border: 1px solid var(--store-border);
+  border-radius: 0.9rem;
+  background: var(--store-paper);
+  box-shadow: 0 1.25rem 3.5rem #0003;
+  overflow-wrap: anywhere;
+}
+.store-account-card h1 {
+  margin: 0;
+  font: 400 clamp(2.25rem, 5vw, 3.5rem) / 1.1 Georgia, serif;
 }
 .store-account-summary {
   display: grid;
   gap: 0.3rem;
-  padding-block: 1rem;
+  margin: 1rem 0 1.4rem;
 }
 .store-account-summary span {
   color: var(--store-muted);
 }
-.store-account-section {
+.store-account-summary a {
+  color: var(--store-accent);
+}
+.store-account-summary p {
+  margin: 0.15rem 0 0;
+}
+.store-account-security {
+  margin-block: 1.5rem;
+  padding-block: 1.15rem 1.5rem;
   border-top: 1px solid var(--store-border);
-  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--store-border);
 }
-.store-account-section summary {
-  font-weight: 600;
+.store-account-security h2 {
+  font: 400 1.5rem / 1.2 Georgia, serif;
+  margin: 0 0 0.75rem;
+}
+.store-account-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+}
+.store-account-actions > *,
+.store-account-signout {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  text-align: center;
+}
+.store-account-dialog {
+  width: min(100% - 2rem, 33rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid var(--store-border);
+  border-radius: 0.8rem;
+  color: var(--store-ink);
+  background: var(--store-paper);
+  box-shadow: 0 1rem 3rem #0004;
+}
+.store-account-dialog::backdrop {
+  background: #1e150fcc;
+}
+.store-account-dialog header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+.store-account-dialog h2 {
+  margin: 0;
+  font: 400 clamp(1.45rem, 4vw, 1.85rem) / 1.2 Georgia, serif;
+}
+.store-account-dialog-close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: 1px solid var(--store-border);
+  border-radius: 50%;
+  font-size: 1.4rem;
+  background: transparent;
+  color: var(--store-ink);
   cursor: pointer;
-  padding-block: 0.35rem;
 }
-.store-account-section summary span {
-  float: inline-end;
-  font-weight: 400;
+.store-account-dialog-close:hover {
+  background: var(--store-hover);
+}
+.store-account-dialog [data-session] {
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--store-border);
+  border-radius: 0.45rem;
+}
+.store-account-dialog .store-account-help {
   color: var(--store-muted);
-}
-.store-account-section[open] summary {
-  margin-bottom: 0.8rem;
+  font-size: 0.9rem;
 }
 @media (max-width: 560px) {
   .store-lifestyle-grid {
@@ -879,8 +1057,8 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-:where(.store-container, .veyora-site-header, .editorial-slide-copy) :is(a, button, input, select):focus-visible {
-  outline: 2px solid currentColor;
+:where(.store-container, .veyora-site-header, .editorial-slide-copy, .store-account-card, .store-account-dialog) :is(a, button, input, select, summary):focus-visible {
+  outline: 2px solid var(--store-focus);
   outline-offset: 3px;
 }
 

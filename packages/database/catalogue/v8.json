@@ -1,0 +1,677 @@
+{
+  "version": 8,
+  "products": [
+    {
+      "slug": "veyora-slate-relaxed-denim-jeans",
+      "title": "Veyora Slate Relaxed Denim Jeans",
+      "short": "Slate Black relaxed five-pocket jeans with off-white VEYORA coin-pocket label.",
+      "description": "Lighter wear along the seams breaks up the slate-black wash. Silver hardware and a soft straight leg make these an easy match for boots or canvas sneakers. The piece is finished with a off-white VEYORA coin-pocket label.",
+      "department": "men",
+      "category": "relaxed-denim-jeans",
+      "audience": "MEN",
+      "type": "Relaxed five-pocket jeans",
+      "collection": "Veyora Denim",
+      "season": "Year-round",
+      "fabric": "100% cotton denim",
+      "fit": "Roomy seat and relaxed straight leg",
+      "care": "Wash inside out with dark colours on a gentle cycle. Line dry.",
+      "seoTitle": "Veyora Slate Relaxed Denim Jeans",
+      "seoDescription": "Lighter wear along the seams breaks up the slate-black wash. Silver hardware and a soft straight leg make these an easy match for boots or canvas sneakers.",
+      "sizes": ["W26-L30", "W28-L30", "W30-L30", "W32-L30", "W34-L30", "W36-L30"],
+      "prices": {
+        "PKR": 750000,
+        "GBP": 8100,
+        "USD": 9900,
+        "AED": 35900,
+        "SAR": 36900,
+        "EUR": 9200
+      },
+      "skuPrefix": "VY-SRJ01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Off-white VEYORA coin-pocket label"
+      },
+      "measurements": {
+        "instructions": "Fasten the waistband and lay the garment flat. Double the width across the waist. Measure the inside seam from the crotch to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [68, 73, 78, 83, 88, 93]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [76, 76, 76, 76, 76, 76]
+          }
+        ]
+      },
+      "assetFolder": "veyora-slate-relaxed-denim-jeans",
+      "colors": [
+        {
+          "name": "Slate Black",
+          "hex": "#454547",
+          "code": "SL",
+          "photos": ["sl-front", "sl-back"],
+          "stock": [1, 5, 9, 13, 8, 0]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-sand-pleated-linen-shorts",
+      "title": "Veyora Sand Pleated Linen Shorts",
+      "short": "Sand Beige pleated bermuda shorts with black VEYORA hip welt tag.",
+      "description": "A single pleat on each leg adds room through the thigh without a wide hem. Woven sand-coloured linen blend has a dry hand, with a dark button finishing the waist. The piece is finished with a black VEYORA hip welt tag.",
+      "department": "men",
+      "category": "pleated-bermuda-shorts",
+      "audience": "MEN",
+      "type": "Pleated Bermuda shorts",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "55% linen, 45% cotton",
+      "fit": "Roomy through the thigh, just above knee",
+      "care": "Cold wash on a delicate cycle. Reshape and air dry. Press inside out.",
+      "seoTitle": "Veyora Sand Pleated Linen Shorts",
+      "seoDescription": "A single pleat on each leg adds room through the thigh without a wide hem. Woven sand-coloured linen blend has a dry hand, with a dark button finishing the waist.",
+      "sizes": ["W28", "W30", "W32", "W34", "W36", "W38"],
+      "prices": {
+        "PKR": 590000,
+        "GBP": 4800,
+        "USD": 5900,
+        "AED": 21800,
+        "SAR": 22900,
+        "EUR": 5500
+      },
+      "skuPrefix": "VY-SPL01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Black VEYORA hip welt tag"
+      },
+      "measurements": {
+        "instructions": "Fasten the waistband and lay the garment flat. Double the width across the waist. Measure the inside seam from the crotch to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [72, 77, 82, 87, 92, 97]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [23, 23, 24, 24, 25, 25]
+          }
+        ]
+      },
+      "assetFolder": "veyora-sand-pleated-linen-shorts",
+      "colors": [
+        {
+          "name": "Sand Beige",
+          "hex": "#c5ac85",
+          "code": "SB",
+          "photos": ["sb-front", "sb-back"],
+          "stock": [3, 7, 10, 8, 4, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-ink-wide-leg-sailor-trousers",
+      "title": "Veyora Ink Wide-Leg Sailor Trousers",
+      "short": "Ink Navy high-rise sailor trousers with cream VEYORA waistband tab.",
+      "description": "Two rows of matte navy buttons frame the flat front. A pressed crease keeps the wide leg neat, while lyocell softens the drape of the ink-blue twill. The piece is finished with a cream VEYORA waistband tab.",
+      "department": "women",
+      "category": "wide-leg-sailor-trousers",
+      "audience": "WOMEN",
+      "type": "High-rise sailor trousers",
+      "collection": "Veyora Tailoring",
+      "season": "Year-round",
+      "fabric": "68% cotton, 30% lyocell, 2% elastane",
+      "fit": "High waist and wide full-length leg",
+      "care": "Cold wash inside out. Hang dry on a trouser hanger and press the crease lightly.",
+      "seoTitle": "Veyora Ink Wide-Leg Sailor Trousers",
+      "seoDescription": "Two rows of matte navy buttons frame the flat front. A pressed crease keeps the wide leg neat, while lyocell softens the drape of the ink-blue twill.",
+      "sizes": ["W26-L30", "W28-L30", "W30-L30", "W32-L30", "W34-L30", "W36-L30"],
+      "prices": {
+        "PKR": 1060000,
+        "GBP": 7700,
+        "USD": 9300,
+        "AED": 33900,
+        "SAR": 34900,
+        "EUR": 8700
+      },
+      "skuPrefix": "VY-IWS01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Cream VEYORA waistband tab"
+      },
+      "measurements": {
+        "instructions": "Fasten the waistband and lay the garment flat. Double the width across the waist. Measure the inside seam from the crotch to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [67, 72, 77, 82, 87, 92]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [76, 76, 76, 76, 76, 76]
+          }
+        ]
+      },
+      "assetFolder": "veyora-ink-wide-leg-sailor-trousers",
+      "colors": [
+        {
+          "name": "Ink Navy",
+          "hex": "#252c43",
+          "code": "IN",
+          "photos": ["in-front", "in-back"],
+          "stock": [3, 6, 11, 8, 6, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-rose-belted-utility-shorts",
+      "title": "Veyora Rose Belted Utility Shorts",
+      "short": "Dusty Rose belted cotton utility shorts with charcoal VEYORA front-pocket patch.",
+      "description": "A wide self belt and square buckle draw in the high waist. Dusty rose cotton has enough body to hold the front patch pockets and an easy, slightly flared leg. The piece is finished with a charcoal VEYORA front-pocket patch.",
+      "department": "women",
+      "category": "belted-utility-shorts",
+      "audience": "WOMEN",
+      "type": "Belted cotton utility shorts",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "98% cotton, 2% elastane",
+      "fit": "High waist with a relaxed short leg",
+      "care": "Remove the belt before washing. Wash with similar colours and line dry.",
+      "seoTitle": "Veyora Rose Belted Utility Shorts",
+      "seoDescription": "A wide self belt and square buckle draw in the high waist. Dusty rose cotton has enough body to hold the front patch pockets and an easy, slightly flared leg.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 530000,
+        "GBP": 4400,
+        "USD": 5500,
+        "AED": 20200,
+        "SAR": 20900,
+        "EUR": 4900
+      },
+      "skuPrefix": "VY-RBU01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Charcoal VEYORA front-pocket patch"
+      },
+      "measurements": {
+        "instructions": "Fasten the waistband and lay the garment flat. Double the width across the waist. Measure the inside seam from the crotch to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [63, 68, 73, 78, 83, 88]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [12, 12, 13, 13, 14, 14]
+          }
+        ]
+      },
+      "assetFolder": "veyora-rose-belted-utility-shorts",
+      "colors": [
+        {
+          "name": "Dusty Rose",
+          "hex": "#af7778",
+          "code": "DR",
+          "photos": ["dr-front", "dr-back"],
+          "stock": [4, 7, 12, 9, 4, 0]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-ochre-cuffed-joggers",
+      "title": "Veyora Kids Ochre Cuffed Joggers",
+      "short": "Ochre brushed-cotton joggers with dark VEYORA thigh patch.",
+      "description": "Brushed ochre jersey feels soft inside. The legs taper to ribbed ankle cuffs with room to move through the seat, and angled pockets sit just below the drawstring waist. The piece is finished with a dark VEYORA thigh patch.",
+      "department": "kids",
+      "category": "kids-cuffed-joggers",
+      "audience": "KIDS",
+      "type": "Brushed-cotton joggers",
+      "collection": "Veyora Play Days",
+      "season": "Winter",
+      "fabric": "85% cotton, 15% recycled polyester",
+      "fit": "Soft elastic waist and tapered cuffed leg",
+      "care": "Cold gentle wash with similar colours. Air dry to protect the cuffs.",
+      "seoTitle": "Veyora Kids Ochre Cuffed Joggers",
+      "seoDescription": "Brushed ochre jersey feels soft inside. The legs taper to ribbed ankle cuffs with room to move through the seat, and angled pockets sit just below the drawstring waist.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 390000,
+        "GBP": 3200,
+        "USD": 3900,
+        "AED": 14200,
+        "SAR": 14900,
+        "EUR": 3600
+      },
+      "skuPrefix": "VY-KOJ01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Dark VEYORA thigh patch"
+      },
+      "measurements": {
+        "instructions": "Fasten the waistband and lay the garment flat. Double the width across the waist. Measure the inside seam from the crotch to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Relaxed waist circumference",
+            "values": [48, 50, 52, 54, 56, 58]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [37, 40, 43, 46, 49, 52]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-ochre-cuffed-joggers",
+      "colors": [
+        {
+          "name": "Ochre",
+          "hex": "#ad752d",
+          "code": "OC",
+          "photos": ["oc-front", "oc-back"],
+          "stock": [8, 12, 16, 13, 7, 4]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-ecru-carpenter-jeans",
+      "title": "Veyora Kids Ecru Carpenter Jeans",
+      "short": "Ecru carpenter denim jeans with tan VEYORA utility-pocket patch.",
+      "description": "Unbleached ecru denim is topstitched in ochre, with a silver tack button and a front utility pocket for little collections. The leg tapers enough to keep the cuffs clear of shoes. The piece is finished with a tan VEYORA utility-pocket patch.",
+      "department": "kids",
+      "category": "kids-carpenter-jeans",
+      "audience": "KIDS",
+      "type": "Carpenter denim jeans",
+      "collection": "Veyora Play Days",
+      "season": "Year-round",
+      "fabric": "100% cotton denim",
+      "fit": "Roomy through the seat with a tapered leg",
+      "care": "Wash inside out with light colours. Do not bleach. Line dry.",
+      "seoTitle": "Veyora Kids Ecru Carpenter Jeans",
+      "seoDescription": "Unbleached ecru denim is topstitched in ochre, with a silver tack button and a front utility pocket for little collections. The leg tapers enough to keep the cuffs clear of shoes.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 460000,
+        "GBP": 3700,
+        "USD": 4500,
+        "AED": 16500,
+        "SAR": 17200,
+        "EUR": 4200
+      },
+      "skuPrefix": "VY-KEC01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Tan VEYORA utility-pocket patch"
+      },
+      "measurements": {
+        "instructions": "Fasten the waistband and lay the garment flat. Double the width across the waist. Measure the inside seam from the crotch to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [52, 54, 56, 58, 60, 62]
+          },
+          {
+            "key": "inseam",
+            "label": "Inseam",
+            "values": [39, 42, 45, 48, 51, 54]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-ecru-carpenter-jeans",
+      "colors": [
+        {
+          "name": "Ecru",
+          "hex": "#d6c8ad",
+          "code": "EC",
+          "photos": ["ec-front", "ec-back"],
+          "stock": [4, 8, 12, 9, 5, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-berry-corduroy-pinafore",
+      "title": "Veyora Kids Berry Corduroy Pinafore",
+      "short": "Berry Red corduroy pinafore dress with ivory VEYORA kangaroo-pocket label.",
+      "description": "Fine berry corduroy has a soft ridged texture. A square neckline and wide straps leave room for a shirt or roll neck beneath, and the kangaroo pocket keeps both hands warm. The piece is finished with a ivory VEYORA kangaroo-pocket label.",
+      "department": "kids",
+      "category": "kids-corduroy-dresses",
+      "audience": "KIDS",
+      "type": "Corduroy pinafore dress",
+      "collection": "Veyora School Days",
+      "season": "Winter",
+      "fabric": "100% fine-wale cotton corduroy",
+      "fit": "Layering fit with a gently flared skirt",
+      "care": "Wash inside out on gentle. Hang dry and brush the pile lightly when dry.",
+      "seoTitle": "Veyora Kids Berry Corduroy Pinafore",
+      "seoDescription": "Fine berry corduroy has a soft ridged texture. A square neckline and wide straps leave room for a shirt or roll neck beneath, and the kangaroo pocket keeps both hands warm.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 510000,
+        "GBP": 4100,
+        "USD": 5000,
+        "AED": 18500,
+        "SAR": 19300,
+        "EUR": 4600
+      },
+      "skuPrefix": "VY-KBP01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Ivory VEYORA kangaroo-pocket label"
+      },
+      "measurements": {
+        "instructions": "Fasten the garment and lay it flat. Double the width between the underarm seams for the chest. Measure the length from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [62, 65, 68, 71, 74, 77]
+          },
+          {
+            "key": "length",
+            "label": "Shoulder to hem",
+            "values": [53, 56, 59, 62, 65, 68]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-berry-corduroy-pinafore",
+      "colors": [
+        {
+          "name": "Berry Red",
+          "hex": "#843945",
+          "code": "BR",
+          "photos": ["br-front", "br-back"],
+          "stock": [3, 8, 12, 9, 6, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-midnight-waistcoat-suit",
+      "title": "Veyora Kids Midnight Waistcoat Suit",
+      "short": "Midnight Blue two-piece waistcoat suit with silver-white VEYORA chest patch.",
+      "description": "A midnight-blue waistcoat with two buttons layers easily over a shirt. Matching straight trousers keep the outfit comfortable for weddings and special occasions. The piece is finished with a silver-white VEYORA chest patch.",
+      "department": "kids",
+      "category": "kids-waistcoat-suits",
+      "audience": "KIDS",
+      "type": "Two-piece waistcoat suit",
+      "collection": "Veyora Occasions",
+      "season": "Year-round",
+      "fabric": "65% polyester, 35% viscose twill",
+      "fit": "Regular waistcoat and straight trousers",
+      "care": "Professional dry clean. Hang both pieces after wear and steam lightly from the reverse.",
+      "seoTitle": "Veyora Kids Midnight Waistcoat Suit",
+      "seoDescription": "A midnight-blue waistcoat with two buttons layers easily over a shirt. Matching straight trousers keep the outfit comfortable for weddings and special occasions.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 890000,
+        "GBP": 6800,
+        "USD": 8500,
+        "AED": 30800,
+        "SAR": 32200,
+        "EUR": 7900
+      },
+      "skuPrefix": "VY-KMW01",
+      "attributes": {
+        "Occasion": "Formal",
+        "Brand detail": "Silver-white VEYORA chest patch"
+      },
+      "measurements": {
+        "instructions": "Lay the buttoned waistcoat and trousers flat. Double the underarm width of the waistcoat for chest circumference. Measure the trousers from the crotch seam along the inside leg.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Waistcoat chest circumference",
+            "values": [64, 67, 70, 73, 76, 79]
+          },
+          {
+            "key": "inseam",
+            "label": "Trouser inseam",
+            "values": [40, 43, 46, 49, 52, 55]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-midnight-waistcoat-suit",
+      "colors": [
+        {
+          "name": "Midnight Blue",
+          "hex": "#292f4c",
+          "code": "MB",
+          "photos": ["mb-front", "mb-back"],
+          "stock": [2, 4, 7, 6, 4, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-blue-bengal-poplin-shirt",
+      "title": "Veyora Blue Bengal Poplin Shirt",
+      "short": "Bengal Blue bengal-stripe poplin shirt with navy VEYORA chest-pocket tab.",
+      "description": "Pale blue and white Bengal stripes run through crisp cotton poplin. A spread collar and pearl-look buttons frame the pattern, with a curved hem that tucks in easily. The piece is finished with a navy VEYORA chest-pocket tab.",
+      "department": "men",
+      "category": "bengal-poplin-shirts",
+      "audience": "MEN",
+      "type": "Bengal-stripe poplin shirt",
+      "collection": "Veyora Weekday",
+      "season": "Year-round",
+      "fabric": "100% cotton poplin",
+      "fit": "Regular shoulders and curved hem",
+      "care": "Wash on cool with light colours and iron while slightly damp.",
+      "seoTitle": "Veyora Blue Bengal Poplin Shirt",
+      "seoDescription": "Pale blue and white Bengal stripes run through crisp cotton poplin. A spread collar and pearl-look buttons frame the pattern, with a curved hem that tucks in easily.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 700000,
+        "GBP": 5300,
+        "USD": 6600,
+        "AED": 24500,
+        "SAR": 25400,
+        "EUR": 6100
+      },
+      "skuPrefix": "VY-BBP01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Navy VEYORA chest-pocket tab"
+      },
+      "measurements": {
+        "instructions": "Fasten the garment and lay it flat. Double the width between the underarm seams for the chest. Measure the length from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [94, 99, 104, 109, 114, 119]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [69, 71, 73, 75, 77, 79]
+          }
+        ]
+      },
+      "assetFolder": "veyora-blue-bengal-poplin-shirt",
+      "colors": [
+        {
+          "name": "Bengal Blue",
+          "hex": "#8aafcd",
+          "code": "BB",
+          "photos": ["bb-front", "bb-back"],
+          "stock": [2, 7, 11, 14, 8, 3]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-ivory-satin-v-neck-blouse",
+      "title": "Veyora Ivory Satin V-Neck Blouse",
+      "short": "Ivory long-sleeve satin blouse with dark VEYORA chest embroidery.",
+      "description": "Ivory satin drapes softly from an open V neckline. Gathered sleeve ends add shape without stiffness, and a narrow cuff makes the blouse easy to layer beneath a blazer. The piece is finished with a dark VEYORA chest embroidery.",
+      "department": "women",
+      "category": "v-neck-satin-blouses",
+      "audience": "WOMEN",
+      "type": "Long-sleeve satin blouse",
+      "collection": "Veyora Weekday",
+      "season": "Year-round",
+      "fabric": "100% viscose satin",
+      "fit": "Floating body and gathered sleeve cuff",
+      "care": "Hand wash in cold water. Press gently on the reverse with a cool iron.",
+      "seoTitle": "Veyora Ivory Satin V-Neck Blouse",
+      "seoDescription": "Ivory satin drapes softly from an open V neckline. Gathered sleeve ends add shape without stiffness, and a narrow cuff makes the blouse easy to layer beneath a blazer.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 730000,
+        "GBP": 5700,
+        "USD": 7000,
+        "AED": 25700,
+        "SAR": 26900,
+        "EUR": 6600
+      },
+      "skuPrefix": "VY-IVS01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Dark VEYORA chest embroidery"
+      },
+      "measurements": {
+        "instructions": "Fasten the garment and lay it flat. Double the width between the underarm seams for the chest. Measure the length from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [90, 95, 100, 105, 110, 115]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [59, 61, 63, 65, 67, 69]
+          }
+        ]
+      },
+      "assetFolder": "veyora-ivory-satin-v-neck-blouse",
+      "colors": [
+        {
+          "name": "Ivory",
+          "hex": "#ebdfc8",
+          "code": "IV",
+          "photos": ["iv-front", "iv-back"],
+          "stock": [2, 7, 13, 10, 6, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-teal-belted-midi-shirt-dress",
+      "title": "Veyora Teal Belted Midi Shirt Dress",
+      "short": "Deep Teal short-sleeve midi shirt dress with ivory VEYORA chest-pocket tab.",
+      "description": "The tonal belt gives shape to a short-sleeve teal shirtdress. The skirt falls to mid-calf in softly structured cotton sateen that keeps the full button placket lying flat. The piece is finished with a ivory VEYORA chest-pocket tab.",
+      "department": "women",
+      "category": "belted-midi-dresses",
+      "audience": "WOMEN",
+      "type": "Short-sleeve midi shirt dress",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "97% cotton sateen, 3% elastane",
+      "fit": "Shaped waist and mid-calf flared skirt",
+      "care": "Remove the belt, fasten the buttons and wash cold. Line dry and iron the skirt on the reverse.",
+      "seoTitle": "Veyora Teal Belted Midi Shirt Dress",
+      "seoDescription": "The tonal belt gives shape to a short-sleeve teal shirtdress. The skirt falls to mid-calf in softly structured cotton sateen that keeps the full button placket lying flat.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1090000,
+        "GBP": 7900,
+        "USD": 9800,
+        "AED": 35800,
+        "SAR": 36900,
+        "EUR": 9100
+      },
+      "skuPrefix": "VY-TBD01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Ivory VEYORA chest-pocket tab"
+      },
+      "measurements": {
+        "instructions": "Fasten the garment and lay it flat. Double the width between the underarm seams for the chest. Measure the length from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [88, 93, 98, 103, 108, 113]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [111, 113, 115, 117, 119, 121]
+          }
+        ]
+      },
+      "assetFolder": "veyora-teal-belted-midi-shirt-dress",
+      "colors": [
+        {
+          "name": "Deep Teal",
+          "hex": "#275c59",
+          "code": "DT",
+          "photos": ["dt-front", "dt-back"],
+          "stock": [4, 8, 14, 10, 5, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-oat-quilted-snap-jacket",
+      "title": "Veyora Kids Oat Quilted Snap Jacket",
+      "short": "Oat Beige quilted cotton snap jacket with green VEYORA lower-pocket patch.",
+      "description": "Oat-coloured quilted cotton is trimmed with a sage ribbed collar and warm brass snaps. The straight body has patch pockets and enough room to pull on over a jumper. The piece is finished with a green VEYORA lower-pocket patch.",
+      "department": "kids",
+      "category": "kids-quilted-jackets",
+      "audience": "KIDS",
+      "type": "Quilted cotton snap jacket",
+      "collection": "Veyora School Days",
+      "season": "Winter",
+      "fabric": "100% cotton outer; recycled polyester fill",
+      "fit": "Straight cut with room for a jumper",
+      "care": "Fasten snaps and wash on gentle. Reshape damp, then dry flat.",
+      "seoTitle": "Veyora Kids Oat Quilted Snap Jacket",
+      "seoDescription": "Oat-coloured quilted cotton is trimmed with a sage ribbed collar and warm brass snaps. The straight body has patch pockets and enough room to pull on over a jumper.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 630000,
+        "GBP": 4800,
+        "USD": 5900,
+        "AED": 21800,
+        "SAR": 22600,
+        "EUR": 5500
+      },
+      "skuPrefix": "VY-KOQ01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Green VEYORA lower-pocket patch"
+      },
+      "measurements": {
+        "instructions": "Fasten the garment and lay it flat. Double the width between the underarm seams for the chest. Measure the length from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [71, 74, 77, 80, 83, 86]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [42, 44, 46, 48, 50, 52]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-oat-quilted-snap-jacket",
+      "colors": [
+        {
+          "name": "Oat Beige",
+          "hex": "#c5b28f",
+          "code": "OB",
+          "photos": ["ob-front", "ob-back"],
+          "stock": [4, 8, 11, 10, 6, 3]
+        }
+      ]
+    }
+  ]
+}
