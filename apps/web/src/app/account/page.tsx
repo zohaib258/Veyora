@@ -249,7 +249,10 @@ export default function AccountPage() {
     );
 
   return (
-    <main className="store-account-backdrop">
+    <main className="store-account-backdrop store-brand-surface">
+      <span className="store-account-wordmark" aria-hidden="true">
+        VEYORA
+      </span>
       <div className="store-account-card">
         <h1>My account</h1>
         <section className="store-account-summary" aria-label="Account details">

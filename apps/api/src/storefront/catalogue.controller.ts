@@ -30,6 +30,7 @@ class BrowseQuery extends MarketQuery {
   @IsOptional() @IsString() @MaxLength(50) color?: string;
   @IsOptional() @IsString() @MaxLength(30) size?: string;
   @IsOptional() @IsIn(['Winter', 'Summer']) season?: 'Winter' | 'Summer';
+  @IsOptional() @IsIn(['true']) inStock?: 'true';
   @IsOptional() @IsIn(['Formal', 'Smart casual', 'Casual']) occasion?:
     'Formal' | 'Smart casual' | 'Casual';
   @IsOptional() @IsIn(Object.keys(garmentCategories)) family?: keyof typeof garmentCategories;
@@ -95,6 +96,9 @@ export class StorefrontController {
           select: { defaultCurrencyCode: true },
         });
         if (!market) throw new NotFoundException('Market unavailable.');
+        const checkout = checkoutMode(query.market);
+        const pickupWarehouse =
+          checkout.mode === 'pay-at-pickup' ? checkout.warehouseCode : undefined;
         const now = new Date();
         const list = {
           marketCode: query.market,
@@ -119,11 +123,21 @@ export class StorefrontController {
               !family || family.some((part) => category === part || category.endsWith('-' + part)),
           )
           .map(({ id }) => id);
-        const variant = {
+        const variant: Prisma.ProductVariantWhereInput = {
           isActive: true,
           colorName: query.color,
           sizeLabel: query.size,
           priceListItems: { some: { priceList: list } },
+          ...(query.inStock
+            ? {
+                balances: {
+                  some: {
+                    onHandQuantity: { gt: tx.inventoryBalance.fields.reservedQuantity },
+                    warehouse: { isActive: true, code: pickupWarehouse },
+                  },
+                },
+              }
+            : {}),
         };
         const where: Prisma.ProductWhereInput = {
           slug,
@@ -201,7 +215,7 @@ export class StorefrontController {
                   select: { url: true, altText: true, sortOrder: true },
                 },
                 balances: {
-                  where: { warehouse: { isActive: true } },
+                  where: { warehouse: { isActive: true, code: pickupWarehouse } },
                   select: { onHandQuantity: true, reservedQuantity: true },
                 },
                 priceListItems: {

@@ -1,5 +1,12 @@
 # Local development status
 
+## Department discovery, account layout and branded expansion
+
+- Men, Women and Kids show direct clothing links below their headings. Search and filters open from the icon beside the heading. Lifestyle links to in-stock Winter and Summer products from the existing catalogue across departments.
+- My Account uses a compact theme-aware Veyora surface shared with connected profile and address pages. The page remains scrollable by touch, wheel and keyboard with the outer scrollbar hidden. Security dialogs passed a signed-in customer fixture test. Live browser acceptance is outstanding.
+- Pakistan pay-at-pickup now uses the configured warehouse for product availability, bag quotes and reservations. Online payments, courier dispatch and refunds remain outstanding.
+- Manifests v9 through v11 add the final 28 styles in the 50-style branded expansion. The local catalogue contains 59 products, 366 SKUs, 136 distinct catalogue images, 2,196 market prices and 3,168 physical units. The separate 1,000-product target remains open.
+
 ## Customer experience and pickup checkout
 
 - The homepage uses the eight newest public catalogue items and refreshes them while the storefront is open. The Lifestyle landing page links to Winter and Summer product selections. Shop groups garment types in a dropdown and offers a separate Occasion filter.

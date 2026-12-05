@@ -4,7 +4,7 @@ The first manifest contains the Pocket Oxford Button-Down, a cotton Oxford shirt
 
 The studio photos and Lahore campaign were created with built-in ImageGen for this project. The studio prompt requested four equal panels showing one pocket Oxford laid flat on ivory, with navy and ecru front and back views. The campaign prompt requested an editorial portrait of a model wearing the navy Oxford in a sunlit Lahore sandstone courtyard. Both prompts specified unbranded garments. The saved assets are in `apps/web/public/images/catalogue/oxford-pocket/` and `apps/web/public/images/campaigns/everyday-form-lahore.jpg`.
 
-Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Manifest v8 brings the development catalogue to 31 products, 214 SKUs and 80 distinct image files. The publication target of 1,000 remains open.
+Only Pakistan is active. GBP, USD, AED, SAR and EUR prices are stored for their corresponding markets and do not determine market activation. Manifest v11 brings the development catalogue to 59 products, 366 SKUs and 136 distinct image files. The publication target of 1,000 remains open.
 
 Create or edit variants while a product is in draft. A SKU stays fixed once created. New variants start with zero on-hand stock at active warehouses. Record any quantity change from Inventory so it has a movement and audit event.
 
@@ -26,6 +26,8 @@ node packages/database/catalogue/import.mjs --apply --start-after=veranda-fringe
 The last command resumes after a known successful slug. Each product is one transaction and the immutable import audit checksum allows repeat runs to skip previously imported records.
 
 ## Veyora branding review
+
+Manifests v9–v11 complete the 50-style branded expansion with 28 additional products, 152 SKUs and 56 catalogue images. The built-in ImageGen prompts specified original materials, garment construction, colour and physical VEYORA marks on a neutral studio background. Matching secondary images used the approved front image as a reference. Most galleries show front and rear views. Footwear uses front and rear angles, and the check scarf has a detail image of the woven label and fringe. Files live in each associated product directory under `apps/web/public/images/catalogue/`. Prices are fixed separately for all six markets. Opening stock is audited at the Lahore warehouse.
 
 Manifest v8 fills clothing-type gaps with 12 branded styles across Men, Women and Kids. The ImageGen prompts specified the garment construction, fabric, colour and visible VEYORA label on a warm neutral studio background. Each matching rear view used its front image as a reference. The batch has 72 SKUs and 24 reviewed JPEGs. The separate account backdrop in `apps/web/public/images/campaigns/veyora-account-atelier.webp` was generated as a wide Lahore studio image with sandstone windows, timber and neutral linen.
 

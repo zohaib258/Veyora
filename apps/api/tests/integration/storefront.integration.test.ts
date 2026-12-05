@@ -659,6 +659,37 @@ describe('Public catalogue', () => {
     vi.stubEnv('CHECKOUT_PICKUP_ADDRESS', 'Fixture pickup counter');
     vi.stubEnv('CHECKOUT_PICKUP_WAREHOUSE_CODE', warehouse.code);
     try {
+      const emptyCounter = await db.warehouse.create({
+        data: {
+          code: 'TEST-PICKUP-EMPTY',
+          name: 'Empty pickup counter',
+          countryCode: 'PK',
+          city: 'Lahore',
+          addressLine: 'Fixture counter without stock',
+        },
+      });
+      vi.stubEnv('CHECKOUT_PICKUP_WAREHOUSE_CODE', emptyCounter.code);
+      const productAtEmptyCounter = await request(server)
+        .get('/api/v1/storefront/products?market=PK')
+        .expect(200);
+      expect(
+        productAtEmptyCounter.body.data.products.flatMap(
+          (entry: { variants: { id: string; inStock: boolean }[] }) => entry.variants,
+        ),
+      ).toEqual(
+        expect.arrayContaining([expect.objectContaining({ id: variant.id, inStock: false })]),
+      );
+      await guest
+        .put('/api/v1/guest/bag/' + variant.id)
+        .set('origin', origin)
+        .send({ market: 'PK', quantity: 1 })
+        .expect(409);
+      const availableAtEmptyCounter = await request(server)
+        .get('/api/v1/storefront/products?market=PK&inStock=true')
+        .expect(200);
+      expect(availableAtEmptyCounter.body.data).toMatchObject({ total: 0, products: [] });
+      vi.stubEnv('CHECKOUT_PICKUP_WAREHOUSE_CODE', warehouse.code);
+
       const options = await request(server)
         .get('/api/v1/storefront/checkout-options?market=PK')
         .expect(200);

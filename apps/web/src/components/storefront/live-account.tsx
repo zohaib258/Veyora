@@ -79,7 +79,7 @@ export function LiveAccount({ addresses = false }: { addresses?: boolean }) {
     }
   }
   return (
-    <main className="store-container">
+    <main className="store-container store-brand-surface store-account-subpage">
       <Link href="/account">Account</Link>
       <h1>{addresses ? 'Address book' : 'Shopping profile'}</h1>
       {addresses && (

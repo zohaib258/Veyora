@@ -1,0 +1,397 @@
+{
+  "version": 9,
+  "products": [
+    {
+      "slug": "veyora-navy-cable-sweater-vest",
+      "title": "Veyora Navy Cable Sweater Vest",
+      "short": "Ink Navy cable-knit sweater vest with a visible VEYORA mark.",
+      "description": "Ink navy cable knit, an ivory-trim V neckline, and open armholes make this vest easy to layer over a poplin shirt. The ribbed waistband sits close without gripping.",
+      "department": "men",
+      "category": "cable-knitwear",
+      "audience": "MEN",
+      "type": "Cable-knit sweater vest",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "70% cotton, 30% wool",
+      "fit": "Regular fit with open armholes",
+      "care": "Hand wash in cold water and dry flat.",
+      "seoTitle": "Veyora Navy Cable Sweater Vest",
+      "seoDescription": "Ink navy cable knit, an ivory-trim V neckline, and open armholes make this vest easy to layer over a poplin shirt. The ribbed waistband sits close without gripping.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 970000,
+        "GBP": 6800,
+        "USD": 8200,
+        "AED": 30600,
+        "SAR": 31800,
+        "EUR": 7500
+      },
+      "skuPrefix": "VY-NCV01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Cream VEYORA chest lettering"
+      },
+      "measurements": {
+        "instructions": "Lay the fastened garment flat. Double the width between the underarm seams for chest circumference. Measure from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [92, 97, 102, 107, 112, 117]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [60, 61, 62, 63, 64, 65]
+          }
+        ]
+      },
+      "assetFolder": "veyora-navy-cable-sweater-vest",
+      "colors": [
+        {
+          "name": "Ink Navy",
+          "hex": "#25324a",
+          "code": "NV",
+          "photos": ["nv-front", "nv-back"],
+          "stock": [4, 7, 12, 10, 5, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-stone-linen-safari-overshirt",
+      "title": "Veyora Stone Linen Safari Overshirt",
+      "short": "Warm Stone linen safari overshirt with a visible VEYORA mark.",
+      "description": "A loose linen-blend overshirt in warm stone, with two flapped pockets and tan buttons. The lightweight weave lets it double as a summer jacket over a tee.",
+      "department": "men",
+      "category": "safari-shirts",
+      "audience": "MEN",
+      "type": "Linen safari overshirt",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "60% linen, 40% cotton",
+      "fit": "Straight cut with a loose shoulder",
+      "care": "Cold wash on gentle and hang dry. Iron on the reverse.",
+      "seoTitle": "Veyora Stone Linen Safari Overshirt",
+      "seoDescription": "A loose linen-blend overshirt in warm stone, with two flapped pockets and tan buttons. The lightweight weave lets it double as a summer jacket over a tee.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 890000,
+        "GBP": 6600,
+        "USD": 7800,
+        "AED": 29000,
+        "SAR": 29800,
+        "EUR": 7300
+      },
+      "skuPrefix": "VY-SLS01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Dark VEYORA pocket tab"
+      },
+      "measurements": {
+        "instructions": "Lay the fastened garment flat. Double the width between the underarm seams for chest circumference. Measure from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [99, 104, 109, 114, 119, 124]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [68, 70, 72, 74, 76, 78]
+          }
+        ]
+      },
+      "assetFolder": "veyora-stone-linen-safari-overshirt",
+      "colors": [
+        {
+          "name": "Warm Stone",
+          "hex": "#baa78d",
+          "code": "WS",
+          "photos": ["ws-front", "ws-back"],
+          "stock": [4, 9, 13, 10, 4, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-plum-brushed-wrap-skirt",
+      "title": "Veyora Plum Brushed Wrap Skirt",
+      "short": "Muted Plum brushed wrap midi skirt with a visible VEYORA mark.",
+      "description": "This plum midi overlaps at the front and ties at the waist. The softly brushed twill has a quiet texture and enough drape for the hem to move easily.",
+      "department": "women",
+      "category": "brushed-wrap-skirts",
+      "audience": "WOMEN",
+      "type": "Brushed wrap midi skirt",
+      "collection": "Veyora Weekday",
+      "season": "Year-round",
+      "fabric": "60% cotton, 40% lyocell",
+      "fit": "Adjustable waist and flared midi hem",
+      "care": "Close the tie before a cool wash. Line dry.",
+      "seoTitle": "Veyora Plum Brushed Wrap Skirt",
+      "seoDescription": "This plum midi overlaps at the front and ties at the waist. The softly brushed twill has a quiet texture and enough drape for the hem to move easily.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 760000,
+        "GBP": 5700,
+        "USD": 6900,
+        "AED": 25400,
+        "SAR": 26500,
+        "EUR": 6400
+      },
+      "skuPrefix": "VY-PWS01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Cream VEYORA hip label"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat without stretching the waist. Double the width across the waistband for circumference. Measure down from the waist to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [64, 69, 74, 79, 84, 89]
+          },
+          {
+            "key": "length",
+            "label": "Waist to hem",
+            "values": [74, 75, 76, 77, 78, 79]
+          }
+        ]
+      },
+      "assetFolder": "veyora-plum-brushed-wrap-skirt",
+      "colors": [
+        {
+          "name": "Muted Plum",
+          "hex": "#795264",
+          "code": "MP",
+          "photos": ["mp-front", "mp-back"],
+          "stock": [3, 6, 11, 12, 7, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-moss-quilted-snap-vest",
+      "title": "Veyora Moss Quilted Snap Vest",
+      "short": "Moss Green cropped quilted vest with a visible VEYORA mark.",
+      "description": "Small diamond quilting gives this moss vest body without much weight. Dark snap buttons and a round neckline keep the cropped shape tidy over winter shirts.",
+      "department": "women",
+      "category": "quilted-vest-layers",
+      "audience": "WOMEN",
+      "type": "Cropped quilted vest",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "100% cotton shell; recycled polyester fill",
+      "fit": "Cropped straight fit with room to layer",
+      "care": "Fasten the snaps and wash cold on gentle. Dry flat.",
+      "seoTitle": "Veyora Moss Quilted Snap Vest",
+      "seoDescription": "Small diamond quilting gives this moss vest body without much weight. Dark snap buttons and a round neckline keep the cropped shape tidy over winter shirts.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1060000,
+        "GBP": 7600,
+        "USD": 9300,
+        "AED": 34500,
+        "SAR": 35900,
+        "EUR": 8600
+      },
+      "skuPrefix": "VY-MQS01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Dark VEYORA pocket tab"
+      },
+      "measurements": {
+        "instructions": "Lay the fastened garment flat. Double the width between the underarm seams for chest circumference. Measure from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [92, 97, 102, 107, 112, 117]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [48, 49, 50, 51, 52, 53]
+          }
+        ]
+      },
+      "assetFolder": "veyora-moss-quilted-snap-vest",
+      "colors": [
+        {
+          "name": "Moss Green",
+          "hex": "#657459",
+          "code": "MG",
+          "photos": ["mg-front", "mg-back"],
+          "stock": [3, 7, 12, 8, 5, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-kids-cobalt-zip-hoodie",
+      "title": "Veyora Kids Cobalt Zip Hoodie",
+      "short": "Cobalt Blue cotton fleece zip hoodie with a visible VEYORA mark.",
+      "description": "Cobalt fleece with a cream-lined hood, ribbed cuffs and a full-length zip. Two roomy front pockets keep hands warm and the hood has no drawcord.",
+      "department": "kids",
+      "category": "kids-zip-sweatshirts",
+      "audience": "KIDS",
+      "type": "Cotton fleece zip hoodie",
+      "collection": "Veyora Play Days",
+      "season": "Winter",
+      "fabric": "80% cotton, 20% recycled polyester",
+      "fit": "Relaxed fit; hood without a drawcord",
+      "care": "Close the zip and wash inside out in cold water. Line dry.",
+      "seoTitle": "Veyora Kids Cobalt Zip Hoodie",
+      "seoDescription": "Cobalt fleece with a cream-lined hood, ribbed cuffs and a full-length zip. Two roomy front pockets keep hands warm and the hood has no drawcord.",
+      "sizes": ["4Y", "5Y", "6Y", "7Y", "8Y", "9Y"],
+      "prices": {
+        "PKR": 550000,
+        "GBP": 4300,
+        "USD": 5300,
+        "AED": 19200,
+        "SAR": 20100,
+        "EUR": 4900
+      },
+      "skuPrefix": "VY-KCZ01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Cream VEYORA chest patch"
+      },
+      "measurements": {
+        "instructions": "Lay the fastened garment flat. Double the width between the underarm seams for chest circumference. Measure from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [68, 71, 74, 77, 80, 83]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [44, 46, 48, 50, 52, 54]
+          }
+        ]
+      },
+      "assetFolder": "veyora-kids-cobalt-zip-hoodie",
+      "colors": [
+        {
+          "name": "Cobalt Blue",
+          "hex": "#2a56af",
+          "code": "CB",
+          "photos": ["cb-front", "cb-back"],
+          "stock": [6, 9, 14, 12, 8, 4]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-rust-patch-pocket-cardigan",
+      "title": "Veyora Rust Patch-Pocket Cardigan",
+      "short": "Rust Terracotta oversized patch-pocket cardigan with a visible VEYORA mark.",
+      "description": "An oversized terracotta cardigan with tortoiseshell-look buttons and low patch pockets. Wool-blend yarn keeps its texture over a cotton tee or a winter shirt.",
+      "department": "lifestyle",
+      "category": "rust-cardigan-knitwear",
+      "audience": "UNISEX",
+      "type": "Oversized patch-pocket cardigan",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "65% wool, 35% cotton",
+      "fit": "Oversized with a deep V neckline",
+      "care": "Hand wash in cool water, reshape and dry flat. Store folded.",
+      "seoTitle": "Veyora Rust Patch-Pocket Cardigan",
+      "seoDescription": "An oversized terracotta cardigan with tortoiseshell-look buttons and low patch pockets. Wool-blend yarn keeps its texture over a cotton tee or a winter shirt.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 1280000,
+        "GBP": 9200,
+        "USD": 11000,
+        "AED": 40900,
+        "SAR": 41900,
+        "EUR": 10200
+      },
+      "skuPrefix": "VY-RPC01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Ivory VEYORA pocket tab"
+      },
+      "measurements": {
+        "instructions": "Lay the fastened garment flat. Double the width between the underarm seams for chest circumference. Measure from the back neckline to the hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [104, 109, 114, 119, 124, 129]
+          },
+          {
+            "key": "length",
+            "label": "Back length",
+            "values": [64, 65, 66, 67, 68, 69]
+          }
+        ]
+      },
+      "assetFolder": "veyora-rust-patch-pocket-cardigan",
+      "colors": [
+        {
+          "name": "Rust Terracotta",
+          "hex": "#9f4e36",
+          "code": "RT",
+          "photos": ["rt-front", "rt-back"],
+          "stock": [3, 6, 12, 10, 5, 1]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-lemon-cotton-drawstring-shorts",
+      "title": "Veyora Lemon Cotton Drawstring Shorts",
+      "short": "Pale Lemon cotton resort shorts with a visible VEYORA mark.",
+      "description": "Airy pale-lemon cotton shorts with an easy elastic waist and a drawstring. The short leg and flat front make this a relaxed resort piece.",
+      "department": "lifestyle",
+      "category": "cotton-drawstring-shorts",
+      "audience": "UNISEX",
+      "type": "Cotton resort shorts",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "100% cotton twill",
+      "fit": "Relaxed above-knee fit with elastic waist",
+      "care": "Wash cool with light colours and hang dry.",
+      "seoTitle": "Veyora Lemon Cotton Drawstring Shorts",
+      "seoDescription": "Airy pale-lemon cotton shorts with an easy elastic waist and a drawstring. The short leg and flat front make this a relaxed resort piece.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 560000,
+        "GBP": 4200,
+        "USD": 5200,
+        "AED": 19100,
+        "SAR": 20200,
+        "EUR": 4800
+      },
+      "skuPrefix": "VY-LCD01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Ivory VEYORA hem label"
+      },
+      "measurements": {
+        "instructions": "Lay the garment flat without stretching the waist. Double the width across the waistband for circumference. Measure down from the waist to the hem.",
+        "columns": [
+          {
+            "key": "waist",
+            "label": "Waist circumference",
+            "values": [61, 66, 71, 76, 81, 86]
+          },
+          {
+            "key": "length",
+            "label": "Waist to hem",
+            "values": [39, 40, 41, 42, 43, 44]
+          }
+        ]
+      },
+      "assetFolder": "veyora-lemon-cotton-drawstring-shorts",
+      "colors": [
+        {
+          "name": "Pale Lemon",
+          "hex": "#e5cf87",
+          "code": "PL",
+          "photos": ["pl-front", "pl-back"],
+          "stock": [4, 9, 13, 11, 6, 3]
+        }
+      ]
+    }
+  ]
+}

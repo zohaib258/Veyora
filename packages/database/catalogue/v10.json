@@ -1,0 +1,390 @@
+{
+  "version": 10,
+  "products": [
+    {
+      "slug": "veyora-obsidian-crescent-crossbody",
+      "title": "Veyora Obsidian Crescent Crossbody",
+      "short": "Obsidian Black zip-top crescent crossbody bag with a visible VEYORA mark.",
+      "description": "A compact curved bag made from black pebbled leather. The silver zip follows the shape of the opening and a plain shoulder strap adjusts for crossbody wear.",
+      "department": "bags",
+      "category": "crescent-crossbody-bags",
+      "audience": "UNISEX",
+      "type": "Zip-top crescent crossbody bag",
+      "collection": "Veyora Small Leather Goods",
+      "season": "Year-round",
+      "fabric": "Pebbled leather; cotton lining",
+      "fit": "Adjustable crossbody strap",
+      "care": "Wipe with a soft cloth. Store with the strap loosely coiled.",
+      "seoTitle": "Veyora Obsidian Crescent Crossbody",
+      "seoDescription": "A compact curved bag made from black pebbled leather. The silver zip follows the shape of the opening and a plain shoulder strap adjusts for crossbody wear.",
+      "sizes": ["ONE-SIZE"],
+      "prices": {
+        "PKR": 1590000,
+        "GBP": 11400,
+        "USD": 13900,
+        "AED": 51000,
+        "SAR": 52500,
+        "EUR": 12900
+      },
+      "skuPrefix": "VY-OCC01",
+      "attributes": {
+        "Occasion": "Smart casual",
+        "Brand detail": "Engraved silver VEYORA plaque"
+      },
+      "measurements": {
+        "instructions": "Lay the bag flat with the zip shut. Measure the widest part and the height at the centre.",
+        "columns": [
+          {
+            "key": "width",
+            "label": "Bag width",
+            "values": [29]
+          },
+          {
+            "key": "height",
+            "label": "Bag height",
+            "values": [18]
+          }
+        ]
+      },
+      "assetFolder": "veyora-obsidian-crescent-crossbody",
+      "colors": [
+        {
+          "name": "Obsidian Black",
+          "hex": "#292723",
+          "code": "OB",
+          "photos": ["ob-front", "ob-back"],
+          "stock": [19]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-sand-ridge-weekender",
+      "title": "Veyora Sand Ridge Weekender",
+      "short": "Canvas Sand canvas weekender duffel with a visible VEYORA mark.",
+      "description": "Sand cotton canvas makes a soft-sided holdall with an easy-open top zipper. Saddle-brown trim reinforces the handles and corners for overnight travel.",
+      "department": "bags",
+      "category": "canvas-weekender-bags",
+      "audience": "UNISEX",
+      "type": "Canvas weekender duffel",
+      "collection": "Veyora Weekends",
+      "season": "Year-round",
+      "fabric": "Cotton canvas; leather trim",
+      "fit": "Soft-sided, hand-carry weekender",
+      "care": "Brush away dry dirt and spot-clean the canvas. Keep leather trim out of water.",
+      "seoTitle": "Veyora Sand Ridge Weekender",
+      "seoDescription": "Sand cotton canvas makes a soft-sided holdall with an easy-open top zipper. Saddle-brown trim reinforces the handles and corners for overnight travel.",
+      "sizes": ["ONE-SIZE"],
+      "prices": {
+        "PKR": 1490000,
+        "GBP": 10600,
+        "USD": 12900,
+        "AED": 47700,
+        "SAR": 48900,
+        "EUR": 11900
+      },
+      "skuPrefix": "VY-SRW01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Leather VEYORA front patch"
+      },
+      "measurements": {
+        "instructions": "Measure the empty bag across the longest side, up from its base, and from front to back.",
+        "columns": [
+          {
+            "key": "width",
+            "label": "Bag width",
+            "values": [50]
+          },
+          {
+            "key": "height",
+            "label": "Bag height",
+            "values": [29]
+          },
+          {
+            "key": "depth",
+            "label": "Bag depth",
+            "values": [24]
+          }
+        ]
+      },
+      "assetFolder": "veyora-sand-ridge-weekender",
+      "colors": [
+        {
+          "name": "Canvas Sand",
+          "hex": "#bb9d72",
+          "code": "CS",
+          "photos": ["cs-front", "cs-back"],
+          "stock": [13]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-cranberry-window-check-scarf",
+      "title": "Veyora Cranberry Window Check Scarf",
+      "short": "Cranberry Check fringed woven scarf with a visible VEYORA mark.",
+      "description": "Cranberry and oatmeal checks cross a soft wool blend. Fringed ends add texture and the long cut wraps comfortably over a winter coat.",
+      "department": "accessories",
+      "category": "winter-woven-scarves",
+      "audience": "UNISEX",
+      "type": "Fringed woven scarf",
+      "collection": "Veyora Winter",
+      "season": "Winter",
+      "fabric": "65% wool, 35% recycled polyester",
+      "fit": "Long wrap with fringed ends",
+      "care": "Hand wash in cool water. Press moisture out with a towel and dry flat.",
+      "seoTitle": "Veyora Cranberry Window Check Scarf",
+      "seoDescription": "Cranberry and oatmeal checks cross a soft wool blend. Fringed ends add texture and the long cut wraps comfortably over a winter coat.",
+      "sizes": ["ONE-SIZE"],
+      "prices": {
+        "PKR": 460000,
+        "GBP": 3500,
+        "USD": 4100,
+        "AED": 15300,
+        "SAR": 15900,
+        "EUR": 3900
+      },
+      "skuPrefix": "VY-CWC01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Woven VEYORA corner patch"
+      },
+      "measurements": {
+        "instructions": "Lay the scarf flat. Measure the length excluding fringe and measure across its widest point.",
+        "columns": [
+          {
+            "key": "length",
+            "label": "Length without fringe",
+            "values": [166]
+          },
+          {
+            "key": "width",
+            "label": "Width",
+            "values": [32]
+          }
+        ]
+      },
+      "assetFolder": "veyora-cranberry-window-check-scarf",
+      "photoViews": ["full view", "woven label and fringe detail"],
+      "colors": [
+        {
+          "name": "Cranberry Check",
+          "hex": "#803445",
+          "code": "CC",
+          "photos": ["cc-front", "cc-detail"],
+          "stock": [20]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-sage-topstitched-bucket-hat",
+      "title": "Veyora Sage Topstitched Bucket Hat",
+      "short": "Sage Green cotton bucket hat with a visible VEYORA mark.",
+      "description": "A soft sage bucket hat with concentric rows of stitching at the brim. Cotton twill folds into a day bag and opens back into shape without stiff inserts.",
+      "department": "accessories",
+      "category": "cotton-bucket-hats",
+      "audience": "UNISEX",
+      "type": "Cotton bucket hat",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "100% cotton twill",
+      "fit": "Soft crown with a downward stitched brim",
+      "care": "Hand wash on cold, reshape the brim and air dry.",
+      "seoTitle": "Veyora Sage Topstitched Bucket Hat",
+      "seoDescription": "A soft sage bucket hat with concentric rows of stitching at the brim. Cotton twill folds into a day bag and opens back into shape without stiff inserts.",
+      "sizes": ["S-M", "L-XL"],
+      "prices": {
+        "PKR": 320000,
+        "GBP": 2500,
+        "USD": 2900,
+        "AED": 10600,
+        "SAR": 11200,
+        "EUR": 2700
+      },
+      "skuPrefix": "VY-STB01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "White VEYORA crown tab"
+      },
+      "measurements": {
+        "instructions": "Run a flexible tape around the inside edge at the base of the crown, just above the brim.",
+        "columns": [
+          {
+            "key": "head",
+            "label": "Inside circumference",
+            "values": [56, 59]
+          }
+        ]
+      },
+      "assetFolder": "veyora-sage-topstitched-bucket-hat",
+      "colors": [
+        {
+          "name": "Sage Green",
+          "hex": "#6c7758",
+          "code": "SG",
+          "photos": ["sg-front", "sg-back"],
+          "stock": [10, 15]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-black-welted-penny-loafer",
+      "title": "Veyora Black Welted Penny Loafer",
+      "short": "Black leather penny loafer with a visible VEYORA mark.",
+      "description": "Black smooth leather with raised moc-toe stitching and a low stacked heel. A slim silver plaque sits on the penny keeper without interrupting the clean front.",
+      "department": "footwear",
+      "category": "leather-penny-loafers",
+      "audience": "UNISEX",
+      "type": "Leather penny loafer",
+      "collection": "Veyora Tailoring",
+      "season": "Year-round",
+      "fabric": "Smooth leather upper; rubber outsole",
+      "fit": "Regular penny loafer with a rounded toe",
+      "care": "Wipe with a dry soft cloth and condition the leather sparingly.",
+      "seoTitle": "Veyora Black Welted Penny Loafer",
+      "seoDescription": "Black smooth leather with raised moc-toe stitching and a low stacked heel. A slim silver plaque sits on the penny keeper without interrupting the clean front.",
+      "sizes": ["38", "39", "40", "41", "42", "43", "44"],
+      "prices": {
+        "PKR": 1650000,
+        "GBP": 11900,
+        "USD": 14500,
+        "AED": 52900,
+        "SAR": 54900,
+        "EUR": 13500
+      },
+      "skuPrefix": "VY-BWP01",
+      "attributes": {
+        "Occasion": "Formal",
+        "Brand detail": "Silver VEYORA penny-strap plaque"
+      },
+      "measurements": {
+        "instructions": "Stand in the socks you intend to wear and measure from the heel to the longest toe. Compare the longer foot.",
+        "columns": [
+          {
+            "key": "foot",
+            "label": "Foot length",
+            "values": [24, 24.6, 25.3, 26, 26.6, 27.3, 28]
+          }
+        ]
+      },
+      "assetFolder": "veyora-black-welted-penny-loafer",
+      "photoViews": ["outer front angle", "rear side angle"],
+      "colors": [
+        {
+          "name": "Black",
+          "hex": "#252422",
+          "code": "BL",
+          "photos": ["bl-front", "bl-back"],
+          "stock": [2, 4, 6, 8, 8, 6, 3]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-olive-heel-mesh-trainer",
+      "title": "Veyora Olive Heel Mesh Trainer",
+      "short": "Ivory Olive suede and mesh trainer with a visible VEYORA mark.",
+      "description": "Ivory mesh and muted olive suede balance a lightweight running profile. The padded collar helps the low upper feel soft around the ankle on longer walks.",
+      "department": "footwear",
+      "category": "suede-mesh-trainers",
+      "audience": "UNISEX",
+      "type": "Suede and mesh trainer",
+      "collection": "Veyora Everyday",
+      "season": "Year-round",
+      "fabric": "Polyester mesh, suede overlays and rubber sole",
+      "fit": "Regular width with a soft padded collar",
+      "care": "Brush dry and spot-clean. Air dry away from direct heat.",
+      "seoTitle": "Veyora Olive Heel Mesh Trainer",
+      "seoDescription": "Ivory mesh and muted olive suede balance a lightweight running profile. The padded collar helps the low upper feel soft around the ankle on longer walks.",
+      "sizes": ["36", "37", "38", "39", "40", "41", "42", "43"],
+      "prices": {
+        "PKR": 1290000,
+        "GBP": 9300,
+        "USD": 11300,
+        "AED": 41500,
+        "SAR": 42900,
+        "EUR": 10600
+      },
+      "skuPrefix": "VY-OHM01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Olive VEYORA outer-side tab"
+      },
+      "measurements": {
+        "instructions": "Stand with your heel against a wall and measure to the longest toe. Compare the longer foot.",
+        "columns": [
+          {
+            "key": "foot",
+            "label": "Foot length",
+            "values": [22.7, 23.3, 24, 24.6, 25.3, 26, 26.6, 27.3]
+          }
+        ]
+      },
+      "assetFolder": "veyora-olive-heel-mesh-trainer",
+      "photoViews": ["outer front angle", "rear side angle"],
+      "colors": [
+        {
+          "name": "Ivory Olive",
+          "hex": "#d9d2bb",
+          "code": "IO",
+          "photos": ["io-front", "io-back"],
+          "stock": [3, 4, 7, 9, 10, 9, 5, 2]
+        }
+      ]
+    },
+    {
+      "slug": "veyora-lilac-linen-resort-shell",
+      "title": "Veyora Lilac Linen Resort Shell",
+      "short": "Dusty Lilac sleeveless linen shell with a visible VEYORA mark.",
+      "description": "Dusty lilac linen drapes from a square neckline into a straight shell. Wide shoulder straps and small side splits make it easy to layer or tuck.",
+      "department": "lifestyle",
+      "category": "linen-resort-tops",
+      "audience": "UNISEX",
+      "type": "Sleeveless linen shell",
+      "collection": "Veyora Summer",
+      "season": "Summer",
+      "fabric": "100% linen",
+      "fit": "Relaxed square-neck fit with side splits",
+      "care": "Cold gentle wash. Line dry and press lightly on the reverse.",
+      "seoTitle": "Veyora Lilac Linen Resort Shell",
+      "seoDescription": "Dusty lilac linen drapes from a square neckline into a straight shell. Wide shoulder straps and small side splits make it easy to layer or tuck.",
+      "sizes": ["XS", "S", "M", "L", "XL", "XXL"],
+      "prices": {
+        "PKR": 650000,
+        "GBP": 4800,
+        "USD": 5900,
+        "AED": 21900,
+        "SAR": 22900,
+        "EUR": 5500
+      },
+      "skuPrefix": "VY-LLR01",
+      "attributes": {
+        "Occasion": "Casual",
+        "Brand detail": "Black VEYORA hem tab"
+      },
+      "measurements": {
+        "instructions": "Lay the top flat. Double the width from underarm to underarm and measure from shoulder to hem.",
+        "columns": [
+          {
+            "key": "chest",
+            "label": "Chest circumference",
+            "values": [88, 93, 98, 103, 108, 113]
+          },
+          {
+            "key": "length",
+            "label": "Shoulder to hem",
+            "values": [51, 52, 53, 54, 55, 56]
+          }
+        ]
+      },
+      "assetFolder": "veyora-lilac-linen-resort-shell",
+      "colors": [
+        {
+          "name": "Dusty Lilac",
+          "hex": "#a58da9",
+          "code": "DL",
+          "photos": ["dl-front", "dl-back"],
+          "stock": [4, 8, 12, 10, 6, 2]
+        }
+      ]
+    }
+  ]
+}

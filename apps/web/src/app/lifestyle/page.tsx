@@ -25,7 +25,7 @@ export default function LifestylePage() {
       <div className="store-lifestyle-grid">
         {collections.map(({ season, title, photo, alt }) => (
           <article key={season}>
-            <Link href={{ pathname: '/shop', query: { category: 'lifestyle', season } }}>
+            <Link href={{ pathname: '/shop', query: { season, inStock: 'true' } }}>
               <img src={photo} alt={alt} width={960} height={1200} />
               <div>
                 <h2>{season}</h2>

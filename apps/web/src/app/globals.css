@@ -14,8 +14,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  scrollbar-color: #9a8876 #f1ebe4;
-  scrollbar-gutter: stable;
+  scrollbar-width: none;
 }
 
 body {

@@ -23,6 +23,7 @@ import { MarketCode, Permission } from '@veyora/types';
 import { PrismaService } from '../database/prisma.service';
 import { RequirePermissions, RequirePublic, RateLimit } from '../iam/decorators/auth.decorators';
 import { BrowserWriteGuard } from '../iam/guards/browser-write.guard';
+import { checkoutMode } from './checkout-mode';
 
 class MarketSelection {
   @IsEnum(MarketCode) market: MarketCode = MarketCode.PK;
@@ -81,6 +82,8 @@ export class BagService {
     items: { variantId: string; quantity: number }[],
   ) {
     if (!items.length) return Promise.resolve([]);
+    const checkout = checkoutMode(market);
+    const pickupWarehouse = checkout.mode === 'pay-at-pickup' ? checkout.warehouseCode : null;
     // Retain unavailable bag lines so the customer can correct them.
     return tx.$queryRaw<QuoteRow[]>(Prisma.sql`
       WITH RECURSIVE visible AS (
@@ -92,7 +95,8 @@ export class BagService {
         CASE WHEN v.is_active AND p.status='ACTIVE' AND p.archived_at IS NULL AND b.is_active AND visible.id IS NOT NULL
           THEN pi.amount_minor_units::text END AS amount,
         COALESCE((SELECT sum(ib.on_hand_quantity-ib.reserved_quantity) FROM inventory_balances ib
-          JOIN warehouses w ON w.id=ib.warehouse_id AND w.is_active WHERE ib.variant_id=v.id),0)::float8 AS available
+          JOIN warehouses w ON w.id=ib.warehouse_id AND w.is_active WHERE ib.variant_id=v.id
+          AND (${pickupWarehouse}::text IS NULL OR w.code=${pickupWarehouse})),0)::float8 AS available
       FROM requested r JOIN product_variants v ON v.id=r.id JOIN products p ON p.id=v.product_id JOIN brands b ON b.id=p.brand_id
       LEFT JOIN LATERAL (
         SELECT i.url FROM product_images i
