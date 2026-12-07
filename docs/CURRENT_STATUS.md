@@ -1,5 +1,11 @@
 # Local development status
 
+## Hosted email and staff onboarding
+
+- The API and web app have separate Vercel build configurations. The web build requires the hosted API origin on Vercel. The API validates the sender, storefront origin and SMTP configuration before production startup.
+- Customer verification, password reset and staff invitation use the same SMTP adapter. The connection check sends no mail, and adapter failure logs omit provider text and credentials.
+- A separate hosted operator command provisions the first Super Admin using the same one-time audit and MFA requirements as local setup. Hosted project settings, sender DNS verification and live inbox acceptance remain pending. See [deployment](DEPLOYMENT.md).
+
 ## Department discovery, account layout and branded expansion
 
 - Men, Women and Kids show direct clothing links below their headings. Search and filters open from the icon beside the heading. Lifestyle links to in-stock Winter and Summer products from the existing catalogue across departments.

@@ -60,10 +60,10 @@ export class SmtpEmailAdapter implements EmailPort {
 
   private async transport() {
     const { default: nodemailer } = await import('nodemailer');
-    const host = process.env['SMTP_HOST'];
+    const host = process.env['SMTP_HOST']?.trim();
     const secure = process.env['SMTP_SECURE'] === 'true';
     const port = Number(process.env['SMTP_PORT'] || (secure ? 465 : 587));
-    const user = process.env['SMTP_USER'];
+    const user = process.env['SMTP_USER']?.trim();
     const pass = process.env['SMTP_PASSWORD'];
     if (!host) {
       throw new Error('SMTP_HOST is required when EMAIL_PROVIDER=smtp.');
@@ -89,11 +89,55 @@ export class SmtpEmailAdapter implements EmailPort {
         subject: message.subject,
         text: message.textBody,
       });
-      if (!result.accepted.length) throw new Error('No accepted recipients.');
-    } catch {
+      if (!result.accepted.length)
+        throw Object.assign(new Error('No accepted recipients.'), { code: 'EENVELOPE' });
+    } catch (error) {
+      this.logFailure(error);
       throw new Error('The SMTP relay did not accept the email.');
     }
     this.logger.log(`SMTP relay accepted template ${message.templateId}`);
+  }
+
+  /** Verifies relay access without creating or sending a message. */
+  async verify(): Promise<void> {
+    try {
+      const transporter = await this.transport();
+      await transporter.verify();
+    } catch (error) {
+      this.logFailure(error);
+      throw new Error('SMTP relay verification failed.');
+    }
+  }
+
+  private logFailure(error: unknown): void {
+    const codes = [
+      'EAUTH',
+      'ECONNECTION',
+      'ECONNREFUSED',
+      'EDNS',
+      'EENVELOPE',
+      'EMESSAGE',
+      'ESOCKET',
+      'ETIMEDOUT',
+      'ETLS',
+    ];
+    const code =
+      error instanceof Error &&
+      'code' in error &&
+      typeof error.code === 'string' &&
+      codes.includes(error.code)
+        ? error.code
+        : 'UNKNOWN';
+    const response =
+      error instanceof Error && 'responseCode' in error ? error.responseCode : undefined;
+    const status =
+      typeof response === 'number' &&
+      Number.isInteger(response) &&
+      response >= 400 &&
+      response <= 599
+        ? ` (${response})`
+        : '';
+    this.logger.warn(`SMTP relay failure ${code}${status}.`);
   }
 }
 
@@ -156,6 +200,21 @@ export class MailerService {
         'If you did not request this, no action is needed — your password is unchanged.',
       ].join('\n'),
       payload: { resetToken: rawToken, baseUrl },
+    });
+  }
+
+  async sendStaffInvitationEmail(to: string, rawToken: string): Promise<void> {
+    const url = new URL(
+      '/staff/accept-invitation',
+      process.env['WEB_BASE_URL'] ?? 'http://localhost:3000',
+    );
+    url.hash = new URLSearchParams({ token: rawToken }).toString();
+    await this.getAdapter().send({
+      to,
+      subject: 'Veyora staff invitation',
+      templateId: 'staff_invitation',
+      textBody: 'Accept your Veyora staff invitation at ' + url.toString(),
+      payload: { url: url.toString() },
     });
   }
 }

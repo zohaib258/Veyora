@@ -7,6 +7,7 @@
     "build": "tsc",
     "dev:connected": "node --watch dist/main.js",
     "start": "node dist/main.js",
+    "smtp:check": "node dist/iam/services/email/check-smtp.js",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist *.tsbuildinfo",
     "test:integration": "vitest run --config vitest.integration.config.ts",

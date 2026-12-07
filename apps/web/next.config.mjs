@@ -1,4 +1,9 @@
 const apiOrigin = process.env.VEYORA_API_ORIGIN?.trim();
+if (process.env.VERCEL === '1' && (!apiOrigin || process.env.NEXT_PUBLIC_API_URL !== '/api/v1')) {
+  throw new Error(
+    'Set VEYORA_API_ORIGIN and NEXT_PUBLIC_API_URL=/api/v1 for the Vercel web project.',
+  );
+}
 if (apiOrigin) {
   const parsed = new URL(apiOrigin);
   if (parsed.protocol !== 'https:' || parsed.origin !== apiOrigin) {

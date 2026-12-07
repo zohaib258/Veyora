@@ -65,6 +65,14 @@ describe('EnvSchema / validateEnv', () => {
     expect(() => validateEnv({ ...smtp, WEB_BASE_URL: 'http://localhost:3000' })).toThrow(
       /WEB_BASE_URL/,
     );
+    expect(() => validateEnv({ ...smtp, CORS_ORIGINS: 'https://other.example.test' })).toThrow(
+      /CORS_ORIGINS must include/,
+    );
+    expect(() => validateEnv({ ...smtp, MAIL_FROM: 'invalid sender' })).toThrow(/MAIL_FROM/);
+    expect(() => validateEnv({ ...smtp, VERCEL: '1', SMTP_PORT: '25' })).toThrow(/port 25/);
+    expect(
+      validateEnv({ ...smtp, VERCEL: '1', SMTP_PORT: '465', SMTP_SECURE: 'true' }).SMTP_PORT,
+    ).toBe(465);
   });
 
   it('rejects an environment without DATABASE_URL', () => {
