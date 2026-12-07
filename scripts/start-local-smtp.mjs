@@ -18,7 +18,7 @@ function checkPort(port) {
   });
 }
 
-async function credentials(provider) {
+async function credentials(name, provider) {
   if (!process.stdin.isTTY || !process.stdout.isTTY)
     throw new Error('Run this command in an interactive terminal.');
   let hidden = false;
@@ -28,17 +28,45 @@ async function credentials(provider) {
       else callback();
     },
   });
-  const input = createInterface({ input: process.stdin, output, terminal: true });
+  const input = createInterface({
+    input: process.stdin,
+    output,
+    terminal: true,
+    crlfDelay: Infinity,
+  });
+  const normalize = (value) => (name === 'gmail' ? value.replace(/\s/g, '') : value.trim());
+  function displayProgress(_character, key) {
+    if (!hidden || key?.name === 'return' || key?.name === 'enter') return;
+    const count = normalize(input.line).length;
+    process.stdout.clearLine(0);
+    process.stdout.cursorTo(0);
+    const expected = name === 'gmail' ? '/16' : '';
+    process.stdout.write(`${provider.prompt} [${count}${expected} characters entered]: `);
+  }
+  process.stdin.on('keypress', displayProgress);
   try {
     const sender = (await input.question('Verified sender email address: ')).trim();
     if (!/^[^@\s<>,]+@[^@\s<>,]+\.[^@\s<>,]+$/.test(sender))
       throw new Error('Enter a valid sender email address.');
-    process.stdout.write(provider.prompt + ': ');
-    hidden = true;
-    const secret = await input.question('');
-    process.stdout.write('\n');
-    return { sender, secret };
+    console.log(
+      'Paste the full credential and press Enter. Only the character count is displayed.',
+    );
+    for (;;) {
+      hidden = true;
+      displayProgress();
+      const password = normalize(await input.question(''));
+      hidden = false;
+      process.stdout.write('\n');
+      if (!password) {
+        console.log('Nothing was entered. Paste the credential before pressing Enter.');
+      } else if (name === 'gmail' && password.length !== 16) {
+        console.log('Enter the full 16-character Google App Password.');
+      } else {
+        return { sender, password };
+      }
+    }
   } finally {
+    process.stdin.off('keypress', displayProgress);
     input.close();
   }
 }
@@ -63,11 +91,7 @@ async function main() {
   const pnpm = process.env.npm_execpath;
   if (!pnpm) throw new Error('Run pnpm local:mail from the Veyora workspace.');
   await Promise.all([checkPort(webPort), checkPort(apiPort)]);
-  const { sender, secret } = await credentials(provider);
-  const password = name === 'gmail' ? secret.replace(/\s/g, '') : secret.trim();
-  if (!password) throw new Error('A relay credential is required.');
-  if (name === 'gmail' && password.length !== 16)
-    throw new Error('Enter the full 16-character Google App Password.');
+  const { sender, password } = await credentials(name, provider);
   const webOrigin = 'http://localhost:' + webPort;
   const jsEntry = /\.[cm]?js$/i.test(pnpm);
   const child = spawn(
