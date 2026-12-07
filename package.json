@@ -17,6 +17,8 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs,json,md,yml,yaml}\"",
     "local:dev": "node scripts/check-local.mjs && docker compose up -d --wait && pnpm --filter @veyora/api... run build && pnpm --parallel --filter @veyora/api --filter @veyora/web run dev:connected",
+    "local:dev:smtp": "node scripts/check-local.mjs --smtp && docker compose up -d --wait && pnpm --filter @veyora/api... run build && pnpm --filter @veyora/api run smtp:check && pnpm --parallel --filter @veyora/api --filter @veyora/web run dev:connected",
+    "local:mail": "node scripts/start-local-smtp.mjs",
     "catalogue:check": "node packages/database/catalogue/import.mjs --dry-run",
     "catalogue:import": "node packages/database/catalogue/import.mjs --apply",
     "docker:up": "docker compose up -d",

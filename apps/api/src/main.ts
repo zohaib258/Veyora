@@ -38,7 +38,11 @@ async function bootstrap(): Promise<void> {
   }
 
   const port = Number(process.env['PORT'] || 4000);
-  await app.listen(port);
+  if (process.env['VEYORA_LOCAL_SMTP'] === '1' && process.env['NODE_ENV'] !== 'production') {
+    await app.listen(port, 'localhost');
+  } else {
+    await app.listen(port);
+  }
   logger.log(`Veyora Modular Monolith API running on port ${port}`, 'Bootstrap');
 }
 

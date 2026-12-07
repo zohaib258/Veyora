@@ -11,6 +11,18 @@ pnpm.cmd local:dev
 
 If those ports are already in use, set `VEYORA_WEB_PORT` to a free web port, set both `PORT` and `VEYORA_API_PORT` to the same free API port, and set `CORS_ORIGINS` to the matching web origin before starting the stack.
 
+## Send real email from the local stack
+
+Use a working relay and its verified sender address. For Resend, verify the sending domain and create a sending key. Run the following from the repository root and enter the sender and key at the prompts.
+
+```powershell
+pnpm.cmd local:mail --provider resend
+```
+
+Use `--provider gmail` with a Gmail address and a working Google App Password. The launcher verifies the relay login before starting the storefront or API. It keeps credentials in the local process environment. It starts an SMTP-enabled storefront on [port 3001](http://localhost:3001/staff/sign-in) and a loopback API on port 4001 by default. Use `--web-port` and `--api-port` if either port is occupied.
+
+In that storefront, sign in as staff with MFA and resend the pending invitation once. Open the new message in the recipient's inbox to confirm delivery. Only open local links on the computer running Veyora. Resending replaces the previous link. Use the hosted storefront for an invitee who needs to accept from another computer.
+
 For a new empty local database, review and deploy migrations, then run the reference seed once. A populated database already has reference grants and should skip the seed.
 
 ```powershell
