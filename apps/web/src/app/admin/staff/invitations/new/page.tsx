@@ -72,7 +72,7 @@ export default function NewInvitationPage() {
       <PageHeader
         eyebrow="Staff / Invitations"
         title="New staff invitation"
-        description="Create a development invitation and review the assigned roles, expiry, and delivery status."
+        description="Choose staff roles and review the invitation’s delivery result after saving."
       />
       {error && <ErrorBanner>{error}</ErrorBanner>}
       {formError && <ErrorBanner>{formError}</ErrorBanner>}
@@ -82,9 +82,8 @@ export default function NewInvitationPage() {
       ) : (
         <form onSubmit={onSubmit}>
           <InfoBanner>
-            Development mode simulates email delivery. One pending-or-expired unrevoked invitation
-            is allowed per email. If an expired invitation exists, revoke it before creating a
-            replacement.
+            Each email can have one active invitation. The invitee uses the link to create a
+            password, then sets up MFA after signing in.
           </InfoBanner>
           <Card>
             <SectionTitle

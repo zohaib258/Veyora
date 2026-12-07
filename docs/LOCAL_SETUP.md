@@ -59,7 +59,7 @@ The operator command also accepts the verified account email.
 node apps/api/scripts/bootstrap-admin.mjs --email 'your-verified-account@example.test'
 ```
 
-After promotion, sign in again with MFA and open `/admin/staff/invitations`. The local mail sink contains development invitation links. A new staff member opens the link, creates a password, signs in and enrolls MFA before using privileged routes. Keep the invite link private while it is valid.
+After promotion, sign in again with MFA and open `/admin/staff/invitations`. The connected local stack saves staff invitations in `apps/api/.dev-mail-sink.jsonl` or the path set by `DEV_MAIL_SINK_PATH`. Open the newest `staff_invitation` entry for the invitee and use its `payload.url` in a private browser window. The admin invitation detail displays the result of the latest recorded attempt. Resending creates a new link and invalidates the previous one. A new staff member creates a password, signs in and enrolls MFA before using privileged routes. Keep the invite link private while it is valid.
 
 To validate the workspace, run `pnpm.cmd lint`, `pnpm.cmd test`, `pnpm.cmd test:integration` and `pnpm.cmd build`. The integration harness uses a disposable database and isolated Redis keys.
 

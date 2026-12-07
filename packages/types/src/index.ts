@@ -35,6 +35,7 @@ export const STAFF_ROLE_IDS = [
 ] as const;
 
 export type StaffRoleId = (typeof STAFF_ROLE_IDS)[number];
+export type TransactionalEmailDelivery = 'smtp-accepted' | 'local-mail-file' | 'retry-required';
 
 const STAFF_ROLE_ID_SET: ReadonlySet<string> = new Set(STAFF_ROLE_IDS);
 

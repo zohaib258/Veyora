@@ -112,17 +112,36 @@ export default function InvitationDetailPage() {
         <LoadingState label="Loading invitation…" />
       ) : data && invitation ? (
         <div style={{ display: 'grid', gap: '1rem' }}>
-          {invitation.emailDispatched === false && (
+          {invitation.emailDelivery === 'local-mail-file' && (
             <InfoBanner>
-              The invitation row was created, but email delivery failed. Use resend to rotate the
-              token and try again.
+              The invitation is saved in the local development mail file. Open the newest staff
+              invitation for this address in <code>apps/api/.dev-mail-sink.jsonl</code> or your
+              configured mail file. The link is private and works once.
+            </InfoBanner>
+          )}
+          {invitation.emailDelivery === 'retry-required' && (
+            <ErrorBanner>
+              The invitation was saved. Email delivery failed. Check the API mail logs, then use
+              Resend invitation to create a new link.
+            </ErrorBanner>
+          )}
+          {invitation.emailDelivery === 'smtp-accepted' && (
+            <SuccessBanner>
+              The mail provider accepted the invitation. Ask the invitee to check their inbox and
+              spam folder.
+            </SuccessBanner>
+          )}
+          {invitation.emailDelivery === null && invitation.status === 'PENDING' && (
+            <InfoBanner>
+              No delivery result was recorded for this attempt. Use Resend invitation to record a
+              new attempt.
             </InfoBanner>
           )}
 
           <Card>
             <SectionTitle
               title="Invitation details"
-              description="Status is derived, not stored. Raw tokens and token hashes are never returned."
+              description="Review the assigned roles and expiry."
             />
             <div
               style={{
@@ -147,7 +166,7 @@ export default function InvitationDetailPage() {
                 }
               />
               <Detail label="Expires" value={formatDateTime(invitation.expiresAt)} />
-              <Detail label="Last sent" value={formatDateTime(invitation.lastSentAt)} />
+              <Detail label="Last attempt" value={formatDateTime(invitation.lastSentAt)} />
               <Detail label="Accepted at" value={formatDateTime(invitation.acceptedAt)} />
               <Detail label="Revoked at" value={formatDateTime(invitation.revokedAt)} />
               <Detail
@@ -206,12 +225,6 @@ export default function InvitationDetailPage() {
                 Revoke invitation
               </Button>
             </div>
-            {invitation.status === 'EXPIRED' && (
-              <p style={{ margin: '0.75rem 0 0', fontSize: '0.8rem', color: colors.soft }}>
-                Expired invitations block a replacement until they are revoked. Revoking is the
-                required recovery path.
-              </p>
-            )}
           </Card>
         </div>
       ) : null}
@@ -226,7 +239,7 @@ export default function InvitationDetailPage() {
         onConfirm={() => {
           void run(async () => {
             await resendInvitation(invitation?.id ?? id);
-            return 'Invitation resent and token rotated.';
+            return 'A new invitation link was created.';
           });
         }}
         onCancel={() => setConfirmAction(null)}

@@ -16,7 +16,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { createSuccessResponse } from '@veyora/contracts';
 import type { Prisma } from '@veyora/database';
-import { Permission, STAFF_ROLE_IDS } from '@veyora/types';
+import { Permission, STAFF_ROLE_IDS, type TransactionalEmailDelivery } from '@veyora/types';
 import { PrismaService } from '../../database/prisma.service';
 import { RateLimit, RequirePermissions, RequirePublic } from '../decorators/auth.decorators';
 import { BrowserWriteGuard } from '../guards/browser-write.guard';
@@ -25,6 +25,7 @@ import { MailerService } from '../services/email/mailer.service';
 import { PasswordService, validatePasswordPolicy } from '../services/password.service';
 
 const states = ['PENDING', 'EXPIRED', 'ACCEPTED', 'REVOKED'] as const;
+const deliveryAction = 'STAFF_INVITATION_DELIVERY_RECORDED';
 const hours = z.number().int().min(1).max(168).default(48);
 const invitation = z.object({
   email: z.string().trim().toLowerCase().email().max(255),
@@ -166,7 +167,19 @@ export class StaffInvitationsController {
   async detail(@Param('id', ParseUUIDPipe) id: string) {
     const row = await this.db.staffInvitation.findUnique({ where: { id }, select: fields });
     if (!row) throw new NotFoundException('Invitation unavailable.');
-    return createSuccessResponse(view(row));
+    const event = await this.db.auditEvent.findFirst({
+      where: {
+        action: deliveryAction,
+        resourceType: 'STAFF_INVITATION',
+        resourceId: id,
+        afterState: { path: ['attemptAt'], equals: row.lastSentAt.toISOString() },
+      },
+      select: { afterState: true },
+    });
+    const state = event?.afterState;
+    const delivery =
+      state && typeof state === 'object' && 'delivery' in state ? state.delivery : null;
+    return createSuccessResponse({ ...view(row), emailDelivery: delivery });
   }
   @Post('admin/staff/invitations')
   @RequirePermissions(Permission.USERS_MANAGE)
@@ -204,8 +217,9 @@ export class StaffInvitationsController {
       },
       { timeout: 10000 },
     );
+    const emailDelivery = await this.deliver(row, token, req);
     return createSuccessResponse(
-      { ...view(row), emailDispatched: await this.deliver(row.email, token) },
+      { ...view(row), emailDispatched: emailDelivery !== 'retry-required', emailDelivery },
       'Invitation saved.',
       201,
     );
@@ -238,8 +252,9 @@ export class StaffInvitationsController {
       await this.audit(tx, req, id, 'STAFF_INVITATION_RESENT');
       return tx.staffInvitation.findUniqueOrThrow({ where: { id }, select: fields });
     });
+    const emailDelivery = await this.deliver(row, token, req);
     return createSuccessResponse(
-      { ...view(row), emailDispatched: await this.deliver(row.email, token) },
+      { ...view(row), emailDispatched: emailDelivery !== 'retry-required', emailDelivery },
       'Invitation updated.',
       201,
     );
@@ -325,12 +340,24 @@ export class StaffInvitationsController {
       correlationId: req.correlationId ?? id,
     };
   }
-  private async deliver(email: string, token: string) {
+  private async deliver(
+    row: Record,
+    token: string,
+    req: Request,
+  ): Promise<TransactionalEmailDelivery> {
+    let delivery: TransactionalEmailDelivery;
     try {
-      await this.mailer.sendStaffInvitationEmail(email, token);
-      return true;
+      await this.mailer.sendStaffInvitationEmail(row.email, token);
+      delivery = this.mailer.getAdapter().name === 'smtp' ? 'smtp-accepted' : 'local-mail-file';
     } catch {
-      return false;
+      delivery = 'retry-required';
     }
+    await this.db.auditEvent.create({
+      data: {
+        ...this.auditFields(req, row.id, deliveryAction),
+        afterState: { attemptAt: row.lastSentAt.toISOString(), delivery },
+      },
+    });
+    return delivery;
   }
 }

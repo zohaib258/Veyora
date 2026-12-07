@@ -6,6 +6,7 @@ import { generateSync } from 'otplib';
 import { assignInitialAdmin } from '../../scripts/assign-initial-admin.mjs';
 import { MfaService } from '../../src/iam/services/mfa.service';
 import { InitialAdminService } from '../../src/iam/services/initial-admin.service';
+import { MailerService } from '../../src/iam/services/email/mailer.service';
 /**
  * Phase 4 Schema & Constraint Integration Tests
  *
@@ -18,7 +19,7 @@ import { InitialAdminService } from '../../src/iam/services/initial-admin.servic
 
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PrismaService } from '../../src/database/prisma.service';
 import { createTestApp, createTestUser, type TestUser } from './helpers';
 
@@ -79,7 +80,40 @@ describe('Phase 4 pricing and staff-invitation schema (integration)', () => {
       .send({ email: mail, roleIds: ['CATALOG_MANAGER'] })
       .expect(201);
     expect(created.body.data.emailDispatched).toBe(true);
+    expect(created.body.data.emailDelivery).toBe('local-mail-file');
     expect(created.body.data.tokenHash).toBeUndefined();
+    const readInvitation = (id: string) =>
+      request(server)
+        .get(invite + '/' + id)
+        .auth(session.accessToken, admin)
+        .expect(200);
+    expect((await readInvitation(created.body.data.id)).body.data.emailDelivery).toBe(
+      'local-mail-file',
+    );
+
+    const failure = vi.spyOn(app.get(MailerService), 'sendStaffInvitationEmail');
+    failure.mockRejectedValueOnce(new Error('fixture relay unavailable'));
+    const failed = await send(invite)
+      .auth(session.accessToken, admin)
+      .send({ email: `${emailPrefix}-mail-retry@example.test`, roleIds: ['CATALOG_MANAGER'] })
+      .expect(201);
+    failure.mockRestore();
+    const failedId = failed.body.data.id;
+    expect(failed.body.data).toMatchObject({
+      emailDispatched: false,
+      emailDelivery: 'retry-required',
+    });
+    expect((await readInvitation(failedId)).body.data.emailDelivery).toBe('retry-required');
+    await prisma.staffInvitation.update({
+      where: { id: failedId },
+      data: { lastSentAt: new Date(Date.now() - 31000) },
+    });
+    const retried = await send(invite + '/' + failedId + '/resend')
+      .auth(session.accessToken, admin)
+      .send({})
+      .expect(201);
+    expect(retried.body.data.emailDelivery).toBe('local-mail-file');
+    expect((await readInvitation(failedId)).body.data.emailDelivery).toBe('local-mail-file');
     expect(
       await prisma.staffInvitation.findUniqueOrThrow({ where: { id: priorInvitation.id } }),
     ).toMatchObject({ revokedAt: expect.any(Date) });

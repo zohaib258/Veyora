@@ -7,7 +7,7 @@
  * replaces the service bodies with real API calls while preserving shapes.
  */
 
-import { isStaffRoleId } from '@veyora/types';
+import { isStaffRoleId, type TransactionalEmailDelivery } from '@veyora/types';
 import { isMockMode, requireMockMode } from './mock-mode';
 import { isPriceMinorUnitString } from './price-validation';
 
@@ -265,6 +265,7 @@ export interface StaffInvitation {
   createdAt: string;
   updatedAt: string;
   emailDispatched?: boolean;
+  emailDelivery?: TransactionalEmailDelivery | null;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
