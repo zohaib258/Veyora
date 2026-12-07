@@ -327,18 +327,7 @@ export class StaffInvitationsController {
   }
   private async deliver(email: string, token: string) {
     try {
-      const url = new URL(
-        '/staff/accept-invitation',
-        process.env.WEB_BASE_URL ?? 'http://localhost:3000',
-      );
-      url.hash = new URLSearchParams({ token }).toString();
-      await this.mailer.getAdapter().send({
-        to: email,
-        subject: 'Veyora staff invitation',
-        templateId: 'staff_invitation',
-        textBody: 'Accept your Veyora staff invitation at ' + url.toString(),
-        payload: { url: url.toString() },
-      });
+      await this.mailer.sendStaffInvitationEmail(email, token);
       return true;
     } catch {
       return false;

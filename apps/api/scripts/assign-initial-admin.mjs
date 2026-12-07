@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-export async function assignInitialAdmin(client, userId) {
+export async function assignInitialAdmin(client, userId, source = 'local-operator-cli') {
   let outcome = 'transaction';
   try {
     await client.query('BEGIN');
@@ -31,7 +31,7 @@ export async function assignInitialAdmin(client, userId) {
     );
     await client.query(
       "INSERT INTO public.audit_events (actor_type, action, resource_type, resource_id, correlation_id, after_state) VALUES ('SYSTEM', 'INITIAL_ADMIN_PROVISIONED', 'USER', $1, $2, $3::jsonb)",
-      [userId, randomUUID(), JSON.stringify({ role: 'SUPER_ADMIN', source: 'local-operator-cli' })],
+      [userId, randomUUID(), JSON.stringify({ role: 'SUPER_ADMIN', source })],
     );
     await client.query('COMMIT');
   } catch {

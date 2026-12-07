@@ -46,15 +46,40 @@ graph TD
 
 Use separate Vercel projects linked to this repository with roots `apps/web` (Next.js) and `apps/api` (NestJS). Keep production and preview databases, Redis, mail credentials, and signing secrets separate.
 
+The checked-in `vercel.json` files select the framework presets and build each app with its workspace dependencies. Choose Node.js 24, enable source files outside the Root Directory, and set `ENABLE_EXPERIMENTAL_COREPACK=1` in both projects so Vercel uses the pnpm version pinned by the workspace. Leave install-command overrides off. Keep provider credentials in Vercel's environment settings, scoped to the intended deployment environment. [Vercel package manager settings](https://vercel.com/docs/package-managers)
+
 | Project  | Runtime settings                                                                                                                                                                                                                                                                                        |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web      | `VEYORA_API_ORIGIN` is the HTTPS API origin, without a path. Set `NEXT_PUBLIC_API_URL=/api/v1`. Next.js forwards browser API requests through the storefront origin so session and CSRF cookies remain accessible there. Server-rendered catalogue requests use the API directly.                       |
 | API      | Set managed `DATABASE_URL`, `DIRECT_URL` for migrations, `REDIS_URL`, `JWT_ACCESS_SECRET`, and `MFA_ENCRYPTION_KEY`. Use the exact HTTPS storefront origin for `WEB_BASE_URL` and include each approved storefront origin explicitly in `CORS_ORIGINS`.                                                 |
 | API mail | Set `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `MAIL_FROM`. Use the relay's authenticated submission port and verify the sender domain with the provider. Use port 587 with STARTTLS or port 465 with implicit TLS as specified by the provider. |
 
-Add credentials in Vercel's environment settings. Apply the existing migrations and reference data through the reviewed database release procedure. A local administrator is a record in the local database. A fresh hosted database needs a reviewed first-admin provisioning procedure before staff onboarding.
+For a new hosted database, verify the direct target and apply existing migrations and reference data through the reviewed release procedure. Use `GET /api/v1/health/ready` to check the deployed API's PostgreSQL and Redis connections and IAM reference data before signing up.
 
-In preview, register a test account and confirm the message reaches its inbox, open the verification link, refresh the session, then accept and test a staff invitation across MFA enrollment and sign-in. Verify browser cookies through the storefront origin.
+### Transactional email launch checks
+
+1. Verify a dedicated sending domain or subdomain at your selected provider and add its required DNS records. Use an address on that verified domain in `MAIL_FROM`. For Resend, set `SMTP_HOST=smtp.resend.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`, and `SMTP_USER=resend`. Store a sending key as `SMTP_PASSWORD`. [Resend SMTP settings](https://resend.com/docs/send-with-smtp)
+2. For a connection-only check, set the same SMTP settings in a dedicated PowerShell session and run `pnpm.cmd --filter @veyora/api... run build` followed by `pnpm.cmd --filter @veyora/api run smtp:check`. The check authenticates without sending a message. Failures report a sanitized SMTP error code and, when present, a numeric relay response. Run the full inbox checks from the hosted storefront because this command does not verify delivery or link routing.
+3. In Preview, register a customer account using a test inbox. Confirm the verification message arrives and opens the Preview storefront. Verify the account, sign in, exercise session refresh and test password reset. If Preview is protected, give the test recipient authorized access to the Preview site.
+4. Provision the first hosted Super Admin. Have that administrator sign in with MFA and invite a test manager or admin. Confirm the invitation arrives, accept the one-time link, enroll MFA and check the assigned permissions. Repeat the inbox checks with test addresses against Production before enabling customer traffic.
+
+### First hosted Super Admin
+
+Register the operator account on the hosted storefront, confirm its email and enroll MFA. Then run the operator command from the repository root, in a dedicated PowerShell session. Use the direct managed PostgreSQL URL for the same environment and enter it only at the masked prompt. The target is the database hostname, port and database name without credentials.
+
+```powershell
+$env:VEYORA_HOSTED_DB_TARGET = Read-Host 'Hosted database target in host:port/database format'
+$hostedDb = Read-Host 'Hosted direct PostgreSQL URL' -AsSecureString
+$env:VEYORA_HOSTED_DIRECT_URL = ([pscredential]::new('veyora-hosted-db', $hostedDb)).GetNetworkCredential().Password
+Remove-Variable hostedDb
+try {
+    node apps/api/scripts/bootstrap-hosted-admin.mjs --email (Read-Host 'Verified operator email')
+} finally {
+    Remove-Item Env:VEYORA_HOSTED_DIRECT_URL, Env:VEYORA_HOSTED_DB_TARGET
+}
+```
+
+The command compares the exact target before connecting and verifies the PostgreSQL TLS certificate. It uses the existing one-time role lock and audit gate, revokes the operator's sessions, and requires them to sign in again with MFA. The development browser setup stays restricted to the local database.
 
 ### Gmail for a development inbox test
 

@@ -93,7 +93,7 @@ export function validateEnv(rawEnv: Record<string, unknown>): Env {
   if (Boolean(env.CHECKOUT_PICKUP_ADDRESS) !== Boolean(env.CHECKOUT_PICKUP_WAREHOUSE_CODE)) {
     throw new Error('Configure both pickup address and warehouse code to enable pickup checkout.');
   }
-  storefrontOrigins(env.CORS_ORIGINS, production);
+  const allowedOrigins = storefrontOrigins(env.CORS_ORIGINS, production);
   if (production && env.EMAIL_PROVIDER !== 'smtp') {
     throw new Error('EMAIL_PROVIDER must be smtp in production.');
   }
@@ -102,12 +102,19 @@ export function validateEnv(rawEnv: Record<string, unknown>): Env {
     if (web?.protocol !== 'https:' || web.origin !== env.WEB_BASE_URL.replace(/\/$/, '')) {
       throw new Error('Production email requires an HTTPS WEB_BASE_URL origin.');
     }
-    if (typeof rawEnv['MAIL_FROM'] !== 'string' || !rawEnv['MAIL_FROM'].trim()) {
-      throw new Error('Production email requires an explicit MAIL_FROM.');
+    if (!allowedOrigins.includes(web.origin)) {
+      throw new Error('CORS_ORIGINS must include the storefront WEB_BASE_URL.');
     }
+    const sender = typeof rawEnv['MAIL_FROM'] === 'string' ? rawEnv['MAIL_FROM'] : '';
+    const from = sender.trim();
+    const address = /^(?:[^<>,\r\n]+\s)?<([^<>\r\n]+)>$/.exec(from)?.[1] ?? from;
+    if (/[\r\n]/.test(sender) || !z.string().email().safeParse(address).success)
+      throw new Error('Production email requires an explicit MAIL_FROM with one valid address.');
   }
   if (env.EMAIL_PROVIDER === 'smtp') {
     if (!env.SMTP_HOST?.trim()) throw new Error('SMTP_HOST is required for SMTP delivery.');
+    if (production && rawEnv['VERCEL'] === '1' && env.SMTP_PORT === 25)
+      throw new Error('Vercel blocks SMTP port 25. Use the relay’s authenticated TLS port.');
     if (Boolean(env.SMTP_USER?.trim()) !== Boolean(env.SMTP_PASSWORD?.trim())) {
       throw new Error('SMTP_USER and SMTP_PASSWORD must be configured together.');
     }
