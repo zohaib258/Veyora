@@ -91,7 +91,7 @@ export default function NewInvitationPage() {
               title="Invitee"
               description="The email is normalised and cannot be changed at acceptance."
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0 1rem' }}>
+            <div className="admin-responsive-fields">
               <Field label="Email" htmlFor="invitation-email" required>
                 <TextInput
                   id="invitation-email"

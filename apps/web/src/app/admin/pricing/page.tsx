@@ -3,7 +3,6 @@
 import { Permission } from '@veyora/types';
 import { usePermissions } from '@/lib/permissions';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import {
   Badge,
@@ -128,7 +127,7 @@ export default function PricingPage() {
         {loading && !data ? (
           <LoadingState label="Loading price lists…" />
         ) : (
-          <Table minWidth={920}>
+          <Table label="Price lists" minWidth={920}>
             <thead>
               <tr>
                 <Th>Price list</Th>
@@ -176,17 +175,13 @@ export default function PricingPage() {
                     </Td>
                     <Td>{formatDateTime(list.updatedAt)}</Td>
                     <Td style={{ textAlign: 'right' }}>
-                      <Link
+                      <LinkButton
                         href={`/admin/pricing/${list.id}`}
-                        style={{
-                          fontSize: '0.82rem',
-                          fontWeight: 600,
-                          color: colors.accent,
-                          textDecoration: 'none',
-                        }}
-                      >
-                        Manage
-                      </Link>
+                        icon="open"
+                        label="Open price list"
+                        variant="secondary"
+                        size="sm"
+                      />
                     </Td>
                   </tr>
                 ))
@@ -200,6 +195,7 @@ export default function PricingPage() {
             page={data.page}
             totalPages={data.totalPages}
             total={data.total}
+            pageSize={data.limit}
             onPageChange={setPage}
             disabled={loading}
           />

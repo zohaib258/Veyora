@@ -20,3 +20,5 @@ Connected checkout and cancellation cover local unpaid development orders. Provi
 
 - `POST /api/v1/admin/orders/:id/cancel` accepts a JSON `reason` of 1–300 characters. It requires `orders:write` and current-session MFA for staff. Eligible unpaid development orders release reservations and record a staff audit event in the same transaction. A retry returns the cancelled status.
 - `GET /api/v1/admin/inventory/:id/movements?page=1` requires `inventory:read` and current-session MFA for staff. It returns up to 25 ledger entries for the requested balance's warehouse and SKU, newest first.
+- `POST /api/v1/admin/catalog/products/:id/restore` requires `catalog:write` and current-session MFA for staff. It restores an archived product to draft and records an audit event. Publish separately after reviewing the draft.
+- The admin notification bell refreshes permission-scoped counts for confirmed orders, pending staff invitations and active warehouse balances with zero available stock while the console is open.

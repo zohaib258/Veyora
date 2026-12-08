@@ -1,6 +1,7 @@
 'use client';
 
-import Link from 'next/link';
+import { isMockMode } from '@/lib/mock-mode';
+
 import { useMemo, useState } from 'react';
 import { buildCategoryRows } from '@/lib/catalogue-utils';
 import { MediaImage } from '@/components/admin/media-image';
@@ -18,10 +19,12 @@ import {
   Card,
   ConfirmDialog,
   ErrorBanner,
+  InfoBanner,
   Field,
   LinkButton,
   LoadingState,
   PageHeader,
+  Pagination,
   Select,
   SuccessBanner,
   Table,
@@ -32,11 +35,14 @@ import {
   colors,
 } from '@/components/admin/ui';
 
+const PAGE_SIZE = 20;
+
 export default function CategoriesPage() {
   const { data, loading, error, reload } = useAsyncData<Category[]>(() => getAdminCategories(), []);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [level, setLevel] = useState('');
+  const [page, setPage] = useState(1);
   const [success, setSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,6 +61,9 @@ export default function CategoriesPage() {
           category.slug.toLowerCase().includes(query)),
     );
   }, [data, search, status, level]);
+  const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visibleRows = rows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const deactivate = async () => {
     if (!confirmTarget) return;
@@ -94,21 +103,40 @@ export default function CategoriesPage() {
         eyebrow="Catalogue"
         title="Categories"
         description="The full category tree, including inactive nodes. Deactivation is only allowed for leaf categories with no products."
-        actions={<LinkButton href="/admin/catalogue/categories/new">New category</LinkButton>}
+        actions={
+          isMockMode() && (
+            <LinkButton href="/admin/catalogue/categories/new">New category</LinkButton>
+          )
+        }
       />
 
-      {error && <ErrorBanner>{error}</ErrorBanner>}
+      {error && (
+        <ErrorBanner>
+          {error}{' '}
+          <Button variant="secondary" size="sm" onClick={reload}>
+            Retry
+          </Button>
+        </ErrorBanner>
+      )}
+      {!isMockMode() && (
+        <InfoBanner>
+          Category creation and status changes are available in development preview.
+        </InfoBanner>
+      )}
       {actionError && <ErrorBanner>{actionError}</ErrorBanner>}
       {success && <SuccessBanner>{success}</SuccessBanner>}
 
       <Card padding="1rem">
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <div className="admin-toolbar">
           <div style={{ flex: '1 1 260px', maxWidth: '360px' }}>
             <Field label="Search categories" htmlFor="category-search">
               <TextInput
                 id="category-search"
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
                 placeholder="Name or slug"
               />
             </Field>
@@ -117,7 +145,10 @@ export default function CategoriesPage() {
             <Select
               id="category-status"
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => {
+                setStatus(event.target.value);
+                setPage(1);
+              }}
             >
               <option value="">All statuses</option>
               <option value="active">Active</option>
@@ -128,7 +159,10 @@ export default function CategoriesPage() {
             <Select
               id="category-level"
               value={level}
-              onChange={(event) => setLevel(event.target.value)}
+              onChange={(event) => {
+                setLevel(event.target.value);
+                setPage(1);
+              }}
             >
               <option value="">All levels</option>
               <option value="root">Top-level</option>
@@ -143,7 +177,7 @@ export default function CategoriesPage() {
         {loading && !data ? (
           <LoadingState label="Loading category tree…" />
         ) : (
-          <Table minWidth={820}>
+          <Table minWidth={820} label="Categories">
             <thead>
               <tr>
                 <Th>Category</Th>
@@ -157,9 +191,14 @@ export default function CategoriesPage() {
             </thead>
             <tbody>
               {rows.length === 0 ? (
-                <TableEmpty colSpan={8} message="No categories match these filters." />
+                <TableEmpty
+                  colSpan={7}
+                  message={
+                    error ? 'Categories could not be loaded.' : 'No categories match these filters.'
+                  }
+                />
               ) : (
-                rows.map(({ category, depth }) => (
+                visibleRows.map(({ category, depth }) => (
                   <tr key={category.id}>
                     <Td>
                       <div style={{ paddingLeft: `${depth * 1.1}rem` }}>
@@ -202,41 +241,38 @@ export default function CategoriesPage() {
                       </Badge>
                     </Td>
                     <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <Link
+                      <LinkButton
                         href={`/admin/catalogue/categories/${category.id}`}
-                        style={{
-                          fontSize: '0.82rem',
-                          fontWeight: 600,
-                          color: colors.accent,
-                          textDecoration: 'none',
-                          marginRight: '0.75rem',
-                        }}
-                      >
-                        Edit
-                      </Link>
-                      {category.isActive ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy}
-                          onClick={() => {
-                            setActionError(null);
-                            setConfirmTarget(category);
-                          }}
-                          style={{ color: '#c53030' }}
-                        >
-                          Deactivate
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy}
-                          onClick={() => void activate(category)}
-                        >
-                          Activate
-                        </Button>
-                      )}
+                        variant="secondary"
+                        size="sm"
+                        icon="open"
+                        label={`Open ${category.nameTranslations.en}`}
+                        style={{ marginRight: '0.5rem' }}
+                      />
+                      {isMockMode() &&
+                        (category.isActive ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() => {
+                              setActionError(null);
+                              setConfirmTarget(category);
+                            }}
+                            style={{ color: '#c53030' }}
+                          >
+                            Deactivate
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={busy}
+                            onClick={() => void activate(category)}
+                          >
+                            Activate
+                          </Button>
+                        ))}
                     </Td>
                   </tr>
                 ))
@@ -244,6 +280,13 @@ export default function CategoriesPage() {
             </tbody>
           </Table>
         )}
+        <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          total={rows.length}
+          pageSize={PAGE_SIZE}
+          onPageChange={setPage}
+        />
       </Card>
 
       <ConfirmDialog

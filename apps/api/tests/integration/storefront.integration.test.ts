@@ -15,7 +15,7 @@ describe('Public catalogue', () => {
   let parentId: string;
   const slug = 'test-brushed-cotton-shirt';
   const fixturePhoto = '/images/catalogue/oxford-pocket/navy-front.jpg';
-  it('publishes a complete draft and archives it through the protected catalogue API', async () => {
+  it('publishes, archives and restores a complete product through the protected catalogue API', async () => {
     const server = app.getHttpServer();
     const path = '/api/v1/admin/catalog/products';
     await request(server).get(path).expect(401);
@@ -227,6 +227,29 @@ describe('Public catalogue', () => {
       data: [{ status: 'ARCHIVED', collection: 'Test collection' }],
     });
     expect(await db.auditEvent.count({ where: { resourceId: saved.body.data.id } })).toBe(13);
+    const restore = () =>
+      request(server)
+        .post(product + '/restore')
+        .auth(login.accessToken, { type: 'bearer' })
+        .set('origin', origin)
+        .send({});
+    await request(server)
+      .post(product + '/restore')
+      .send({})
+      .expect(401);
+    const restored = await restore().expect(201);
+    expect(restored.body.data).toMatchObject({
+      status: 'DRAFT',
+      archivedAt: null,
+      variants: [{ id: variantId }],
+    });
+    await request(server).get('/api/v1/storefront/products/draft-chore-coat').expect(404);
+    await restore().expect(201);
+    expect(
+      await db.auditEvent.count({
+        where: { resourceId: saved.body.data.id, action: 'CATALOG_PRODUCT_RESTORED' },
+      }),
+    ).toBe(1);
     const pricing = '/api/v1/pricing/admin/price-lists';
     const bearer = { type: 'bearer' as const };
     const listResponse = await request(server)

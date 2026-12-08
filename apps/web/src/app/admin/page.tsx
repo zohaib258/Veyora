@@ -1,11 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useMemo, useState } from 'react';
 import { Permission } from '@veyora/types';
 import { usePermissions } from '@/lib/permissions';
 import { LiveInventory } from '@/components/admin/live-inventory';
 import { OrderOperations } from '@/components/admin/live-orders';
+import { AdminIcon, type AdminIconName } from '@/components/admin/admin-icon';
+import { StaffGreeting } from '@/components/admin/staff-greeting';
 import { collectPages } from '@/lib/collect-pages';
 import { isMockMode } from '@/lib/mock-mode';
 import { getCommerceOverview, inDashboardRange } from '@/lib/services/dashboard.service';
@@ -22,7 +25,6 @@ import {
   Field,
   InfoBanner,
   LoadingState,
-  PageHeader,
   Select,
   StatCard,
   Table,
@@ -81,40 +83,82 @@ export default function AdminDashboardPage() {
   return isMockMode() ? <PreviewDashboard /> : <ConnectedDashboard />;
 }
 
+function DashboardWelcome() {
+  const { can } = usePermissions();
+  const shortcuts: { title: string; href: string; permission: Permission; icon: AdminIconName }[] =
+    [
+      {
+        title: 'Add product',
+        href: '/admin/catalogue/products/new',
+        permission: Permission.CATALOG_WRITE,
+        icon: 'add',
+      },
+      {
+        title: 'Products',
+        href: '/admin/catalogue/products',
+        permission: Permission.CATALOG_READ,
+        icon: 'box',
+      },
+      {
+        title: 'Market pricing',
+        href: '/admin/pricing',
+        permission: Permission.CATALOG_READ,
+        icon: 'tag',
+      },
+      {
+        title: 'Team members',
+        href: '/admin/staff',
+        permission: Permission.USERS_MANAGE,
+        icon: 'users',
+      },
+      {
+        title: 'Invite staff',
+        href: '/admin/staff/invitations/new',
+        permission: Permission.USERS_MANAGE,
+        icon: 'mail',
+      },
+    ];
+  const allowedShortcuts = shortcuts.filter(({ permission }) => can(permission));
+  return (
+    <section className="admin-overview-banner" aria-labelledby="admin-overview-title">
+      <StaffGreeting />
+      {allowedShortcuts.length > 0 && (
+        <nav aria-label="Dashboard shortcuts">
+          {allowedShortcuts.map(({ href, title, icon }) => (
+            <Link key={href} href={href}>
+              <AdminIcon name={icon} />
+              <span>{title}</span>
+              <AdminIcon name="right" />
+            </Link>
+          ))}
+        </nav>
+      )}
+    </section>
+  );
+}
+
 function ConnectedDashboard() {
   const { can } = usePermissions();
   const [revision, setRevision] = useState(0);
-  const shortcuts = [
-    { title: 'Products', href: '/admin/catalogue/products', permission: Permission.CATALOG_READ },
-    { title: 'Market pricing', href: '/admin/pricing', permission: Permission.CATALOG_READ },
-    { title: 'Team members', href: '/admin/staff', permission: Permission.USERS_MANAGE },
-    {
-      title: 'Invite staff',
-      href: '/admin/staff/invitations/new',
-      permission: Permission.USERS_MANAGE,
-    },
-  ].filter(({ permission }) => can(permission));
   return (
-    <>
-      <section className="admin-overview-banner" aria-labelledby="admin-overview-title">
-        <h1 id="admin-overview-title">Operations dashboard</h1>
-        {shortcuts.length ? (
-          <nav aria-label="Dashboard shortcuts">
-            {shortcuts.map(({ href, title }) => (
-              <Link key={href} href={href}>
-                {title}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
-      </section>
+    <div className="admin-dashboard admin-section-stack">
+      <DashboardWelcome />
       <OrderOperations
         revision={revision}
         onOrderCancelled={() => setRevision((current) => current + 1)}
       />
-      {can(Permission.INVENTORY_READ) && <LiveInventory revision={revision} />}
-    </>
+      {can(Permission.INVENTORY_READ) && (
+        <Suspense fallback={<LoadingState label="Loading inventory…" />}>
+          <DashboardInventory revision={revision} />
+        </Suspense>
+      )}
+    </div>
   );
+}
+
+function DashboardInventory({ revision }: { revision: number }) {
+  const sku = useSearchParams().get('sku')?.slice(0, 64) ?? '';
+  return <LiveInventory key={sku} revision={revision} initialSku={sku} />;
 }
 
 function PreviewDashboard() {
@@ -224,39 +268,17 @@ function PreviewDashboard() {
 
   return (
     <div>
-      <PageHeader
-        eyebrow="Operations console"
-        title="Admin dashboard"
-        description="Track sales, stock, and recent work across the store."
-        actions={
-          <>
-            <Field label="Date range" htmlFor="dashboard-range">
-              <Select id="dashboard-range" value={range} onChange={(e) => setRange(e.target.value)}>
-                <option value="7">Last 7 days</option>
-                <option value="30">Last 30 days</option>
-                <option value="90">Last 90 days</option>
-                <option value="all">All time</option>
-              </Select>
-            </Field>
-            {can(Permission.CATALOG_WRITE) && isMockMode() && (
-              <Link
-                href="/admin/catalogue/products/new"
-                style={{
-                  padding: '0.55rem 0.95rem',
-                  background: colors.ink,
-                  color: '#fff',
-                  borderRadius: '6px',
-                  textDecoration: 'none',
-                  fontWeight: 600,
-                  fontSize: '0.875rem',
-                }}
-              >
-                New product
-              </Link>
-            )}
-          </>
-        }
-      />
+      <DashboardWelcome />
+      <div className="admin-toolbar">
+        <Field label="Date range" htmlFor="dashboard-range">
+          <Select id="dashboard-range" value={range} onChange={(e) => setRange(e.target.value)}>
+            <option value="7">Last 7 days</option>
+            <option value="30">Last 30 days</option>
+            <option value="90">Last 90 days</option>
+            <option value="all">All time</option>
+          </Select>
+        </Field>
+      </div>
 
       <InfoBanner>
         {isMockMode()

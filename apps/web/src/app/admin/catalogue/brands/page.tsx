@@ -1,5 +1,7 @@
 'use client';
 
+import { isMockMode } from '@/lib/mock-mode';
+
 import { useState, type FormEvent } from 'react';
 import {
   Badge,
@@ -8,7 +10,9 @@ import {
   CheckboxField,
   ConfirmDialog,
   ErrorBanner,
+  InfoBanner,
   Field,
+  IconButton,
   LoadingState,
   Modal,
   PageHeader,
@@ -113,18 +117,23 @@ export default function BrandsPage() {
         title="Brands"
         description="Brand records stay available to admin product responses after deactivation; their products are excluded from public catalogue reads."
         actions={
-          <Button
-            onClick={() => {
-              setCreating(true);
-              setEditing(null);
-            }}
-          >
-            New brand
-          </Button>
+          isMockMode() && (
+            <Button
+              onClick={() => {
+                setCreating(true);
+                setEditing(null);
+              }}
+            >
+              New brand
+            </Button>
+          )
         }
       />
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      {!isMockMode() && (
+        <InfoBanner>Brand changes are available in development preview.</InfoBanner>
+      )}
       {actionError && <ErrorBanner>{actionError}</ErrorBanner>}
       {success && <SuccessBanner>{success}</SuccessBanner>}
 
@@ -177,7 +186,7 @@ export default function BrandsPage() {
         {loading && !data ? (
           <LoadingState label="Loading brands…" />
         ) : (
-          <Table minWidth={780}>
+          <Table label="Brands" minWidth={780}>
             <thead>
               <tr>
                 <Th>Brand</Th>
@@ -249,38 +258,42 @@ export default function BrandsPage() {
                     </Td>
                     <Td>{formatDateTime(brand.updatedAt)}</Td>
                     <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                      <Button size="sm" variant="ghost" onClick={() => setDetails(brand)}>
-                        Details
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => {
-                          setEditing(brand);
-                          setCreating(false);
-                        }}
-                      >
-                        Edit
-                      </Button>
-                      {brand.isActive ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy}
-                          onClick={() => setConfirmTarget(brand)}
-                          style={{ color: '#c53030' }}
-                        >
-                          Deactivate
-                        </Button>
-                      ) : (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy}
-                          onClick={() => void activate(brand)}
-                        >
-                          Activate
-                        </Button>
+                      <IconButton
+                        icon="open"
+                        label={'Details for ' + brand.name}
+                        onClick={() => setDetails(brand)}
+                      />
+                      {isMockMode() && (
+                        <>
+                          <IconButton
+                            icon="edit"
+                            label={'Edit ' + brand.name}
+                            onClick={() => {
+                              setEditing(brand);
+                              setCreating(false);
+                            }}
+                          />
+                          {brand.isActive ? (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busy}
+                              onClick={() => setConfirmTarget(brand)}
+                              style={{ color: '#c53030' }}
+                            >
+                              Deactivate
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={busy}
+                              onClick={() => void activate(brand)}
+                            >
+                              Activate
+                            </Button>
+                          )}
+                        </>
                       )}
                     </Td>
                   </tr>
@@ -295,6 +308,7 @@ export default function BrandsPage() {
             page={data.page}
             totalPages={data.totalPages}
             total={data.total}
+            pageSize={data.limit}
             onPageChange={setPage}
             disabled={loading}
           />

@@ -1,8 +1,16 @@
 'use client';
 
+import { isMockMode } from '@/lib/mock-mode';
+
 import { useRouter } from 'next/navigation';
 import { CategoryForm } from '@/components/admin/catalogue/category-form';
-import { ErrorBanner, LoadingState, PageHeader } from '@/components/admin/ui';
+import {
+  ErrorBanner,
+  InfoBanner,
+  LinkButton,
+  LoadingState,
+  PageHeader,
+} from '@/components/admin/ui';
 import {
   createCategory,
   getAdminCategories,
@@ -26,8 +34,15 @@ export default function NewCategoryPage() {
         title="New category"
         description="Create a category or subcategory. The slug is generated from the English name when left blank."
       />
-      {error && <ErrorBanner>{error}</ErrorBanner>}
-      {loading && !data ? (
+      {!isMockMode() && (
+        <InfoBanner>Category creation is available in development preview.</InfoBanner>
+      )}
+      {isMockMode() && error && <ErrorBanner>{error}</ErrorBanner>}
+      {!isMockMode() ? (
+        <LinkButton variant="secondary" href="/admin/catalogue/categories">
+          Back to categories
+        </LinkButton>
+      ) : loading && !data ? (
         <LoadingState label="Loading parent categories…" />
       ) : (
         <CategoryForm

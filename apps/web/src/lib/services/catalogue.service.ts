@@ -188,6 +188,12 @@ export function archiveProduct(id: string): Promise<Product> {
     : apiRequest(catalog + '/products/' + encodeURIComponent(id), { method: 'DELETE' });
 }
 
+export function restoreProduct(id: string): Promise<Product> {
+  return isMockMode()
+    ? mockUpdateProduct(id, { status: 'DRAFT', archivedAt: null })
+    : apiRequest(catalog + '/products/' + encodeURIComponent(id) + '/restore', { method: 'POST' });
+}
+
 // ── Variants ──────────────────────────────────────────────────────────────────
 
 export function createVariant(
