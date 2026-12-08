@@ -5,6 +5,8 @@
 
 'use client';
 
+import { AdminIcon, type AdminIconName } from './admin-icon';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Permission } from '@veyora/types';
@@ -21,7 +23,7 @@ interface NavItem {
   label: string;
   href: string;
   section: string;
-  icon: string;
+  icon: AdminIconName;
   requiredAny: string[];
   children?: NavChild[];
 }
@@ -31,7 +33,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Dashboard',
     href: '/admin',
     section: 'dashboard',
-    icon: '⌂',
+    icon: 'grid',
     requiredAny: [
       Permission.CATALOG_READ,
       Permission.CATALOG_WRITE,
@@ -46,7 +48,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Catalogue',
     href: '/admin/catalogue',
     section: 'catalogue',
-    icon: '▦',
+    icon: 'box',
     requiredAny: [Permission.CATALOG_READ, Permission.CATALOG_WRITE],
     children: [
       { label: 'Overview', href: '/admin/catalogue' },
@@ -60,7 +62,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Pricing',
     href: '/admin/pricing',
     section: 'pricing',
-    icon: '¤',
+    icon: 'tag',
     requiredAny: [Permission.CATALOG_READ, Permission.CATALOG_WRITE],
     children: [
       { label: 'Price lists', href: '/admin/pricing' },
@@ -71,7 +73,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Staff',
     href: '/admin/staff',
     section: 'staff',
-    icon: '☺',
+    icon: 'users',
     requiredAny: [Permission.USERS_MANAGE],
     children: [
       { label: 'Staff members', href: '/admin/staff' },
@@ -83,7 +85,7 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Settings',
     href: '/admin/settings',
     section: 'settings',
-    icon: '⚙',
+    icon: 'settings',
     requiredAny: [Permission.USERS_MANAGE, Permission.CATALOG_WRITE],
     children: [{ label: 'General', href: '/admin/settings' }],
   },
@@ -139,6 +141,7 @@ export function AdminNav({
               <Link
                 href={item.href}
                 className="admin-nav-link"
+                aria-label={item.label}
                 aria-current={isActive && !item.children ? 'page' : undefined}
                 title={collapsed ? item.label : undefined}
                 onClick={onNavigate}
@@ -149,7 +152,7 @@ export function AdminNav({
                 }
               >
                 <span className="admin-nav-icon" aria-hidden>
-                  {item.icon}
+                  <AdminIcon name={item.icon} />
                 </span>
                 <span className="admin-nav-label">{item.label}</span>
               </Link>

@@ -5,7 +5,7 @@
   "main": "./dist/main.js",
   "scripts": {
     "build": "tsc",
-    "dev:connected": "node --watch dist/main.js",
+    "dev:connected": "node dist/main.js",
     "start": "node dist/main.js",
     "smtp:check": "node dist/iam/services/email/check-smtp.js",
     "typecheck": "tsc --noEmit",

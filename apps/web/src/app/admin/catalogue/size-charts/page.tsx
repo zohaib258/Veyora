@@ -1,5 +1,7 @@
 'use client';
 
+import { isMockMode } from '@/lib/mock-mode';
+
 import { useState, type FormEvent } from 'react';
 import { SizeChartPreview } from '@/components/size-chart-preview';
 import {
@@ -8,7 +10,9 @@ import {
   Card,
   ConfirmDialog,
   ErrorBanner,
+  InfoBanner,
   Field,
+  IconButton,
   LoadingState,
   Modal,
   PageHeader,
@@ -102,18 +106,23 @@ export default function SizeChartsPage() {
         title="Size charts"
         description="Reusable measurement matrices. A category can reference at most one chart; charts in use cannot be deleted."
         actions={
-          <Button
-            onClick={() => {
-              setCreating(true);
-              setEditing(null);
-            }}
-          >
-            New size chart
-          </Button>
+          isMockMode() && (
+            <Button
+              onClick={() => {
+                setCreating(true);
+                setEditing(null);
+              }}
+            >
+              New size chart
+            </Button>
+          )
         }
       />
 
       {error && <ErrorBanner>{error}</ErrorBanner>}
+      {!isMockMode() && (
+        <InfoBanner>Size chart changes are available in development preview.</InfoBanner>
+      )}
       {actionError && <ErrorBanner>{actionError}</ErrorBanner>}
       {success && <SuccessBanner>{success}</SuccessBanner>}
 
@@ -143,7 +152,7 @@ export default function SizeChartsPage() {
         {loading && !data ? (
           <LoadingState label="Loading size charts…" />
         ) : (
-          <Table minWidth={820}>
+          <Table label="Size charts" minWidth={820}>
             <thead>
               <tr>
                 <Th>Name</Th>
@@ -175,27 +184,31 @@ export default function SizeChartsPage() {
                       </Td>
                       <Td>{formatDateTime(chart.updatedAt)}</Td>
                       <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <Button size="sm" variant="ghost" onClick={() => setPreview(chart)}>
-                          Preview
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            setEditing(chart);
-                            setCreating(false);
-                          }}
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          style={{ color: '#c53030' }}
-                          onClick={() => setConfirmTarget(chart)}
-                        >
-                          Delete
-                        </Button>
+                        <IconButton
+                          icon="open"
+                          label={'Preview for ' + chart.name}
+                          onClick={() => setPreview(chart)}
+                        />
+                        {isMockMode() && (
+                          <>
+                            <IconButton
+                              icon="edit"
+                              label={'Edit ' + chart.name}
+                              onClick={() => {
+                                setEditing(chart);
+                                setCreating(false);
+                              }}
+                            />
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              style={{ color: '#c53030' }}
+                              onClick={() => setConfirmTarget(chart)}
+                            >
+                              Delete
+                            </Button>
+                          </>
+                        )}
                       </Td>
                     </tr>
                   );
@@ -210,6 +223,7 @@ export default function SizeChartsPage() {
             page={data.charts.page}
             totalPages={data.charts.totalPages}
             total={data.charts.total}
+            pageSize={data.charts.limit}
             onPageChange={setPage}
             disabled={loading}
           />
@@ -432,7 +446,7 @@ function SizeChartFormModal({
       <form id="size-chart-form" onSubmit={onSubmit}>
         {error && <ErrorBanner>{error}</ErrorBanner>}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: '0 1rem' }}>
+        <div className="admin-responsive-fields">
           <Field label="Name" htmlFor="size-chart-name" required>
             <TextInput
               id="size-chart-name"

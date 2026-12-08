@@ -1,5 +1,7 @@
 'use client';
 
+import { isMockMode } from '@/lib/mock-mode';
+
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { CategoryForm } from '@/components/admin/catalogue/category-form';
@@ -9,6 +11,7 @@ import {
   Card,
   ConfirmDialog,
   ErrorBanner,
+  LinkButton,
   LoadingState,
   PageHeader,
   SectionTitle,
@@ -87,7 +90,11 @@ export default function EditCategoryPage() {
       <PageHeader
         eyebrow="Catalogue / Categories"
         title={data ? data.category.nameTranslations.en : 'Edit category'}
-        description="Update localized names, hierarchy, audience, and activation state."
+        description={
+          isMockMode()
+            ? 'Update localized names, hierarchy, audience, and activation state.'
+            : 'View localized names, hierarchy, audience, and status.'
+        }
         actions={
           data ? (
             <Badge tone={data.category.isActive ? 'success' : 'neutral'}>
@@ -104,14 +111,35 @@ export default function EditCategoryPage() {
         <LoadingState label="Loading category…" />
       ) : data ? (
         <>
-          <CategoryForm
-            key={data.category.id}
-            initial={data.category}
-            categories={data.categories}
-            submitLabel="Save changes"
-            cancelHref="/admin/catalogue/categories"
-            onSubmit={onSubmit}
-          />
+          {isMockMode() ? (
+            <CategoryForm
+              key={data.category.id}
+              initial={data.category}
+              categories={data.categories}
+              submitLabel="Save changes"
+              cancelHref="/admin/catalogue/categories"
+              onSubmit={onSubmit}
+            />
+          ) : (
+            <Card title="Category details">
+              <dl>
+                <dt>Slug</dt>
+                <dd>{data.category.slug}</dd>
+                <dt>Audience</dt>
+                <dd>{data.category.audience}</dd>
+                <dt>Parent category</dt>
+                <dd>
+                  {data.categories.find((category) => category.id === data.category.parentId)
+                    ?.nameTranslations.en ?? 'Top-level'}
+                </dd>
+                <dt>Display order</dt>
+                <dd>{data.category.displayOrder}</dd>
+              </dl>
+              <LinkButton variant="secondary" href="/admin/catalogue/categories">
+                Back to categories
+              </LinkButton>
+            </Card>
+          )}
 
           <Card style={{ marginTop: '1.25rem' }}>
             <SectionTitle
@@ -123,22 +151,24 @@ export default function EditCategoryPage() {
                 Created {formatDateTime(data.category.createdAt)} · Updated{' '}
                 {formatDateTime(data.category.updatedAt)}
               </div>
-              <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem' }}>
-                {data.category.isActive ? (
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => setConfirming(true)}
-                  >
-                    Deactivate category
-                  </Button>
-                ) : (
-                  <Button size="sm" disabled={busy} onClick={() => void onActivate()}>
-                    Activate category
-                  </Button>
-                )}
-              </div>
+              {isMockMode() && (
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: '0.5rem' }}>
+                  {data.category.isActive ? (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setConfirming(true)}
+                    >
+                      Deactivate category
+                    </Button>
+                  ) : (
+                    <Button size="sm" disabled={busy} onClick={() => void onActivate()}>
+                      Activate category
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
           </Card>
         </>

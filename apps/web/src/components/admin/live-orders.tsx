@@ -5,7 +5,25 @@ import { usePermissions } from '@/lib/permissions';
 import { useAsyncData } from '@/lib/use-async-data';
 import { apiRequest } from '@/lib/api';
 import { moneyInCurrency } from '@/lib/services/storefront.service';
-import { Button, ErrorBanner, LoadingState, PageHeader } from './ui';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorBanner,
+  Field,
+  IconButton,
+  LoadingState,
+  Modal,
+  PageHeader,
+  Pagination,
+  Select,
+  SuccessBanner,
+  Table,
+  TableEmpty,
+  Td,
+  TextInput,
+  Th,
+} from './ui';
 
 interface Order {
   id: string;
@@ -47,11 +65,11 @@ export function OrderOperations({
   const { can } = usePermissions();
   if (!can(Permission.REPORTS_READ) && !can(Permission.ORDERS_READ)) return null;
   return (
-    <>
+    <div className="admin-section-stack">
       <PageHeader title="Orders and sales" />
       {can(Permission.REPORTS_READ) && <SalesReport revision={revision} />}
       {can(Permission.ORDERS_READ) && <OrdersTable onOrderCancelled={onOrderCancelled} />}
-    </>
+    </div>
   );
 }
 function SalesReport({ revision }: { revision: number }) {
@@ -61,63 +79,66 @@ function SalesReport({ revision }: { revision: number }) {
     [days, revision],
   );
   return (
-    <section>
-      <h2>Sales by market</h2>
-      <label>
-        Period{' '}
-        <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
-          {[7, 30, 90, 365].map((n) => (
-            <option key={n} value={n}>
-              {n} days
-            </option>
-          ))}
-        </select>
-      </label>
+    <Card title="Sales by market">
+      <div className="admin-toolbar">
+        <Field label="Period" htmlFor="sales-period">
+          <Select id="sales-period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
+            {[7, 30, 90, 365].map((n) => (
+              <option key={n} value={n}>
+                {n} days
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
       {state.loading ? (
         <LoadingState />
       ) : state.error ? (
         <ErrorBanner>
-          {state.error} <button onClick={state.reload}>Retry</button>
+          {state.error}{' '}
+          <Button variant="secondary" size="sm" onClick={state.reload}>
+            Retry
+          </Button>
         </ErrorBanner>
       ) : !state.data?.rows.length ? (
         <p>No orders in this period.</p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
-          <table>
-            <thead>
-              <tr>
-                {[
-                  'Market',
-                  'Orders',
-                  'Cancelled',
-                  'Paid orders',
-                  'Paid revenue',
-                  'Unpaid order value',
-                ].map((x) => (
-                  <th key={x}>{x}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {state.data.rows.map((r) => (
-                <tr key={r.market + r.currency}>
-                  <th scope="row">
-                    {r.market} · {r.currency}
-                  </th>
-                  <td>{r.orders}</td>
-                  <td>{r.cancelled}</td>
-                  <td>{r.paidOrders}</td>
-                  <td>{moneyInCurrency(r.revenue, r.currency)}</td>
-                  <td>{moneyInCurrency(r.unpaidTotal, r.currency)}</td>
-                </tr>
+        <Table label="Sales by market" minWidth={620}>
+          <thead>
+            <tr>
+              {[
+                'Market',
+                'Orders',
+                'Cancelled',
+                'Paid orders',
+                'Paid revenue',
+                'Unpaid order value',
+              ].map((x) => (
+                <Th key={x}>{x}</Th>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </tr>
+          </thead>
+          <tbody>
+            {state.data.rows.map((r) => (
+              <tr key={r.market + r.currency}>
+                <Th scope="row">
+                  {r.market} · {r.currency}
+                </Th>
+                <Td>{r.orders}</Td>
+                <Td>{r.cancelled}</Td>
+                <Td>{r.paidOrders}</Td>
+                <Td>{moneyInCurrency(r.revenue, r.currency)}</Td>
+                <Td>{moneyInCurrency(r.unpaidTotal, r.currency)}</Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
       )}
-    </section>
+    </Card>
   );
 }
+const ORDER_PAGE_SIZE = 25;
+
 function OrdersTable({ onOrderCancelled }: { onOrderCancelled: () => void }) {
   const { can } = usePermissions();
   const [page, setPage] = useState(1);
@@ -137,115 +158,173 @@ function OrdersTable({ onOrderCancelled }: { onOrderCancelled: () => void }) {
   const [notice, setNotice] = useState('');
   const selected = detail.data?.id === id ? detail.data : null;
   return (
-    <section>
-      <h2>Recent orders</h2>
-      {notice && <p role="status">{notice}</p>}
-      <label>
-        Status{' '}
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-            setId('');
-          }}
-        >
-          <option value="">All</option>
-          <option>CONFIRMED</option>
-          <option>CANCELLED</option>
-          <option>FULFILLED</option>
-        </select>
-      </label>
+    <Card id="recent-orders" title="Recent orders">
+      {notice && <SuccessBanner>{notice}</SuccessBanner>}
+      <div className="admin-toolbar">
+        <Field label="Status" htmlFor="order-status">
+          <Select
+            id="order-status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+              setId('');
+            }}
+          >
+            <option value="">All statuses</option>
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="CANCELLED">Cancelled</option>
+            <option value="FULFILLED">Fulfilled</option>
+          </Select>
+        </Field>
+      </div>
       {state.loading ? (
         <LoadingState />
       ) : state.error ? (
         <ErrorBanner>
-          {state.error} <button onClick={state.reload}>Retry</button>
+          {state.error}{' '}
+          <Button variant="secondary" size="sm" onClick={state.reload}>
+            Retry
+          </Button>
         </ErrorBanner>
-      ) : !state.data?.items.length ? (
-        <p>No matching orders.</p>
       ) : (
-        <>
-          <ul>
-            {state.data.items.map((o) => (
-              <li key={o.id}>
-                <button onClick={() => setId(o.id)}>{o.id}</button> ·{' '}
-                {new Date(o.createdAt).toLocaleDateString()} · {o.status} · {o.paymentStatus} ·{' '}
-                {moneyInCurrency(o.totalMinorUnits, o.currencyCode)}
-              </li>
-            ))}
-          </ul>
-          {page > 1 && <button onClick={() => setPage(page - 1)}>Previous</button>}
-          {page * 25 < state.data.total && <button onClick={() => setPage(page + 1)}>Next</button>}
-        </>
-      )}
-      {id && (
-        <article>
-          <h3>Order details</h3>
-          {detail.loading ? (
-            <LoadingState />
-          ) : detail.error ? (
-            <ErrorBanner>
-              {detail.error} <button onClick={detail.reload}>Retry</button>
-            </ErrorBanner>
-          ) : (
-            selected && (
-              <>
-                <p>
-                  {[
-                    selected.shippingAddress.recipient,
-                    selected.shippingAddress.street,
-                    selected.shippingAddress.street2,
-                    selected.shippingAddress.city,
-                    selected.shippingAddress.postalCode,
-                    selected.shippingAddress.country,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                {selected.items.map((i) => (
-                  <p key={i.sku}>
-                    {i.quantity} × {i.title} · {i.sku} ·{' '}
-                    {moneyInCurrency(i.unitMinorUnits, selected.currencyCode)}
-                  </p>
+        state.data && (
+          <>
+            <Table label="Recent orders" minWidth={760}>
+              <thead>
+                <tr>
+                  <Th>Reference</Th>
+                  <Th>Date</Th>
+                  <Th>Market</Th>
+                  <Th>Status</Th>
+                  <Th>Payment</Th>
+                  <Th>Total</Th>
+                  <Th>Actions</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {state.data.items.length === 0 && (
+                  <TableEmpty colSpan={7} message="No matching orders." />
+                )}
+                {state.data.items.map((order) => (
+                  <tr key={order.id}>
+                    <Th scope="row">
+                      <span title={order.id}>{order.id.slice(0, 8)}</span>
+                    </Th>
+                    <Td>{new Date(order.createdAt).toLocaleDateString()}</Td>
+                    <Td>{order.marketCode}</Td>
+                    <Td>
+                      <Badge tone={order.status === 'CANCELLED' ? 'neutral' : 'info'}>
+                        {order.status}
+                      </Badge>
+                    </Td>
+                    <Td>
+                      <Badge tone={order.paymentStatus === 'PAID' ? 'success' : 'neutral'}>
+                        {order.paymentStatus}
+                      </Badge>
+                    </Td>
+                    <Td>{moneyInCurrency(order.totalMinorUnits, order.currencyCode)}</Td>
+                    <Td>
+                      <IconButton
+                        icon="open"
+                        label={'View order ' + order.id}
+                        onClick={() => setId(order.id)}
+                      />
+                    </Td>
+                  </tr>
                 ))}
-                {can(Permission.ORDERS_WRITE) &&
-                  selected.status === 'CONFIRMED' &&
-                  selected.paymentStatus === 'UNPAID' &&
-                  ['DEVELOPMENT_COD', 'PAY_AT_PICKUP'].includes(selected.paymentMethod) && (
-                    <CancelOrder
-                      key={selected.id}
-                      orderId={selected.id}
-                      onCancelled={() => {
-                        setNotice('Order cancelled. Reserved stock was released.');
-                        detail.reload();
-                        state.reload();
-                        onOrderCancelled();
-                      }}
-                    />
-                  )}
-                {can(Permission.ORDERS_WRITE) &&
-                  selected.status === 'CONFIRMED' &&
-                  selected.paymentStatus === 'UNPAID' &&
-                  selected.paymentMethod === 'PAY_AT_PICKUP' && (
-                    <CompletePickup
-                      key={selected.id}
-                      order={selected}
-                      onCompleted={() => {
-                        setNotice('Pickup payment and handover recorded.');
-                        detail.reload();
-                        state.reload();
-                        onOrderCancelled();
-                      }}
-                    />
-                  )}
-              </>
-            )
-          )}
-          <button onClick={() => setId('')}>Close details</button>
-        </article>
+              </tbody>
+            </Table>
+            <Pagination
+              page={page}
+              totalPages={Math.ceil(state.data.total / ORDER_PAGE_SIZE)}
+              total={state.data.total}
+              pageSize={ORDER_PAGE_SIZE}
+              onPageChange={setPage}
+            />
+          </>
+        )
       )}
-    </section>
+      <Modal open={Boolean(id)} title="Order details" onClose={() => setId('')}>
+        {detail.loading ? (
+          <LoadingState />
+        ) : detail.error ? (
+          <ErrorBanner>
+            {detail.error}{' '}
+            <Button variant="secondary" size="sm" onClick={detail.reload}>
+              Retry
+            </Button>
+          </ErrorBanner>
+        ) : (
+          selected && (
+            <>
+              <p>
+                {[
+                  selected.shippingAddress.recipient,
+                  selected.shippingAddress.street,
+                  selected.shippingAddress.street2,
+                  selected.shippingAddress.city,
+                  selected.shippingAddress.postalCode,
+                  selected.shippingAddress.country,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              <Table label="Order items" minWidth={480}>
+                <thead>
+                  <tr>
+                    <Th>Item</Th>
+                    <Th>SKU</Th>
+                    <Th>Quantity</Th>
+                    <Th>Unit price</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {selected.items.map((item) => (
+                    <tr key={item.sku}>
+                      <Td>{item.title}</Td>
+                      <Td>{item.sku}</Td>
+                      <Td>{item.quantity}</Td>
+                      <Td>{moneyInCurrency(item.unitMinorUnits, selected.currencyCode)}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+              {can(Permission.ORDERS_WRITE) &&
+                selected.status === 'CONFIRMED' &&
+                selected.paymentStatus === 'UNPAID' &&
+                ['DEVELOPMENT_COD', 'PAY_AT_PICKUP'].includes(selected.paymentMethod) && (
+                  <CancelOrder
+                    key={`cancel-${selected.id}`}
+                    orderId={selected.id}
+                    onCancelled={() => {
+                      setNotice('Order cancelled. Reserved stock was released.');
+                      detail.reload();
+                      state.reload();
+                      onOrderCancelled();
+                    }}
+                  />
+                )}
+              {can(Permission.ORDERS_WRITE) &&
+                selected.status === 'CONFIRMED' &&
+                selected.paymentStatus === 'UNPAID' &&
+                selected.paymentMethod === 'PAY_AT_PICKUP' && (
+                  <CompletePickup
+                    key={`pickup-${selected.id}`}
+                    order={selected}
+                    onCompleted={() => {
+                      setNotice('Pickup payment and handover recorded.');
+                      detail.reload();
+                      state.reload();
+                      onOrderCancelled();
+                    }}
+                  />
+                )}
+            </>
+          )
+        )}
+      </Modal>
+    </Card>
   );
 }
 
@@ -322,7 +401,7 @@ function CancelOrder({ orderId, onCancelled }: { orderId: string; onCancelled: (
       <form onSubmit={submit}>
         <p>Cancelling this order releases its reserved stock and records your reason.</p>
         <label>
-          Cancellation reason <input name="reason" maxLength={300} required />
+          Cancellation reason <TextInput name="reason" maxLength={300} required />
         </label>
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <Button type="submit" variant="danger" disabled={sending}>

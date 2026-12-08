@@ -20,6 +20,7 @@ import {
   Field,
   InfoBanner,
   LinkButton,
+  IconButton,
   LoadingState,
   PageHeader,
   Pagination,
@@ -36,12 +37,12 @@ import {
 } from '@/components/admin/ui';
 import { getErrorMessage } from '@/lib/errors';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { getProducts } from '@/lib/services/catalogue.service';
 import {
   deletePriceItem,
   formatMoney,
   getPriceItems,
   getPriceList,
-  getProducts,
   toDecimalString,
   toMinorUnits,
   updatePriceList,
@@ -49,7 +50,6 @@ import {
   type PaginatedResponse,
   type PriceList,
   type PriceListItem,
-  type Product,
 } from '@/lib/services/pricing.service';
 import { useAsyncData } from '@/lib/use-async-data';
 
@@ -59,7 +59,6 @@ type TabId = 'prices' | 'settings';
 interface PriceListDetailData {
   list: PriceList;
   items: PaginatedResponse<PriceListItem>;
-  products: Product[];
 }
 
 export default function PriceListDetailPage() {
@@ -75,12 +74,11 @@ export default function PriceListDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
 
   const { data, loading, error, reload } = useAsyncData<PriceListDetailData>(async () => {
-    const [list, items, products] = await Promise.all([
+    const [list, items] = await Promise.all([
       getPriceList(id),
       getPriceItems(id, { page, limit: PAGE_SIZE, search: search || undefined }),
-      getProducts({ limit: 100 }),
     ]);
-    return { list, items, products: products.data };
+    return { list, items };
   }, [id, page, search]);
 
   const onMessage = (message: string) => {
@@ -207,7 +205,6 @@ export default function PriceListDetailPage() {
                 canWrite={canWrite}
                 list={list}
                 items={data.items}
-                products={data.products}
                 searchInput={searchInput}
                 onSearchInput={setSearchInput}
                 onSearch={(value) => {
@@ -230,7 +227,6 @@ function PriceItemsPanel({
   canWrite,
   list,
   items,
-  products,
   searchInput,
   onSearchInput,
   onSearch,
@@ -241,7 +237,6 @@ function PriceItemsPanel({
   canWrite: boolean;
   list: PriceList;
   items: PaginatedResponse<PriceListItem>;
-  products: Product[];
   searchInput: string;
   onSearchInput: (value: string) => void;
   onSearch: (value: string) => void;
@@ -250,6 +245,22 @@ function PriceItemsPanel({
   onError: (message: string) => void;
 }) {
   const [variantId, setVariantId] = useState('');
+  const [variantLabel, setVariantLabel] = useState('');
+  const [productPage, setProductPage] = useState(1);
+  const [productQuery, setProductQuery] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const products = useAsyncData(
+    () =>
+      canWrite
+        ? getProducts({ page: productPage, limit: 10, q: productSearch || undefined })
+        : Promise.resolve(null),
+    [canWrite, productPage, productSearch],
+  );
+  const searchProducts = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setProductPage(1);
+    setProductSearch(productQuery.trim());
+  };
   const [amount, setAmount] = useState('');
   const [compareAt, setCompareAt] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -259,6 +270,7 @@ function PriceItemsPanel({
 
   const resetForm = () => {
     setVariantId('');
+    setVariantLabel('');
     setAmount('');
     setCompareAt('');
     setEditingId(null);
@@ -268,6 +280,7 @@ function PriceItemsPanel({
   const startEdit = (item: PriceListItem) => {
     setEditingId(item.id);
     setVariantId(item.variant.id);
+    setVariantLabel(item.variant.sku);
     setAmount(toDecimalString(item.amountMinorUnits, list.currency.decimalDigits));
     setCompareAt(
       item.compareAtAmountMinorUnits
@@ -351,27 +364,69 @@ function PriceItemsPanel({
               ) : undefined
             }
           />
+          {!editingId && (
+            <>
+              <form className="admin-toolbar" onSubmit={searchProducts}>
+                <Field label="Find a product" htmlFor="price-product-search">
+                  <TextInput
+                    id="price-product-search"
+                    value={productQuery}
+                    onChange={(event) => setProductQuery(event.target.value)}
+                    placeholder="Product name or SKU"
+                  />
+                </Field>
+                <Button type="submit" variant="secondary">
+                  Search products
+                </Button>
+              </form>
+              {products.error && (
+                <ErrorBanner>
+                  {products.error}{' '}
+                  <Button variant="secondary" size="sm" onClick={products.reload}>
+                    Retry
+                  </Button>
+                </ErrorBanner>
+              )}
+            </>
+          )}
           <form onSubmit={submit}>
             {formError && <ErrorBanner>{formError}</ErrorBanner>}
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '0 1rem' }}>
+            <div className="admin-responsive-fields">
               <Field label="Variant" htmlFor="price-variant" required>
                 <Select
                   id="price-variant"
                   value={variantId}
-                  onChange={(event) => setVariantId(event.target.value)}
-                  disabled={Boolean(editingId)}
+                  onChange={(event) => {
+                    setVariantId(event.target.value);
+                    const option = event.target.selectedOptions[0];
+                    setVariantLabel(option?.textContent?.trim() ?? '');
+                  }}
+                  disabled={Boolean(editingId) || products.loading}
                 >
-                  <option value="">Select a variant</option>
-                  {products.map((product) => (
-                    <optgroup key={product.id} label={product.titleTranslations.en}>
-                      {product.variants.map((variant) => (
-                        <option key={variant.id} value={variant.id}>
-                          {variant.sku} · {variant.sizeLabel} / {variant.colorName}
-                          {variant.isActive ? '' : ' (inactive)'}
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
+                  <option value="">
+                    {products.loading
+                      ? 'Loading products…'
+                      : products.data?.data.length === 0
+                        ? 'No matching products'
+                        : 'Select a variant'}
+                  </option>
+                  {variantId &&
+                    (editingId ||
+                      !products.data?.data.some((product) =>
+                        product.variants.some((variant) => variant.id === variantId),
+                      )) && <option value={variantId}>{variantLabel}</option>}
+                  {!editingId &&
+                    !products.loading &&
+                    products.data?.data.map((product) => (
+                      <optgroup key={product.id} label={product.titleTranslations.en}>
+                        {product.variants.map((variant) => (
+                          <option key={variant.id} value={variant.id}>
+                            {variant.sku} · {variant.sizeLabel} / {variant.colorName}
+                            {variant.isActive ? '' : ' (inactive)'}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
                 </Select>
               </Field>
               <Field
@@ -408,6 +463,16 @@ function PriceItemsPanel({
               </Button>
             </div>
           </form>
+          {!editingId && products.data && (
+            <Pagination
+              page={products.data.page}
+              totalPages={products.data.totalPages}
+              total={products.data.total}
+              pageSize={products.data.limit}
+              onPageChange={setProductPage}
+              disabled={products.loading}
+            />
+          )}
         </Card>
       )}
 
@@ -434,7 +499,7 @@ function PriceItemsPanel({
           </Button>
         </form>
 
-        <Table minWidth={820}>
+        <Table label="Product and variant prices" minWidth={820}>
           <thead>
             <tr>
               <Th>Variant</Th>
@@ -474,9 +539,7 @@ function PriceItemsPanel({
                   <Td>{formatDateTime(item.updatedAt)}</Td>
                   <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     {canWrite && (
-                      <Button size="sm" variant="ghost" onClick={() => startEdit(item)}>
-                        Edit
-                      </Button>
+                      <IconButton icon="edit" label="Edit price" onClick={() => startEdit(item)} />
                     )}
                     {canWrite && isMockMode() && (
                       <Button
@@ -499,6 +562,7 @@ function PriceItemsPanel({
           page={items.page}
           totalPages={items.totalPages}
           total={items.total}
+          pageSize={items.limit}
           onPageChange={onPageChange}
           disabled={busy}
         />

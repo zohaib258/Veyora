@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import { MediaImage } from '@/components/admin/media-image';
 import {
@@ -30,6 +29,7 @@ import { usePermissions } from '@/lib/permissions';
 import {
   AUDIENCES,
   archiveProduct,
+  restoreProduct,
   getAdminCategories,
   getBrands,
   getProducts,
@@ -91,14 +91,18 @@ export default function ProductsPage() {
     return { products, categories, brands: brands.data };
   }, [page, search, status, categoryId, brandId, audience]);
 
-  const archive = async () => {
+  const restoring = confirmTarget?.status === 'ARCHIVED';
+  const changeArchiveStatus = async () => {
     if (!confirmTarget) return;
     setBusy(true);
     setActionError(null);
     setSuccess(null);
     try {
-      await archiveProduct(confirmTarget.id);
-      setSuccess(`“${confirmTarget.titleTranslations.en}” was archived.`);
+      if (restoring) await restoreProduct(confirmTarget.id);
+      else await archiveProduct(confirmTarget.id);
+      setSuccess(
+        `“${confirmTarget.titleTranslations.en}” was ${restoring ? 'restored to draft' : 'archived'}.`,
+      );
       setConfirmTarget(null);
       reload();
     } catch (archiveError) {
@@ -226,7 +230,7 @@ export default function ProductsPage() {
         {loading && !data ? (
           <LoadingState label="Loading products…" />
         ) : (
-          <Table minWidth={960}>
+          <Table label="Products" minWidth={960}>
             <thead>
               <tr>
                 <Th>Product</Th>
@@ -321,30 +325,24 @@ export default function ProductsPage() {
                       </Td>
                       <Td>{formatDateTime(product.updatedAt)}</Td>
                       <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                        <Link
+                        <LinkButton
                           href={`/admin/catalogue/products/${product.id}`}
-                          style={{
-                            display: 'inline-block',
-                            padding: '0.4rem 0.65rem',
-                            fontSize: '0.8rem',
-                            fontWeight: 600,
-                            color: colors.accent,
-                            textDecoration: 'none',
-                          }}
-                        >
-                          Edit
-                        </Link>
-                        {canDelete && product.status !== 'ARCHIVED' && (
+                          icon="open"
+                          label="Open product"
+                          variant="secondary"
+                          size="sm"
+                        />
+                        {(product.status === 'ARCHIVED' ? canWrite : canDelete) && (
                           <Button
                             size="sm"
                             variant="ghost"
-                            style={{ color: '#c53030' }}
+                            style={product.status === 'ARCHIVED' ? undefined : { color: '#c53030' }}
                             onClick={() => {
                               setActionError(null);
                               setConfirmTarget(product);
                             }}
                           >
-                            Archive
+                            {product.status === 'ARCHIVED' ? 'Restore to draft' : 'Archive'}
                           </Button>
                         )}
                       </Td>
@@ -361,6 +359,7 @@ export default function ProductsPage() {
             page={data.products.page}
             totalPages={data.products.totalPages}
             total={data.products.total}
+            pageSize={data.products.limit}
             onPageChange={setPage}
             disabled={loading}
           />
@@ -369,15 +368,18 @@ export default function ProductsPage() {
 
       <ConfirmDialog
         open={confirmTarget !== null}
-        title="Archive product"
+        title={restoring ? 'Restore product to draft' : 'Archive product'}
         message={
           confirmTarget
-            ? `Archive “${confirmTarget.titleTranslations.en}”? The product stays in admin history and cannot be unarchived through this API.`
+            ? restoring
+              ? `Restore “${confirmTarget.titleTranslations.en}” for editing? Publish it when it is ready for customers.`
+              : `Archive “${confirmTarget.titleTranslations.en}” and hide it from the storefront? You can restore it to draft later.`
             : ''
         }
-        confirmLabel="Archive"
+        confirmLabel={restoring ? 'Restore to draft' : 'Archive'}
+        tone={restoring ? 'primary' : 'danger'}
         busy={busy}
-        onConfirm={() => void archive()}
+        onConfirm={() => void changeArchiveStatus()}
         onCancel={() => setConfirmTarget(null)}
       />
     </div>

@@ -12,14 +12,16 @@
 import Link from 'next/link';
 import {
   useEffect,
+  useId,
+  useRef,
   type ButtonHTMLAttributes,
   type CSSProperties,
   type InputHTMLAttributes,
-  type MouseEvent,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import { AdminIcon, type AdminIconName } from './admin-icon';
 
 export const colors = {
   ink: '#1a202c',
@@ -59,6 +61,7 @@ export function PageHeader({
 }) {
   return (
     <div
+      className="admin-page-heading"
       style={{
         display: 'flex',
         flexWrap: 'wrap',
@@ -99,15 +102,21 @@ export function PageHeader({
 
 export function Card({
   children,
+  id,
+  title,
   style,
   padding = '1.25rem',
 }: {
   children: ReactNode;
+  id?: string;
+  title?: string;
   style?: CSSProperties;
   padding?: string;
 }) {
   return (
     <section
+      id={id}
+      className="admin-card"
       style={{
         background: colors.surface,
         border: `1px solid ${colors.border}`,
@@ -116,6 +125,7 @@ export function Card({
         ...style,
       }}
     >
+      {title && <SectionTitle title={title} />}
       {children}
     </section>
   );
@@ -209,11 +219,13 @@ export function Button({
   size = 'md',
   style,
   type = 'button',
+  className,
   ...rest
 }: ButtonProps) {
   return (
     <button
       type={type}
+      className={['admin-button', className].filter(Boolean).join(' ')}
       style={{ ...buttonStyle(variant, size), opacity: rest.disabled ? 0.55 : 1, ...style }}
       {...rest}
     />
@@ -226,17 +238,51 @@ export function LinkButton({
   variant = 'primary',
   size = 'md',
   style,
+  icon,
+  label,
 }: {
   href: string;
-  children: ReactNode;
+  children?: ReactNode;
   variant?: ButtonVariant;
   size?: ButtonSize;
   style?: CSSProperties;
+  icon?: AdminIconName;
+  label?: string;
 }) {
   return (
-    <Link href={href} style={{ ...buttonStyle(variant, size), ...style }}>
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className={label ? 'admin-button admin-icon-button' : 'admin-button'}
+      style={{ ...buttonStyle(variant, size), ...style }}
+    >
+      {icon && <AdminIcon name={icon} />}
       {children}
     </Link>
+  );
+}
+
+export function IconButton({
+  icon,
+  label,
+  className,
+  ...props
+}: Omit<ButtonProps, 'children' | 'title' | 'aria-label'> & {
+  icon: AdminIconName;
+  label: string;
+}) {
+  return (
+    <Button
+      size="sm"
+      variant="secondary"
+      {...props}
+      aria-label={label}
+      title={label}
+      className={['admin-icon-button', className].filter(Boolean).join(' ')}
+    >
+      <AdminIcon name={icon} />
+    </Button>
   );
 }
 
@@ -284,7 +330,7 @@ const controlStyle: CSSProperties = {
   borderRadius: '6px',
   fontSize: '0.9rem',
   color: colors.ink,
-  background: '#fff',
+  backgroundColor: '#fff',
   fontFamily: 'inherit',
 };
 
@@ -304,7 +350,7 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div style={{ marginBottom: '0.9rem' }}>
+    <div className="admin-field">
       <label
         htmlFor={htmlFor}
         style={{
@@ -343,9 +389,18 @@ export function TextArea({
   );
 }
 
-export function Select({ style, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+export function Select({
+  style,
+  children,
+  className,
+  ...rest
+}: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select style={{ ...controlStyle, ...style }} {...rest}>
+    <select
+      className={['admin-select', className].filter(Boolean).join(' ')}
+      style={{ ...controlStyle, paddingRight: '2.35rem', ...style }}
+      {...rest}
+    >
       {children}
     </select>
   );
@@ -421,6 +476,7 @@ export function FormActions({ children }: { children: ReactNode }) {
     <div
       style={{
         display: 'flex',
+        flexWrap: 'wrap',
         gap: '0.5rem',
         justifyContent: 'flex-end',
         borderTop: `1px solid ${colors.border}`,
@@ -435,9 +491,17 @@ export function FormActions({ children }: { children: ReactNode }) {
 
 // ── Tables ────────────────────────────────────────────────────────────────────
 
-export function Table({ children, minWidth = 720 }: { children: ReactNode; minWidth?: number }) {
+export function Table({
+  children,
+  minWidth = 720,
+  label = 'Data table',
+}: {
+  children: ReactNode;
+  minWidth?: number;
+  label?: string;
+}) {
   return (
-    <div style={{ overflowX: 'auto' }}>
+    <div className="admin-data-table" role="region" aria-label={label} tabIndex={0}>
       <table style={{ width: '100%', minWidth, borderCollapse: 'collapse', fontSize: '0.875rem' }}>
         {children}
       </table>
@@ -445,19 +509,28 @@ export function Table({ children, minWidth = 720 }: { children: ReactNode; minWi
   );
 }
 
-export function Th({ children, style }: { children?: ReactNode; style?: CSSProperties }) {
+export function Th({
+  children,
+  style,
+  scope = 'col',
+}: {
+  children?: ReactNode;
+  style?: CSSProperties;
+  scope?: 'col' | 'row';
+}) {
   return (
     <th
+      scope={scope}
       style={{
         textAlign: 'left',
         padding: '0.6rem 0.7rem',
-        background: colors.canvas,
+        background: scope === 'row' ? undefined : colors.canvas,
         borderBottom: `1px solid ${colors.border}`,
-        color: colors.muted,
-        fontSize: '0.72rem',
+        color: scope === 'row' ? colors.ink : colors.muted,
+        fontSize: scope === 'row' ? '0.85rem' : '0.72rem',
         fontWeight: 700,
-        letterSpacing: '0.05em',
-        textTransform: 'uppercase',
+        letterSpacing: scope === 'row' ? undefined : '0.05em',
+        textTransform: scope === 'row' ? undefined : 'uppercase',
         whiteSpace: 'nowrap',
         ...style,
       }}
@@ -506,17 +579,23 @@ export function Pagination({
   page,
   totalPages,
   total,
+  pageSize,
   onPageChange,
   disabled,
 }: {
   page: number;
   totalPages: number;
   total: number;
+  pageSize?: number;
   onPageChange: (page: number) => void;
   disabled?: boolean;
 }) {
+  const lastPage = Math.max(1, totalPages);
+  const start = pageSize ? (page - 1) * pageSize + 1 : 0;
+  const end = pageSize ? Math.min(page * pageSize, total) : 0;
   return (
-    <div
+    <nav
+      aria-label="Table pagination"
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -526,28 +605,25 @@ export function Pagination({
         flexWrap: 'wrap',
       }}
     >
-      <span style={{ fontSize: '0.8rem', color: colors.soft }}>
-        Page {page} of {Math.max(1, totalPages)} · {total} total
+      <span role="status" style={{ fontSize: '0.8rem', color: colors.muted }}>
+        {total && pageSize && start <= end ? `${start}–${end} of ${total}` : `${total} total`} ·
+        Page {page} of {lastPage}
       </span>
       <div style={{ display: 'flex', gap: '0.4rem' }}>
-        <Button
-          size="sm"
-          variant="secondary"
+        <IconButton
+          icon="left"
+          label="Previous page"
           disabled={disabled || page <= 1}
           onClick={() => onPageChange(page - 1)}
-        >
-          Previous
-        </Button>
-        <Button
-          size="sm"
-          variant="secondary"
-          disabled={disabled || page >= totalPages}
+        />
+        <IconButton
+          icon="right"
+          label="Next page"
+          disabled={disabled || page >= lastPage}
           onClick={() => onPageChange(page + 1)}
-        >
-          Next
-        </Button>
+        />
       </div>
-    </div>
+    </nav>
   );
 }
 
@@ -714,6 +790,7 @@ export function Tabs<T extends string>({
           <button
             key={tab.id}
             type="button"
+            aria-pressed={selected}
             onClick={() => onChange(tab.id)}
             style={{
               padding: '0.55rem 0.85rem',
@@ -754,106 +831,44 @@ export function Modal({
   footer?: ReactNode;
   width?: number;
 }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
   useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const element = dialog.current;
+    if (!element || !open) return;
+    const trigger = document.activeElement;
+    element.showModal();
     return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = previousOverflow;
+      if (element.open) element.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
-  const onOverlayMouseDown = (event: MouseEvent<HTMLDivElement>) => {
-    if (event.target === event.currentTarget) onClose();
-  };
-
   return (
-    <div
-      onMouseDown={onOverlayMouseDown}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(26, 32, 44, 0.55)',
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        padding: '4vh 1rem',
-        zIndex: 1000,
-        overflowY: 'auto',
+    <dialog
+      ref={dialog}
+      className="admin-dialog"
+      aria-labelledby={titleId}
+      aria-describedby={description ? descriptionId : undefined}
+      style={{ maxWidth: width }}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
       }}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        style={{
-          width: '100%',
-          maxWidth: `${width}px`,
-          background: colors.surface,
-          borderRadius: '10px',
-          boxShadow: '0 20px 45px rgba(0,0,0,0.25)',
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            padding: '1.1rem 1.25rem',
-            borderBottom: `1px solid ${colors.border}`,
-          }}
-        >
-          <div>
-            <h2 style={{ margin: 0, fontSize: '1.05rem', color: colors.ink }}>{title}</h2>
-            {description && (
-              <p style={{ margin: '0.25rem 0 0', fontSize: '0.82rem', color: colors.soft }}>
-                {description}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            aria-label="Close dialog"
-            onClick={onClose}
-            style={{
-              border: 'none',
-              background: 'transparent',
-              fontSize: '1.25rem',
-              lineHeight: 1,
-              cursor: 'pointer',
-              color: colors.soft,
-              padding: '0.1rem 0.25rem',
-            }}
-          >
-            ×
-          </button>
+      <header className="admin-dialog-header">
+        <div>
+          <h2 id={titleId}>{title}</h2>
+          {description && <p id={descriptionId}>{description}</p>}
         </div>
-        <div style={{ padding: '1.25rem' }}>{children}</div>
-        {footer && (
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              gap: '0.5rem',
-              padding: '0.9rem 1.25rem',
-              borderTop: `1px solid ${colors.border}`,
-              background: colors.canvas,
-              borderRadius: '0 0 10px 10px',
-            }}
-          >
-            {footer}
-          </div>
-        )}
-      </div>
-    </div>
+        <IconButton icon="close" label="Close dialog" onClick={onClose} />
+      </header>
+      <div className="admin-dialog-body">{children}</div>
+      {footer && <footer className="admin-dialog-footer">{footer}</footer>}
+    </dialog>
   );
 }
 

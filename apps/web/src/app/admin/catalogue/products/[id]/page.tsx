@@ -17,9 +17,11 @@ import {
   Field,
   InfoBanner,
   LinkButton,
+  IconButton,
   LoadingState,
   Modal,
   PageHeader,
+  Pagination,
   SectionTitle,
   Select,
   SuccessBanner,
@@ -38,6 +40,7 @@ import {
   addImage,
   uploadCatalogueImage,
   archiveProduct,
+  restoreProduct,
   createVariant,
   deactivateVariant,
   getAdminCategories,
@@ -100,6 +103,7 @@ export default function ProductDetailPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const onMessage = (message: string) => {
@@ -125,6 +129,20 @@ export default function ProductDetailPage() {
   };
 
   const product = data?.product;
+  const restore = async () => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await restoreProduct(id);
+      setConfirmRestore(false);
+      onMessage('Product restored to draft. Review it before publishing.');
+    } catch (error) {
+      setConfirmRestore(false);
+      setActionError(getErrorMessage(error));
+    } finally {
+      setBusy(false);
+    }
+  };
   const canEditAssets =
     can(Permission.CATALOG_WRITE) &&
     (isMockMode() ? product?.status !== 'ARCHIVED' : product?.status === 'DRAFT');
@@ -154,6 +172,9 @@ export default function ProductDetailPage() {
                 Archive
               </Button>
             )}
+            {product?.status === 'ARCHIVED' && can(Permission.CATALOG_WRITE) && (
+              <Button onClick={() => setConfirmRestore(true)}>Restore to draft</Button>
+            )}
           </>
         }
       />
@@ -168,8 +189,8 @@ export default function ProductDetailPage() {
         <>
           {product.status === 'ARCHIVED' && (
             <InfoBanner>
-              This product is archived and cannot be unarchived through the API. Variants and media
-              remain available for reference.
+              This product is hidden from the storefront. Restoring it to draft lets you edit its
+              existing variants, photos and details before publishing.
             </InfoBanner>
           )}
 
@@ -235,18 +256,13 @@ export default function ProductDetailPage() {
             </>
           )}
 
-          {!canEditAssets && tab === 'variants' && (
-            <ul>
-              {product.variants.map((variant) => (
-                <li key={variant.id}>
-                  {variant.sku} ? {variant.colorName} ? {variant.sizeLabel} ?{' '}
-                  {variant.isActive ? 'Active' : 'Inactive'}
-                </li>
-              ))}
-            </ul>
-          )}
-          {canEditAssets && tab === 'variants' && (
-            <VariantsPanel product={product} onMessage={onMessage} onError={setActionError} />
+          {tab === 'variants' && (
+            <VariantsPanel
+              product={product}
+              editable={canEditAssets}
+              onMessage={onMessage}
+              onError={setActionError}
+            />
           )}
 
           {!canEditAssets && tab === 'media' && (
@@ -294,11 +310,21 @@ export default function ProductDetailPage() {
       <ConfirmDialog
         open={confirmArchive}
         title="Archive product"
-        message="Archive this product? It remains in admin history but is removed from public catalogue reads. This cannot be undone through the API."
+        message="Archive this product and hide it from the storefront? You can restore it to draft later."
         confirmLabel="Archive"
         busy={busy}
         onConfirm={() => void archive()}
         onCancel={() => setConfirmArchive(false)}
+      />
+      <ConfirmDialog
+        open={confirmRestore}
+        title="Restore product to draft"
+        message="Restore this product for editing? Review and publish it when it is ready for customers."
+        confirmLabel="Restore to draft"
+        busy={busy}
+        onConfirm={() => void restore()}
+        onCancel={() => setConfirmRestore(false)}
+        tone="primary"
       />
     </div>
   );
@@ -308,16 +334,27 @@ export default function ProductDetailPage() {
 
 function VariantsPanel({
   product,
+  editable,
   onMessage,
   onError,
 }: {
   product: Product;
+  editable: boolean;
   onMessage: (message: string) => void;
   onError: (message: string) => void;
 }) {
+  const { can } = usePermissions();
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<ProductVariant | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<ProductVariant | null>(null);
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
+  const totalPages = Math.max(1, Math.ceil(product.variants.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const visibleVariants = product.variants.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
   const [busy, setBusy] = useState(false);
 
   const closeForm = () => {
@@ -343,10 +380,14 @@ function VariantsPanel({
     <Card padding="1rem">
       <SectionTitle
         title="Variants"
-        description="SKUs are globally unique. An active product must keep at least one active variant."
-        actions={<Button onClick={() => setCreating(true)}>Add variant</Button>}
+        description={
+          editable
+            ? 'SKUs are globally unique. An active product must keep at least one active variant.'
+            : undefined
+        }
+        actions={editable && <Button onClick={() => setCreating(true)}>Add variant</Button>}
       />
-      <Table minWidth={880}>
+      <Table label="Product variants" minWidth={880}>
         <thead>
           <tr>
             <Th>SKU</Th>
@@ -356,20 +397,35 @@ function VariantsPanel({
             <Th>Stock</Th>
             <Th>Status</Th>
             <Th>Updated</Th>
-            <Th style={{ textAlign: 'right' }}>Actions</Th>
+            {editable && <Th style={{ textAlign: 'right' }}>Actions</Th>}
           </tr>
         </thead>
         <tbody>
           {product.variants.length === 0 ? (
             <TableEmpty
-              colSpan={8}
-              message="No variants yet. Add one before activating the product."
+              colSpan={editable ? 8 : 7}
+              message={
+                editable
+                  ? 'No variants yet. Add one before activating the product.'
+                  : 'No variants yet.'
+              }
             />
           ) : (
-            product.variants.map((variant) => (
+            visibleVariants.map((variant) => (
               <tr key={variant.id}>
                 <Td>
-                  <code style={{ fontWeight: 600, color: colors.ink }}>{variant.sku}</code>
+                  {can(Permission.INVENTORY_READ) && !isMockMode() ? (
+                    <LinkButton
+                      href={`/admin?sku=${encodeURIComponent(variant.sku)}#warehouse-balances`}
+                      label={`Open warehouse stock for ${variant.sku}`}
+                      variant="secondary"
+                      size="sm"
+                    >
+                      {variant.sku}
+                    </LinkButton>
+                  ) : (
+                    <code style={{ fontWeight: 600, color: colors.ink }}>{variant.sku}</code>
+                  )}
                 </Td>
                 <Td>{variant.sizeLabel}</Td>
                 <Td>
@@ -420,33 +476,40 @@ function VariantsPanel({
                   </Badge>
                 </Td>
                 <Td>{formatDateTime(variant.updatedAt)}</Td>
-                <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      setEditing(variant);
-                      setCreating(false);
-                    }}
-                  >
-                    Edit
-                  </Button>
-                  {variant.isActive && (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      style={{ color: '#c53030' }}
-                      onClick={() => setConfirmTarget(variant)}
-                    >
-                      Deactivate
-                    </Button>
-                  )}
-                </Td>
+                {editable && (
+                  <Td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <IconButton
+                      icon="edit"
+                      label={'Edit variant ' + variant.sku}
+                      onClick={() => {
+                        setEditing(variant);
+                        setCreating(false);
+                      }}
+                    />
+                    {variant.isActive && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        style={{ color: '#c53030' }}
+                        onClick={() => setConfirmTarget(variant)}
+                      >
+                        Deactivate
+                      </Button>
+                    )}
+                  </Td>
+                )}
               </tr>
             ))
           )}
         </tbody>
       </Table>
+      <Pagination
+        page={currentPage}
+        pageSize={pageSize}
+        total={product.variants.length}
+        totalPages={totalPages}
+        onPageChange={setPage}
+      />
 
       {(creating || editing) && (
         <VariantFormModal

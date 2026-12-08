@@ -9,6 +9,10 @@ pnpm.cmd local:dev
 
 `local:dev` checks the local target and development email sink, starts PostgreSQL and Redis, builds the API and workspace dependencies, and starts both applications. The connected web app uses `http://localhost:3000` and the API uses `http://localhost:4000`.
 
+The connected API runs the compiled output. Restart the connected stack after changing API code so the startup command rebuilds it. The web application continues to reload during development.
+
+To stock a new product, choose **Add product** in the operations dashboard, save the draft, and add its sizes and colours under **Variants**. In **Media**, upload your own static JPEG, PNG or WebP files up to 3 MiB each and link gallery images to the matching colour. Uploads are stored in PostgreSQL. Click a SKU in **Variants** to open its warehouse balance, then use **Adjust stock** to record opening quantities with a reason. Review market pricing and the product details before publishing.
+
 If those ports are already in use, set `VEYORA_WEB_PORT` to a free web port, set both `PORT` and `VEYORA_API_PORT` to the same free API port, and set `CORS_ORIGINS` to the matching web origin before starting the stack.
 
 For a new empty local database, review and deploy migrations, then run the reference seed once. A populated database already has reference grants and should skip the seed.

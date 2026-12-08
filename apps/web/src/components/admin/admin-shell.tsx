@@ -15,8 +15,9 @@ import { isMockMode } from '@/lib/mock-mode';
 import { usePermissions } from '@/lib/permissions';
 import { getAdminNotifications } from '@/lib/services/admin-notifications.service';
 import { useAsyncData } from '@/lib/use-async-data';
+import { AdminIcon } from './admin-icon';
 import { AdminNav } from './admin-nav';
-import { Badge, Button, colors } from './ui';
+import { Badge, Button, ErrorBanner, IconButton, Modal, colors } from './ui';
 import { ToastProvider } from './toast';
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -81,6 +82,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { user, logout, isAdminPreview } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -89,10 +91,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { permissions } = usePermissions();
   const [settingsRevision, setSettingsRevision] = useState(0);
   const permissionKey = [...permissions].sort().join(' ');
+  const [alertsRevision, setAlertsRevision] = useState(0);
   const alerts = useAsyncData(
-    () => (notificationsOpen ? getAdminNotifications(permissions) : Promise.resolve([])),
-    [notificationsOpen, pathname, settingsRevision, permissionKey],
+    () => getAdminNotifications(permissions),
+    [notificationsOpen, pathname, settingsRevision, permissionKey, alertsRevision],
   );
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') setAlertsRevision((revision) => revision + 1);
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   useEffect(() => {
     const refreshAlerts = () => setSettingsRevision((revision) => revision + 1);
     window.addEventListener(ADMIN_SETTINGS_EVENT, refreshAlerts);
@@ -112,6 +121,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
+    if (confirmSignOut) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setMobileOpen(false);
@@ -133,23 +143,33 @@ export function AdminShell({ children }: { children: ReactNode }) {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onPointerDown);
     };
-  }, []);
+  }, [confirmSignOut]);
 
   const initials = user
     ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase()
     : '?';
 
   const onSignOut = async () => {
+    if (signingOut) return;
     setSigningOut(true);
     setSignOutError('');
     try {
       await logout();
-      router.push(isAdminPreview ? '/admin' : '/login');
+      setConfirmSignOut(false);
+      router.replace(isAdminPreview ? '/admin' : '/staff/sign-in');
     } catch (error) {
       setSignOutError(getErrorMessage(error));
     } finally {
       setSigningOut(false);
     }
+  };
+
+  const openSignOut = () => {
+    setSignOutError('');
+    setConfirmSignOut(true);
+  };
+  const closeSignOut = () => {
+    if (!signingOut) setConfirmSignOut(false);
   };
 
   return (
@@ -172,11 +192,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="admin-sidebar-header">
             <Link
               href="/admin"
+              className="admin-sidebar-brand"
+              aria-label="Veyora operations console"
               style={{ color: '#fff', textDecoration: 'none', minWidth: 0, flex: 1 }}
             >
+              <span className="admin-sidebar-monogram" aria-hidden="true">
+                V
+              </span>
               <span
+                className="admin-sidebar-wordmark"
                 style={{
-                  display: 'block',
                   fontWeight: 800,
                   letterSpacing: '0.12em',
                   fontSize: '0.95rem',
@@ -195,6 +220,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               type="button"
               className="admin-desktop-collapse"
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!collapsed}
               onClick={() => setCollapsed((value) => !value)}
               style={{
                 border: '1px solid rgba(255,255,255,0.18)',
@@ -206,7 +232,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 cursor: 'pointer',
               }}
             >
-              {collapsed ? '»' : '«'}
+              <AdminIcon name={collapsed ? 'right' : 'left'} />
             </button>
           </div>
 
@@ -282,7 +308,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 justifyContent: 'center',
               }}
             >
-              ☰
+              <AdminIcon name="menu" />
             </button>
 
             <div style={{ flex: 1, minWidth: 0 }}>
@@ -291,24 +317,33 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexShrink: 0 }}>
               {isAdminPreview ? (
-                <Badge tone="warning">Dev preview · not authenticated</Badge>
+                <span title="Development preview. Staff authentication is not active.">
+                  <Badge tone="warning">Dev preview</Badge>
+                </span>
               ) : (
                 isMockMode() && <Badge tone="info">Mock data mode</Badge>
               )}
 
               <div ref={notificationsRef} style={{ position: 'relative' }}>
-                <Button
-                  variant="secondary"
-                  size="sm"
+                <IconButton
+                  icon="bell"
+                  label="Notifications"
                   aria-expanded={notificationsOpen}
                   aria-controls="admin-notifications"
                   onClick={() => {
                     setNotificationsOpen((value) => !value);
                     setProfileOpen(false);
                   }}
-                >
-                  Alerts
-                </Button>
+                />
+                {Boolean(alerts.data?.length) && (
+                  <span
+                    className="admin-notification-count"
+                    role="status"
+                    aria-label={`${alerts.data?.length} notification categories`}
+                  >
+                    {alerts.data?.length}
+                  </span>
+                )}
                 {notificationsOpen && (
                   <div id="admin-notifications" className="admin-menu" aria-label="Notifications">
                     <div className="admin-menu-header">
@@ -316,12 +351,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       <div
                         style={{ fontSize: '0.75rem', color: colors.soft, marginTop: '0.15rem' }}
                       >
-                        Development alerts
+                        {isMockMode()
+                          ? 'Development alerts'
+                          : 'Orders, availability and staff invitations'}
                       </div>
                     </div>
-                    {alerts.loading ? (
+                    {alerts.loading && !alerts.data ? (
                       <div className="admin-menu-header" role="status">
-                        Loading alerts?
+                        Loading alerts…
                       </div>
                     ) : alerts.error ? (
                       <div className="admin-menu-header" role="alert">
@@ -384,11 +421,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         Account settings
                       </Link>
                     )}
-                    {signOutError && (
-                      <div className="admin-menu-header" role="alert">
-                        {signOutError}
-                      </div>
-                    )}
                     <Link
                       href="/"
                       className="admin-menu-item"
@@ -396,23 +428,51 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     >
                       View storefront
                     </Link>
-                    <button
-                      type="button"
-                      className="admin-menu-item"
-                      disabled={signingOut}
-                      onClick={() => void onSignOut()}
-                    >
-                      {signingOut ? 'Signing out…' : isAdminPreview ? 'Exit preview' : 'Sign out'}
+                    <button type="button" className="admin-menu-item" onClick={openSignOut}>
+                      {isAdminPreview ? 'Exit preview' : 'Sign out'}
                     </button>
                   </div>
                 )}
               </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="admin-sign-out"
+                aria-label={isAdminPreview ? 'Exit preview' : 'Sign out'}
+                onClick={openSignOut}
+              >
+                <AdminIcon name="logout" />
+                <span>{isAdminPreview ? 'Exit preview' : 'Sign out'}</span>
+              </Button>
             </div>
           </header>
 
           <main className="admin-content">{children}</main>
         </div>
       </div>
+      <Modal
+        open={confirmSignOut}
+        title={isAdminPreview ? 'Exit admin preview?' : 'Are you sure you want to sign out?'}
+        width={430}
+        onClose={closeSignOut}
+        footer={
+          <>
+            <Button variant="secondary" disabled={signingOut} onClick={closeSignOut} autoFocus>
+              Cancel
+            </Button>
+            <Button variant="danger" disabled={signingOut} onClick={() => void onSignOut()}>
+              {signingOut ? 'Signing out…' : isAdminPreview ? 'Exit preview' : 'Sign out'}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {isAdminPreview
+            ? 'You’ll return to the admin preview entry screen.'
+            : 'You’ll return to staff sign-in.'}
+        </p>
+        {signOutError && <ErrorBanner>{signOutError}</ErrorBanner>}
+      </Modal>
     </ToastProvider>
   );
 }

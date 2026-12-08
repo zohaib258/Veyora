@@ -50,12 +50,19 @@ export class InventoryController {
   @Get('summary')
   @RequirePermissions(Permission.INVENTORY_READ)
   async summary() {
-    const [products, variants, balances] = await this.db.$transaction(
+    const [products, variants, balances, unavailableBalances] = await this.db.$transaction(
       [
         this.db.product.count(),
         this.db.productVariant.count(),
         this.db.inventoryBalance.aggregate({
           _sum: { onHandQuantity: true, reservedQuantity: true },
+        }),
+        this.db.inventoryBalance.count({
+          where: {
+            warehouse: { isActive: true },
+            variant: { isActive: true, product: { status: 'ACTIVE', archivedAt: null } },
+            onHandQuantity: { lte: this.db.inventoryBalance.fields.reservedQuantity },
+          },
         }),
       ],
       { isolationLevel: 'RepeatableRead' },
@@ -68,6 +75,7 @@ export class InventoryController {
       onHand,
       reserved,
       available: onHand - reserved,
+      unavailableBalances,
     });
   }
 

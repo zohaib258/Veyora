@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import {
   Badge,
@@ -169,7 +168,7 @@ export default function StaffPage() {
         {loading && !data ? (
           <LoadingState label="Loading staff…" />
         ) : (
-          <Table minWidth={980}>
+          <Table label="Staff members" minWidth={980}>
             <thead>
               <tr>
                 <Th>Staff member</Th>
@@ -220,17 +219,13 @@ export default function StaffPage() {
                     <Td>{member.activeSessionCount}</Td>
                     <Td>{formatDateTime(member.lastLoginAt)}</Td>
                     <Td style={{ textAlign: 'right' }}>
-                      <Link
+                      <LinkButton
                         href={`/admin/staff/${member.id}`}
-                        style={{
-                          fontSize: '0.82rem',
-                          fontWeight: 600,
-                          color: colors.accent,
-                          textDecoration: 'none',
-                        }}
-                      >
-                        Manage
-                      </Link>
+                        icon="open"
+                        label="Open staff profile"
+                        variant="secondary"
+                        size="sm"
+                      />
                     </Td>
                   </tr>
                 ))
@@ -244,6 +239,7 @@ export default function StaffPage() {
             page={data.staff.page}
             totalPages={data.staff.totalPages}
             total={data.staff.total}
+            pageSize={data.staff.limit}
             onPageChange={setPage}
             disabled={loading}
           />

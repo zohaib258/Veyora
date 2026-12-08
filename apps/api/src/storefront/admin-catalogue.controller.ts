@@ -396,4 +396,37 @@ export class AdminCatalogueController {
     });
     return createSuccessResponse(productRow(row, await this.inventory(req)), 'Product archived.');
   }
+
+  @Post('products/:id/restore')
+  @RequirePermissions(Permission.CATALOG_WRITE)
+  async restore(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+    const row = await this.db.$transaction(async (tx) => {
+      const changed = await tx.product.updateMany({
+        where: { id, status: 'ARCHIVED' },
+        data: { status: 'DRAFT', archivedAt: null },
+      });
+      const product = await tx.product.findUnique({ where: { id }, include });
+      if (!product) throw new NotFoundException('Product unavailable.');
+      if (!changed.count && product.status !== 'DRAFT')
+        throw new ConflictException('Only archived products can be restored.');
+      if (changed.count)
+        await tx.auditEvent.create({
+          data: {
+            actorId: req.user!.id,
+            actorType: 'USER',
+            action: 'CATALOG_PRODUCT_RESTORED',
+            resourceType: 'PRODUCT',
+            resourceId: id,
+            correlationId: req.correlationId ?? id,
+            beforeState: { status: 'ARCHIVED' },
+            afterState: { status: 'DRAFT' },
+          },
+        });
+      return product;
+    });
+    return createSuccessResponse(
+      productRow(row, await this.inventory(req)),
+      'Product restored to draft.',
+    );
+  }
 }

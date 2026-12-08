@@ -96,12 +96,166 @@ textarea {
   background: #f7fafc;
 }
 
-.admin-overview-banner {
-  padding: clamp(1.25rem, 4vw, 2.5rem);
-  margin-bottom: 1.5rem;
-  border-radius: 0.875rem;
-  background: linear-gradient(120deg, #14202e, #253a51);
+.admin-page-heading h1 {
+  overflow-wrap: anywhere;
+}
+.admin-card {
+  min-width: 0;
+  box-shadow: 0 1px 2px #1725370a;
+}
+.admin-button {
+  min-height: 2.35rem;
+}
+.admin-button:not(:disabled):hover {
+  filter: brightness(0.94);
+}
+.admin-button:disabled {
+  cursor: not-allowed !important;
+}
+.admin-icon-button {
+  width: 2.35rem;
+  padding: 0 !important;
+  flex: none;
+}
+.admin-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.admin-data-table {
+  max-width: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.55rem;
+}
+.admin-data-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+.admin-data-table tbody tr:hover {
+  background: #eef4f8;
+}
+.admin-data-table tbody tr:last-child > :is(th, td) {
+  border-bottom: 0 !important;
+}
+.admin-data-table td {
+  overflow-wrap: anywhere;
+}
+.admin-dialog {
+  width: calc(100% - 2rem);
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  color: #1a202c;
+  background: white;
+  box-shadow: 0 20px 45px #17253733;
+}
+.admin-dialog::backdrop {
+  background: #182735a6;
+}
+.admin-dialog-header,
+.admin-dialog-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+}
+.admin-dialog-header {
+  border-bottom: 1px solid #e2e8f0;
+}
+.admin-dialog-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  overflow-wrap: anywhere;
+}
+.admin-dialog-header p {
+  margin: 0.3rem 0 0;
+  color: #4a5568;
+}
+.admin-dialog-body {
+  padding: 1.25rem;
+}
+.admin-dialog-footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid #e2e8f0;
+  background: #f7fafc;
+}
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.65rem;
+  margin-block: 0.5rem 1rem;
+}
+.admin-field {
+  margin-bottom: 0.9rem;
+}
+.admin-toolbar .admin-field {
+  margin-bottom: 0;
+  min-width: min(13rem, 100%);
+}
+.admin-select {
+  appearance: none;
+  min-height: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23405268' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+.admin-toolbar input:not([type='checkbox']),
+.admin-toolbar .admin-button {
+  min-height: 2.5rem;
+}
+.admin-stock-search .admin-field {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+.admin-dashboard,
+.admin-dashboard section[id] {
+  scroll-margin-top: 5rem;
+}
+.admin-notification-count {
+  position: absolute;
+  pointer-events: none;
+  inset: -0.25rem -0.25rem auto auto;
+  border-radius: 1rem;
+  padding: 0.1rem 0.3rem;
+  background: #1a55a7;
   color: #fff;
+  font-size: 0.65rem;
+  line-height: 1.1;
+}
+.admin-responsive-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  column-gap: 1rem;
+}
+.admin-section-stack {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.admin-overview-banner {
+  padding: clamp(1rem, 4vw, 2rem);
+  margin-bottom: 1.5rem;
+  border: 1px solid #344963;
+  border-radius: 1rem;
+  background: radial-gradient(ellipse at top right, #293e57, transparent 65%), #14202e;
+  color: #fff;
+}
+.admin-welcome-copy {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-end;
+}
+.admin-welcome-copy > div:first-child {
+  min-width: 0;
 }
 
 .admin-overview-banner h1 {
@@ -110,23 +264,63 @@ textarea {
   font-size: clamp(1.7rem, 4vw, 2.7rem);
   line-height: 1.12;
 }
+.admin-overview-banner .admin-welcome-greeting {
+  margin: 0 0 0.45rem;
+  color: #f0d5ac;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.admin-welcome-clock {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #66788c;
+  border-radius: 0.6rem;
+  color: #e5edf7;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+.admin-welcome-clock span {
+  display: block;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.admin-dashboard .admin-overview-banner {
+  margin-bottom: 0;
+}
 
 .admin-overview-banner nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.65rem;
   margin-top: 1.25rem;
 }
 
 .admin-overview-banner nav a {
-  display: inline-flex;
-  min-height: 2.75rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 3rem;
   align-items: center;
-  padding-inline: 0.85rem;
-  border: 1px solid #b8c6d6;
-  border-radius: 0.5rem;
+  gap: 0.45rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid #647991;
+  border-radius: 0.65rem;
+  background: #21344a;
   color: #fff;
   text-decoration: none;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.admin-overview-banner nav a svg:last-child {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.admin-sign-out {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .admin-sign-out span {
+    display: none;
+  }
 }
 
 .admin-overview-banner nav a:hover,
@@ -314,6 +508,31 @@ textarea {
 
 .admin-shell[data-collapsed='true'] .admin-nav-link {
   padding-inline: 0.5rem;
+}
+.admin-sidebar-monogram {
+  display: none;
+}
+.admin-sidebar-wordmark {
+  display: block;
+}
+.admin-shell[data-collapsed='true'] .admin-sidebar-header {
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-inline: 0.25rem;
+}
+.admin-shell[data-collapsed='true'] .admin-sidebar-wordmark {
+  display: none;
+}
+.admin-shell[data-collapsed='true'] .admin-sidebar-monogram {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #657890;
+  border-radius: 0.45rem;
+  color: #fff;
+  font-family: Georgia, serif;
+  font-size: 1.2rem;
 }
 
 .admin-shell[data-collapsed='true'] .admin-sidebar-footer {

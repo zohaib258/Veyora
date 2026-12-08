@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import {
   Badge,
@@ -161,7 +160,7 @@ export default function InvitationsPage() {
         {loading && !data ? (
           <LoadingState label="Loading invitations…" />
         ) : (
-          <Table minWidth={980}>
+          <Table label="Staff invitations" minWidth={980}>
             <thead>
               <tr>
                 <Th>Email</Th>
@@ -205,17 +204,13 @@ export default function InvitationsPage() {
                     <Td>{formatDateTime(invitation.expiresAt)}</Td>
                     <Td>{formatDateTime(invitation.createdAt)}</Td>
                     <Td style={{ textAlign: 'right' }}>
-                      <Link
+                      <LinkButton
                         href={`/admin/staff/invitations/${invitation.id}`}
-                        style={{
-                          fontSize: '0.82rem',
-                          fontWeight: 600,
-                          color: colors.accent,
-                          textDecoration: 'none',
-                        }}
-                      >
-                        View
-                      </Link>
+                        icon="open"
+                        label="View invitation"
+                        variant="secondary"
+                        size="sm"
+                      />
                     </Td>
                   </tr>
                 ))
@@ -229,6 +224,7 @@ export default function InvitationsPage() {
             page={data.invitations.page}
             totalPages={data.invitations.totalPages}
             total={data.invitations.total}
+            pageSize={data.invitations.limit}
             onPageChange={setPage}
             disabled={loading}
           />
