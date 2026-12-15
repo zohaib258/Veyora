@@ -780,16 +780,64 @@ html[data-store-theme='dark'] .veyora-storefront {
   }
 }
 
-.live-product-layout { display:grid;grid-template-columns:minmax(0,1.4fr) minmax(17rem,1fr);gap:clamp(1rem,4vw,4rem);align-items:start;margin-block:1.5rem; }
-.live-product-gallery {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;}
-.live-product-gallery .store-product-image { aspect-ratio:1; }
-.live-product-details { min-width:0; }
-.live-product-details h1 { margin:.45rem 0;font-family:Georgia,serif;line-height:1.1;font-size:clamp(2rem,4vw,3.75rem); }
-.product-options {display:flex;flex-wrap:wrap;gap:.5rem;margin-block:1rem;}
-.product-options a {display:inline-flex;align-items:center;min-height:2.75rem;padding:.35rem .65rem;gap:.4rem;border:1px solid var(--store-border);text-decoration:none;color:var(--store-ink);}
-.product-options a[aria-current] {border-color:var(--store-ink);box-shadow:inset 0 -2px var(--store-ink);}
-.colour-swatch {width:1rem;height:1rem;border-radius:50%;border:1px solid var(--store-border);}
-@media(max-width:767px){.live-product-layout{grid-template-columns:1fr;}.live-product-gallery{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.live-product-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(17rem, 1fr);
+  gap: clamp(1rem, 4vw, 4rem);
+  align-items: start;
+  margin-block: 1.5rem;
+}
+.live-product-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.live-product-gallery .store-product-image {
+  aspect-ratio: 1;
+}
+.live-product-details {
+  min-width: 0;
+}
+.live-product-details h1 {
+  margin: 0.45rem 0;
+  font-family: Georgia, serif;
+  line-height: 1.1;
+  font-size: clamp(2rem, 4vw, 3.75rem);
+}
+.product-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+.product-options a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.65rem;
+  gap: 0.4rem;
+  border: 1px solid var(--store-border);
+  text-decoration: none;
+  color: var(--store-ink);
+}
+.product-options a[aria-current] {
+  border-color: var(--store-ink);
+  box-shadow: inset 0 -2px var(--store-ink);
+}
+.colour-swatch {
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  border: 1px solid var(--store-border);
+}
+@media (max-width: 767px) {
+  .live-product-layout {
+    grid-template-columns: 1fr;
+  }
+  .live-product-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .editorial-slider {
   background: var(--store-editorial, #e9dfd4);
   color: var(--store-ink);
@@ -806,7 +854,9 @@ html[data-store-theme='dark'] .veyora-storefront {
   padding: clamp(1.25rem, 6vw, 6rem);
 }
 .editorial-slide-copy h1 {
-  font: 400 clamp(2.25rem, 5.1vw, 5.5rem) / 1.05 Georgia, serif;
+  font:
+    400 clamp(2.25rem, 5.1vw, 5.5rem) / 1.05 Georgia,
+    serif;
   margin: 0.6rem 0 1rem;
 }
 .editorial-slide-copy > p {
@@ -858,7 +908,21 @@ html[data-store-theme='dark'] .veyora-storefront {
   pointer-events: none;
   opacity: 0;
   background: linear-gradient(135deg, transparent 24%, #fff9 44%, transparent 64%);
-  clip-path: polygon(0 31%, 49% 9%, 42% 29%, 87% 13%, 64% 40%, 100% 52%, 60% 49%, 72% 70%, 43% 54%, 32% 83%, 44% 49%, 0 66%, 38% 42%);
+  clip-path: polygon(
+    0 31%,
+    49% 9%,
+    42% 29%,
+    87% 13%,
+    64% 40%,
+    100% 52%,
+    60% 49%,
+    72% 70%,
+    43% 54%,
+    32% 83%,
+    44% 49%,
+    0 66%,
+    38% 42%
+  );
 }
 
 @supports (backdrop-filter: blur(12px)) {
@@ -960,7 +1024,11 @@ html[data-store-theme='dark'] .veyora-storefront {
   overflow: clip;
   background:
     radial-gradient(ellipse at 23% 18%, light-dark(#f0e0d2, #433129), transparent 57%),
-    repeating-linear-gradient(124deg, transparent 0 36px, light-dark(#8c664414, #efd6b216) 37px 38px),
+    repeating-linear-gradient(
+      124deg,
+      transparent 0 36px,
+      light-dark(#8c664414, #efd6b216) 37px 38px
+    ),
     var(--store-canvas);
 }
 .store-brand-surface::before {
@@ -969,7 +1037,12 @@ html[data-store-theme='dark'] .veyora-storefront {
   z-index: -1;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(30deg, transparent 42%, light-dark(#77574524, #d6ba9a21) 42% 42.2%, transparent 42.2%);
+  background: linear-gradient(
+    30deg,
+    transparent 42%,
+    light-dark(#77574524, #d6ba9a21) 42% 42.2%,
+    transparent 42.2%
+  );
 }
 .store-account-backdrop {
   display: grid;
@@ -984,7 +1057,9 @@ html[data-store-theme='dark'] .veyora-storefront {
   text-align: center;
   line-height: 0.82;
   letter-spacing: 0.13em;
-  font: 800 clamp(3.8rem, 16vw, 18rem) / 0.82 system-ui, sans-serif;
+  font:
+    800 clamp(3.8rem, 16vw, 18rem) / 0.82 system-ui,
+    sans-serif;
   color: light-dark(#63412d14, #ddc5a21b);
   pointer-events: none;
 }
@@ -1005,7 +1080,62 @@ html[data-store-theme='dark'] .veyora-storefront {
 }
 .store-account-card h1 {
   margin: 0;
-  font: 400 clamp(2rem, 4vw, 2.75rem) / 1.1 Georgia, serif;
+  font:
+    400 clamp(2rem, 4vw, 2.75rem) / 1.1 Georgia,
+    serif;
+}
+.store-account-back {
+  display: inline-block;
+  margin-bottom: 0.7rem;
+  color: var(--store-accent);
+}
+.store-account-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.65rem;
+  margin-block: 1.2rem;
+}
+.store-account-links a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  color: var(--store-ink);
+  border: 1px solid var(--store-border);
+  border-radius: 0.55rem;
+  text-decoration: none;
+}
+.store-account-links a:hover {
+  border-color: var(--store-accent);
+}
+.store-account-links strong,
+.store-account-links small {
+  display: block;
+}
+.store-account-links small {
+  color: var(--store-muted);
+  margin-top: 0.2rem;
+}
+.store-account-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.store-account-bottom > a {
+  color: var(--store-accent);
+}
+.store-profile-details {
+  border-top: 1px solid var(--store-border);
+  padding-block: 0.8rem;
+}
+.store-profile-details h2 {
+  margin: 0 0 0.65rem;
+  font:
+    400 1.5rem / 1.2 Georgia,
+    serif;
 }
 .store-account-summary {
   display: grid;
@@ -1028,7 +1158,9 @@ html[data-store-theme='dark'] .veyora-storefront {
   border-bottom: 1px solid var(--store-border);
 }
 .store-account-security h2 {
-  font: 400 1.5rem / 1.2 Georgia, serif;
+  font:
+    400 1.5rem / 1.2 Georgia,
+    serif;
   margin: 0 0 0.75rem;
 }
 .store-account-actions {
@@ -1043,17 +1175,73 @@ html[data-store-theme='dark'] .veyora-storefront {
   min-height: 44px;
   text-align: center;
 }
-.store-account-card nav.store-account-actions {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
 .store-account-card .store-account-security .store-account-actions {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 @media (max-width: 540px) {
-  .store-account-card nav.store-account-actions,
   .store-account-card .store-account-security .store-account-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+.store-chat-trigger {
+  position: fixed;
+  inset: auto max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) auto;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 0.85rem;
+  min-height: 44px;
+  border-radius: 100vmax;
+  box-shadow: 0 0.35rem 1.5rem #0003;
+}
+.store-chat {
+  color: var(--store-ink);
+  display: grid;
+  gap: 0.75rem;
+}
+.store-chat p {
+  margin: 0;
+}
+.store-chat-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.store-chat-log {
+  overflow: auto;
+  max-height: min(36dvh, 16rem);
+  overscroll-behavior: contain;
+}
+.store-chat-reply {
+  padding: 0.75rem;
+  border: 1px solid var(--store-border);
+  border-radius: 0.55rem;
+  margin-bottom: 0.5rem;
+}
+.store-chat-reply div + div {
+  margin-top: 0.65rem;
+}
+.store-chat-reply a {
+  color: var(--store-accent);
+}
+.store-chat-form {
+  display: grid;
+  gap: 0.3rem;
+}
+.store-chat-form div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.4rem;
+}
+.store-chat-form input {
+  min-width: 0;
+  padding: 0.6rem;
+  border: 1px solid var(--store-border);
+  border-radius: 0.4rem;
+  background: var(--store-paper);
+  color: var(--store-ink);
+  font: inherit;
 }
 .store-account-card .store-account-actions > * {
   padding: 0.5rem 0.3rem;
@@ -1105,7 +1293,9 @@ html[data-store-theme='dark'] .veyora-storefront {
 }
 .store-account-dialog h2 {
   margin: 0;
-  font: 400 clamp(1.45rem, 4vw, 1.85rem) / 1.2 Georgia, serif;
+  font:
+    400 clamp(1.45rem, 4vw, 1.85rem) / 1.2 Georgia,
+    serif;
 }
 .store-account-dialog-close {
   width: 44px;
@@ -1153,7 +1343,9 @@ html[data-store-theme='dark'] .veyora-storefront {
 
     .editorial-page-turn .store-product-image {
       transform-origin: left center;
-      transition: transform 380ms ease, box-shadow 380ms ease;
+      transition:
+        transform 380ms ease,
+        box-shadow 380ms ease;
     }
 
     .editorial-page-turn a:is(:hover, :focus-visible) .store-product-image {
@@ -1172,22 +1364,47 @@ html[data-store-theme='dark'] .veyora-storefront {
 }
 
 @keyframes editorial-silk {
-  from { opacity: 0.55; transform: translateY(0.75rem); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0.55;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes editorial-shards {
-  0%, 100% { opacity: 0; transform: translateX(-4%); }
-  38% { opacity: 0.24; transform: translateX(4%); }
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateX(-4%);
+  }
+  38% {
+    opacity: 0.24;
+    transform: translateX(4%);
+  }
 }
 
 @keyframes editorial-pour {
-  from { opacity: 0.6; transform: translateY(1.15rem); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0.6;
+    transform: translateY(1.15rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
-:where(.store-container, .veyora-site-header, .editorial-slide-copy, .store-account-card, .store-account-dialog) :is(a, button, input, select, summary):focus-visible {
+:where(
+    .store-container,
+    .veyora-site-header,
+    .editorial-slide-copy,
+    .store-account-card,
+    .store-account-dialog
+  )
+  :is(a, button, input, select, summary):focus-visible {
   outline: 2px solid var(--store-focus);
   outline-offset: 3px;
 }
-

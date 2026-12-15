@@ -21,7 +21,13 @@ type Address = Record<(typeof fields)[number][0], string | null> & {
   isDefault: boolean;
 };
 
-export function LiveAccount({ addresses = false }: { addresses?: boolean }) {
+export function LiveAccount({
+  addresses = false,
+  embedded = false,
+}: {
+  addresses?: boolean;
+  embedded?: boolean;
+}) {
   const { user, status, isAdminPreview, refreshUser } = useAuth();
   const [edited, setEdited] = useState<Address | null>(null);
   const [notice, setNotice] = useState('');
@@ -78,10 +84,23 @@ export function LiveAccount({ addresses = false }: { addresses?: boolean }) {
       setBusy(false);
     }
   }
+  const Wrapper = embedded ? 'section' : 'main';
   return (
-    <main className="store-container store-brand-surface store-account-subpage">
-      <Link href="/account">Account</Link>
-      <h1>{addresses ? 'Address book' : 'Shopping profile'}</h1>
+    <Wrapper
+      className={
+        embedded
+          ? 'store-profile-details'
+          : 'store-container store-brand-surface store-account-subpage'
+      }
+    >
+      {embedded ? (
+        <h2>Personal details</h2>
+      ) : (
+        <>
+          <Link href="/account">Account</Link>
+          <h1>{addresses ? 'Address book' : 'Shopping profile'}</h1>
+        </>
+      )}
       {addresses && (
         <section aria-label="Saved addresses">
           {list.error ? (
@@ -156,7 +175,7 @@ export function LiveAccount({ addresses = false }: { addresses?: boolean }) {
           </>
         ) : (
           <>
-            <p>{user.email}</p>
+            {!embedded && <p>{user.email}</p>}
             <label>
               First name
               <input
@@ -198,6 +217,6 @@ export function LiveAccount({ addresses = false }: { addresses?: boolean }) {
       </form>
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
-    </main>
+    </Wrapper>
   );
 }
