@@ -193,7 +193,7 @@ it('opens the docked assistant and displays a reply from the assistant API', asy
   const element = await render(<SupportChat />);
   const chat = element.querySelector('button');
   await act(async () => chat?.click());
-  const delivery = [...element.querySelectorAll<HTMLButtonElement>('dialog button')].find(
+  const delivery = [...element.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')].find(
     (button) => button.textContent === 'How does delivery work?',
   );
   expect(delivery).toBeDefined();
