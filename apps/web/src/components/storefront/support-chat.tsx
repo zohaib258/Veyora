@@ -1,31 +1,71 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState, type FormEvent } from 'react';
-import { answerVeyoraQuestion, type SupportAnswer } from '@/lib/veyora-support';
-import { AccountDialog } from './account-dialog';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError, apiRequest } from '@/lib/api';
+
+type Message = { role: 'user' | 'assistant'; content: string };
 
 const suggestions = ['How does delivery work?', 'How do returns work?', 'Where are my orders?'];
 
 export function SupportChat() {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
-  const [exchanges, setExchanges] = useState<SupportAnswer[][]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+  const launcher = useRef<HTMLButtonElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const log = useRef<HTMLDivElement>(null);
 
-  function ask(input: string) {
+  useEffect(() => {
+    if (open) field.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, pending, open]);
+
+  function close() {
+    setOpen(false);
+    launcher.current?.focus();
+  }
+
+  async function ask(input: string) {
     const value = input.trim();
-    if (!value) return;
-    setExchanges((previous) => [...previous.slice(-5), answerVeyoraQuestion(value)]);
+    if (!value || pending) return;
+    setPending(true);
+    setError('');
     setQuestion('');
-    requestAnimationFrame(() =>
-      log.current?.lastElementChild?.scrollIntoView({ block: 'nearest' }),
-    );
+    const next: Message[] = [...messages, { role: 'user', content: value }];
+    setMessages(next);
+    try {
+      const { reply } = await apiRequest<{ reply: string }>('/storefront/shopping-assistant', {
+        method: 'POST',
+        auth: false,
+        body: {
+          messages: next
+            .slice(-7)
+            .map((message) => ({ ...message, content: message.content.slice(0, 1200) })),
+        },
+      });
+      setMessages([...next, { role: 'assistant', content: reply }]);
+    } catch (cause) {
+      setMessages(messages);
+      setQuestion(value);
+      setError(
+        cause instanceof ApiError && [400, 429, 503].includes(cause.status)
+          ? cause.message
+          : 'The assistant could not reply. Try again or contact Veyora support.',
+      );
+    } finally {
+      setPending(false);
+    }
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    ask(question);
+    void ask(question);
   }
 
   return (
@@ -33,8 +73,11 @@ export function SupportChat() {
       <button
         type="button"
         className="store-button store-chat-trigger"
-        onClick={() => setOpen(true)}
+        ref={launcher}
+        onClick={() => (open ? close() : setOpen(true))}
         aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? 'veyora-assistant' : undefined}
       >
         <svg
           viewBox="0 0 24 24"
@@ -47,60 +90,80 @@ export function SupportChat() {
         >
           <path d="M20 11.5a8 8 0 0 1-8 8H4l1.5-4A8 8 0 1 1 20 11.5Z" />
         </svg>
-        Help chat
+        Veyora Assistant
       </button>
       {open && (
-        <AccountDialog title="Veyora help chat" onDismiss={() => setOpen(false)}>
-          <div className="store-chat">
-            <p>
-              Ask about products, your account, delivery or returns. Keep personal and payment
-              details out of the chat.
-            </p>
-            {!exchanges.length && (
-              <div className="store-chat-suggestions" aria-label="Suggested questions">
-                {suggestions.map((value) => (
-                  <button
-                    key={value}
-                    className="store-button store-button-outline"
-                    type="button"
-                    onClick={() => ask(value)}
-                  >
-                    {value}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div ref={log} role="log" aria-label="Veyora replies" className="store-chat-log">
-              {exchanges.map((answers, index) => (
-                <article className="store-chat-reply" key={index}>
-                  {answers.map(({ text, label, href }) => (
-                    <div key={label}>
-                      <p>{text}</p>
-                      <Link href={href} onClick={() => setOpen(false)}>
-                        {label} →
-                      </Link>
-                    </div>
-                  ))}
-                </article>
+        <section
+          id="veyora-assistant"
+          role="dialog"
+          aria-labelledby="veyora-assistant-title"
+          className="store-chat"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              close();
+            }
+          }}
+        >
+          <header className="store-chat-header">
+            <h2 id="veyora-assistant-title">Veyora Assistant</h2>
+            <button
+              type="button"
+              className="store-account-dialog-close"
+              aria-label="Close assistant"
+              onClick={close}
+            >
+              ×
+            </button>
+          </header>
+          <p>
+            Ask about Veyora, styling or shopping. Replies are generated by OpenAI. Keep personal
+            and payment details out of chat.
+          </p>
+          {!messages.length && (
+            <div className="store-chat-suggestions" aria-label="Suggested questions">
+              {suggestions.map((value) => (
+                <button
+                  key={value}
+                  className="store-button store-button-outline"
+                  type="button"
+                  onClick={() => void ask(value)}
+                >
+                  {value}
+                </button>
               ))}
             </div>
-            <form onSubmit={submit} className="store-chat-form">
-              <label htmlFor="veyora-chat-question">Your question</label>
-              <div>
-                <input
-                  id="veyora-chat-question"
-                  value={question}
-                  onChange={(event) => setQuestion(event.target.value)}
-                  maxLength={280}
-                  placeholder="For example, how do I choose a size?"
-                />
-                <button className="store-button" disabled={!question.trim()}>
-                  Send
-                </button>
+          )}
+          <div ref={log} role="log" aria-label="Veyora replies" className="store-chat-log">
+            {messages.map(({ role, content }, index) => (
+              <div className="store-chat-reply" data-role={role} key={index}>
+                <strong>{role === 'user' ? 'You' : 'Veyora Assistant'}</strong>
+                <p>{content}</p>
               </div>
-            </form>
+            ))}
+            {pending && <p>Thinking…</p>}
           </div>
-        </AccountDialog>
+          <form onSubmit={submit} className="store-chat-form">
+            <label htmlFor="veyora-chat-question">Your question</label>
+            <div>
+              <input
+                id="veyora-chat-question"
+                ref={field}
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                maxLength={280}
+                placeholder="For example, how do I choose a size?"
+              />
+              <button className="store-button" disabled={pending || !question.trim()}>
+                Send
+              </button>
+            </div>
+          </form>
+          {error && <p role="alert">{error}</p>}
+          <Link className="store-chat-contact" href="/contact" onClick={() => setOpen(false)}>
+            Contact Veyora support
+          </Link>
+        </section>
       )}
     </>
   );

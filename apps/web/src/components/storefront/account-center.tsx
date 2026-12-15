@@ -256,21 +256,27 @@ export function AccountCenter({ profile }: { profile?: ReactNode }) {
       <div className="store-account-card">
         {profile && (
           <Link className="store-account-back" href="/account">
-            ← My account
+            <span aria-hidden="true">←</span> Back to account
           </Link>
         )}
         <h1>{profile ? 'Profile' : 'My account'}</h1>
         <section className="store-account-summary" aria-label="Account details">
-          <strong>
-            {user.firstName} {user.lastName}
-          </strong>
-          <span>{user.email}</span>
-          <span>{user.isEmailVerified ? 'Email verified' : 'Email verification required'}</span>
-          {!user.isEmailVerified ? (
-            <p style={{ fontSize: '0.9rem' }}>
-              <Link href="/verify-email">Verify your email address →</Link>
-            </p>
-          ) : null}
+          <span className="store-account-avatar" aria-hidden="true">
+            {(user.firstName[0] ?? '') + (user.lastName[0] ?? '')}
+          </span>
+          <div className="store-account-identity">
+            <strong>
+              {user.firstName} {user.lastName}
+            </strong>
+            <span>{user.email}</span>
+          </div>
+          {user.isEmailVerified ? (
+            <span className="store-account-verified">Email verified</span>
+          ) : (
+            <Link className="store-button store-button-outline" href="/verify-email">
+              Verify email
+            </Link>
+          )}
         </section>
 
         {!profile && (

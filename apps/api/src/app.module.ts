@@ -15,6 +15,7 @@ import { RedisModule } from './redis/redis.module';
 import { JwtAuthGuard, PermissionsGuard, RateLimitGuard } from './iam/guards/auth.guards';
 import { IamModule } from './iam/iam.module';
 import { StorefrontController } from './storefront/catalogue.controller';
+import { ShoppingAssistantController } from './storefront/shopping-assistant.controller';
 import { AdminCatalogueController } from './storefront/admin-catalogue.controller';
 import { AdminProductAssetsController } from './storefront/admin-product-assets.controller';
 import { CatalogueMediaController } from './storefront/catalogue-media.controller';
@@ -46,6 +47,7 @@ import {
   ],
   controllers: [
     StorefrontController,
+    ShoppingAssistantController,
     AdminCatalogueController,
     AdminProductAssetsController,
     CatalogueMediaController,
