@@ -172,7 +172,7 @@ it('opens the help chat and answers a suggested question with a policy link', as
   const element = await render(<SupportChat />);
   const chat = element.querySelector('button');
   await act(async () => chat?.click());
-  const delivery = [...element.querySelectorAll('dialog button')].find(
+  const delivery = [...element.querySelectorAll<HTMLButtonElement>('dialog button')].find(
     (button) => button.textContent === 'How does delivery work?',
   );
   expect(delivery).toBeDefined();
