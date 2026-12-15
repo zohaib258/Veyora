@@ -15,6 +15,12 @@ export default function Privacy() {
           In development, the bag, wishlist, example addresses and demo receipts are stored in the
           current browser tab. Use sample contact and delivery details when testing checkout.
         </p>
+        <h2>Veyora Assistant</h2>
+        <p>
+          If you use the assistant, Veyora sends your message and recent conversation to OpenAI to
+          generate a reply. Keep passwords, payment information, and personal details out of the
+          conversation.
+        </p>
         <p>
           For questions about your information, <Link href="/contact">contact Veyora support</Link>.
         </p>

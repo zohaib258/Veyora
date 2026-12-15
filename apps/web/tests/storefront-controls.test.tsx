@@ -10,6 +10,7 @@ import { ThemeMenu } from '../src/components/storefront/theme-menu';
 import { DepartmentClothingLinks } from '../src/components/storefront/department-clothing-links';
 import AccountPage from '../src/app/account/page';
 import { AccountCenter } from '../src/components/storefront/account-center';
+import { LiveAccount } from '../src/components/storefront/live-account';
 import { SupportChat } from '../src/components/storefront/support-chat';
 import homepage from '../src/content/homepage.json';
 import { storeThemeKey } from '../src/lib/store-theme';
@@ -166,9 +167,29 @@ it('keeps security out of the account overview and links to Profile', async () =
   expect(element.querySelector('a[href="/orders"]')).not.toBeNull();
 });
 
-it('opens the help chat and answers a suggested question with a policy link', async () => {
-  installDialogFixture();
-  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+it('keeps the address form collapsed until requested and labels each field', async () => {
+  account.request.mockResolvedValueOnce([]);
+  const element = await render(<LiveAccount addresses />);
+  expect(element.querySelector('form')).toBeNull();
+  const add = [...element.querySelectorAll('button')].find(
+    (button) => button.textContent === 'Add address',
+  );
+  expect(add).toBeDefined();
+  await act(async () => add?.click());
+  expect(element.querySelector('input[name="phoneNumber"]')?.getAttribute('type')).toBe('tel');
+  expect(
+    element.querySelector<HTMLInputElement>('input[name="addressLine1"]')?.labels?.[0]?.textContent,
+  ).toContain('Street address');
+  const cancel = [...element.querySelectorAll('button')].find(
+    (button) => button.textContent === 'Cancel',
+  );
+  await act(async () => cancel?.click());
+  expect(element.querySelector('form')).toBeNull();
+  expect(account.request).toHaveBeenCalledExactlyOnceWith('/customer/addresses');
+});
+
+it('opens the docked assistant and displays a reply from the assistant API', async () => {
+  account.request.mockResolvedValueOnce({ reply: 'Orders ship from Lahore.' });
   const element = await render(<SupportChat />);
   const chat = element.querySelector('button');
   await act(async () => chat?.click());
@@ -177,8 +198,18 @@ it('opens the help chat and answers a suggested question with a policy link', as
   );
   expect(delivery).toBeDefined();
   await act(async () => delivery?.click());
+  expect(account.request).toHaveBeenCalledWith('/storefront/shopping-assistant', {
+    method: 'POST',
+    auth: false,
+    body: { messages: [{ role: 'user', content: 'How does delivery work?' }] },
+  });
   expect(element.querySelector('[role="log"]')?.textContent).toContain('Orders ship from Lahore');
-  expect(element.querySelector('[role="log"] a[href="/shipping-returns"]')).not.toBeNull();
+  expect(element.querySelector('[role="dialog"] a[href="/contact"]')).not.toBeNull();
+  await act(async () =>
+    element.querySelector<HTMLButtonElement>('[aria-label="Close assistant"]')?.click(),
+  );
+  expect(element.querySelector('[role="dialog"]')).toBeNull();
+  expect(document.activeElement).toBe(chat);
 });
 
 it('shows the active storefront theme and persists a new preference', async () => {
