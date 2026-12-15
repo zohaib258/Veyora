@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, apiRequest } from '@/lib/api';
 
 type Message = { role: 'user' | 'assistant'; content: string };
@@ -26,10 +26,26 @@ export function SupportChat() {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
   }, [messages, pending, open]);
 
-  function close() {
+  const close = useCallback(() => {
     setOpen(false);
     launcher.current?.focus();
-  }
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: KeyboardEvent) {
+      if (
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector('dialog[open]')
+      ) {
+        event.preventDefault();
+        close();
+      }
+    }
+    document.addEventListener('keydown', dismiss);
+    return () => document.removeEventListener('keydown', dismiss);
+  }, [open, close]);
 
   async function ask(input: string) {
     const value = input.trim();
@@ -98,12 +114,6 @@ export function SupportChat() {
           role="dialog"
           aria-labelledby="veyora-assistant-title"
           className="store-chat"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.stopPropagation();
-              close();
-            }
-          }}
         >
           <header className="store-chat-header">
             <h2 id="veyora-assistant-title">Veyora Assistant</h2>

@@ -205,6 +205,13 @@ it('opens the docked assistant and displays a reply from the assistant API', asy
   });
   expect(element.querySelector('[role="log"]')?.textContent).toContain('Orders ship from Lahore');
   expect(element.querySelector('[role="dialog"] a[href="/contact"]')).not.toBeNull();
+  element.querySelector('input')?.blur();
+  await act(async () =>
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+  );
+  expect(element.querySelector('[role="dialog"]')).toBeNull();
+  expect(document.activeElement).toBe(chat);
+  await act(async () => chat?.click());
   await act(async () =>
     element.querySelector<HTMLButtonElement>('[aria-label="Close assistant"]')?.click(),
   );
