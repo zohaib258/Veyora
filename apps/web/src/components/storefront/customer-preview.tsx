@@ -344,7 +344,17 @@ export function AddressBookPage() {
     />
   );
 }
-export function ShoppingProfilePage() {
+export function ShoppingProfilePage({ embedded = false }: { embedded?: boolean }) {
+  const { user } = useAuth();
+  if (embedded && user) {
+    const owner = 'customer:' + user.id;
+    return (
+      <section className="store-profile-details">
+        <h2>Personal details</h2>
+        <Profile owner={owner} key={owner} />
+      </section>
+    );
+  }
   return (
     <PreviewScope
       title="Shopping profile"

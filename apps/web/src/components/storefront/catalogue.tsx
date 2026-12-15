@@ -74,14 +74,16 @@ export function ProductGrid({ products }: { products: StoreProduct[] }) {
 
 export function Collection({
   initialCategory = '',
+  initialSearch = '',
   savedOnly = false,
 }: {
   initialCategory?: string;
+  initialSearch?: string;
   savedOnly?: boolean;
 }) {
   const { data, wishlist } = useStore();
   const [category, setCategory] = useState(initialCategory);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [brand, setBrand] = useState('');
   const [sort, setSort] = useState('recent');
   const [onlyAvailable, setOnlyAvailable] = useState(false);

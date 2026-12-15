@@ -9,6 +9,8 @@ import { AccountDialog } from '../src/components/storefront/account-dialog';
 import { ThemeMenu } from '../src/components/storefront/theme-menu';
 import { DepartmentClothingLinks } from '../src/components/storefront/department-clothing-links';
 import AccountPage from '../src/app/account/page';
+import { AccountCenter } from '../src/components/storefront/account-center';
+import { SupportChat } from '../src/components/storefront/support-chat';
 import homepage from '../src/content/homepage.json';
 import { storeThemeKey } from '../src/lib/store-theme';
 
@@ -128,7 +130,7 @@ it('opens security actions for a signed-in customer fixture and cancels sign-out
       userAgent: null,
     },
   ]);
-  const element = await render(<AccountPage />);
+  const element = await render(<AccountCenter profile={<h2>Personal details</h2>} />);
   async function click(label: string, within: ParentNode = element) {
     const button = Array.from(within.querySelectorAll('button')).find(
       (entry) => entry.textContent?.trim() === label || entry.getAttribute('aria-label') === label,
@@ -155,6 +157,28 @@ it('opens security actions for a signed-in customer fixture and cancels sign-out
   await click('Stay signed in', dialog);
   expect(element.querySelector('dialog')).toBeNull();
   expect(account.logout).not.toHaveBeenCalled();
+});
+
+it('keeps security out of the account overview and links to Profile', async () => {
+  const element = await render(<AccountPage />);
+  expect(element.querySelector('a[href="/account/profile"]')?.textContent).toContain('Profile');
+  expect(element.textContent).not.toContain('Change password');
+  expect(element.querySelector('a[href="/orders"]')).not.toBeNull();
+});
+
+it('opens the help chat and answers a suggested question with a policy link', async () => {
+  installDialogFixture();
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
+  const element = await render(<SupportChat />);
+  const chat = element.querySelector('button');
+  await act(async () => chat?.click());
+  const delivery = [...element.querySelectorAll('dialog button')].find(
+    (button) => button.textContent === 'How does delivery work?',
+  );
+  expect(delivery).toBeDefined();
+  await act(async () => delivery?.click());
+  expect(element.querySelector('[role="log"]')?.textContent).toContain('Orders ship from Lahore');
+  expect(element.querySelector('[role="log"] a[href="/shipping-returns"]')).not.toBeNull();
 });
 
 it('shows the active storefront theme and persists a new preference', async () => {

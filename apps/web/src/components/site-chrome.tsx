@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/auth-context';
 import { MARKET_CURRENCIES } from '@/lib/services/storefront.service';
 import { StoreProvider, useStore } from './storefront/store-provider';
 import { ThemeMenu } from './storefront/theme-menu';
+import { SupportChat } from './storefront/support-chat';
 
 const shopDepartments = [
   ['Men', 'men'],
@@ -133,6 +134,7 @@ function StoreChrome({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </footer>
+      <SupportChat />
     </div>
   );
 }
